@@ -142,6 +142,7 @@
       user-select: none;
       overflow: hidden;
       text-align: right;
+      white-space: pre;
       color: var(--text-muted);
       background-color: var(--bg-panel);
     }
@@ -215,6 +216,9 @@
       width: 210mm;
       height: 297mm;
       padding: 25.4mm 25.4mm 25.4mm 38.1mm;
+    }
+    .pdf-page-sheet:last-child {
+      margin-bottom: 0;
     }
     .pdf-line {
       height: 12pt;
@@ -608,7 +612,7 @@
 
         <!-- Gutter + Textarea Wrapper -->
         <div class="flex-1 flex min-h-0 relative overflow-hidden">
-          <div id="line-gutter" class="w-12 sm:w-14 shrink-0 border-r border-subtle editor-font">1</div>
+          <div id="line-gutter" class="min-w-[3rem] sm:min-w-[3.5rem] shrink-0 border-r border-subtle editor-font">1</div>
           <div class="flex-1 relative min-w-0 min-h-0 overflow-hidden">
             <div id="line-highlight" style="top: 16px;"></div>
             <textarea
@@ -662,8 +666,10 @@
             <span id="preview-zoom-val" class="font-mono text-[11px] w-9 text-right">82%</span>
           </div>
         </div>
-        <div id="preview-scroll" class="flex-1 overflow-auto p-6 bg-zinc-950/60 flex flex-col items-center">
-          <div id="preview-pages-wrap" class="origin-top transition-transform duration-100"></div>
+        <div id="preview-scroll" class="flex-1 overflow-auto p-6 bg-zinc-950/60">
+          <div id="preview-pages-sizer" class="relative mx-auto">
+            <div id="preview-pages-wrap" class="origin-top-left flex flex-col items-center"></div>
+          </div>
         </div>
       </section>
 
@@ -1192,368 +1198,67 @@
         previewMeta: $('preview-meta'),
         previewZoom: $('preview-zoom'),
         previewZoomVal: $('preview-zoom-val'),
+        previewPagesSizer: $('preview-pages-sizer'),
         previewPagesWrap: $('preview-pages-wrap'),
         tooltip: $('chart-tooltip'),
-        toast: $('toast'),
-        dropOverlay: $('drop-overlay'),
-        printContainer: $('print-container'),
-        detailModal: $('detail-modal'),
-        modalTitle: $('modal-title'),
-        modalSubtitle: $('modal-subtitle'),
-        modalBody: $('modal-body'),
-        modalClose: $('modal-close')
-      };
+// ... existing code ... -->
+      function applyPreviewZoom() {
+        const zoom = Number(els.previewZoom.value) / 100;
+        const hasPages = els.previewPagesWrap.querySelector('.pdf-page-sheet') !== null;
 
-      let toastTimer = null;
-      function showToast(msg) {
-        els.toast.textContent = msg;
-        els.toast.classList.remove('hidden');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2600);
-      }
+        if (!hasPages) {
+          els.previewPagesSizer.style.width = '100%';
+          els.previewPagesSizer.style.height = 'auto';
+          els.previewPagesWrap.style.position = 'static';
+          els.previewPagesWrap.style.width = '100%';
+          els.previewPagesWrap.style.transform = 'none';
+          return;
+        }
 
-      function getActiveScript() {
-        return state.scripts.find(s => s.id === state.activeScriptId) || state.scripts[0];
-      }
+        // Size the outer container to the exact scaled dimensions so scrolling stops cleanly at the last page
+        els.previewPagesWrap.style.position = 'absolute';
+        els.previewPagesWrap.style.top = '0';
+        els.previewPagesWrap.style.left = '0';
+        els.previewPagesWrap.style.width = 'max-content';
+        els.previewPagesWrap.style.transformOrigin = 'top left';
+        els.previewPagesWrap.style.transform = `scale(${zoom})`;
 
-      function loadFromStorage() {
-        try {
-          const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || 'null');
-          if (savedSettings && typeof savedSettings === 'object') {
-            state.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
-          }
-          const savedEx = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXCEPTIONS) || '[]');
-          if (Array.isArray(savedEx)) state.exceptions = savedEx;
-
-          const savedScripts = JSON.parse(localStorage.getItem(STORAGE_KEYS.SCRIPTS) || 'null');
-          if (Array.isArray(savedScripts) && savedScripts.length > 0) {
-            state.scripts = savedScripts;
-          } else {
-            // Start with a completely empty editor — no sample script or placeholder text
-            state.scripts = [createNewScriptObj('Untitled Script', '')];
-          }
-          const activeId = localStorage.getItem(STORAGE_KEYS.ACTIVE_ID) || getCookie(STORAGE_KEYS.ACTIVE_ID);
-          if (activeId && state.scripts.some(s => s.id === activeId)) {
-            state.activeScriptId = activeId;
-          } else {
-            state.activeScriptId = state.scripts[0].id;
-          }
-        } catch (_) {
-          state.scripts = [createNewScriptObj('Untitled Script', '')];
-          state.activeScriptId = state.scripts[0].id;
+        const baseW = els.previewPagesWrap.offsetWidth;
+        const baseH = els.previewPagesWrap.offsetHeight;
+        if (baseW > 0 && baseH > 0) {
+          els.previewPagesSizer.style.width = `${Math.ceil(baseW * zoom)}px`;
+          els.previewPagesSizer.style.height = `${Math.ceil(baseH * zoom)}px`;
+        } else if (!els.panePreview.classList.contains('hidden')) {
+          requestAnimationFrame(applyPreviewZoom);
         }
       }
 
-      function persistNow() {
-        try {
-          localStorage.setItem(STORAGE_KEYS.SCRIPTS, JSON.stringify(state.scripts));
-          localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, state.activeScriptId || '');
-          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
-          localStorage.setItem(STORAGE_KEYS.EXCEPTIONS, JSON.stringify(state.exceptions));
-          setCookie(STORAGE_KEYS.ACTIVE_ID, state.activeScriptId || '');
-          els.saveIndicator.textContent = 'Saved';
-        } catch (_) {
-          els.saveIndicator.textContent = 'Storage full';
-        }
-      }
+      function renderPdfPreview() {
+        const p = state.parsed;
+        if (!p) return;
+        const s = state.settings;
+        els.previewMeta.textContent = `${formatPages(p.exactPages)} pages · ${p.profile.label} · 12pt Courier`;
 
-      function schedulePersist() {
-        els.saveIndicator.textContent = 'Saving...';
-        clearTimeout(state.saveTimer);
-        state.saveTimer = setTimeout(persistNow, 300);
-      }
-
-      // =========================================================================
-      // UTILITY HELPERS
-      // =========================================================================
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function rgbToHex(r, g, b) {
-        return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Number(v) || 0)).toString(16).padStart(2, '0')).join('').toUpperCase();
-      }
-
-      function hexToRgb(hex) {
-        const clean = String(hex || '').replace('#', '');
-        const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
-        const num = parseInt(full, 16);
-        if (Number.isNaN(num)) return { r: 34, g: 211, b: 238 };
-        return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
-      }
-
-      function createNewScriptObj(name = 'Untitled Script', content = '') {
-        return {
-          id: 'scr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          name,
-          content,
-          customSceneNames: {},
-          updatedAt: Date.now()
-        };
-      }
-
-      function formatDuration(totalSec) {
-        const s = Math.max(0, Math.round(totalSec || 0));
-        const hrs = Math.floor(s / 3600);
-        const mins = Math.floor((s % 3600) / 60);
-        const secs = s % 60;
-        if (hrs > 0) {
-          return secs > 0 ? `${hrs}h ${mins}m ${secs}s` : `${hrs}h ${mins}m`;
-        }
-        if (mins > 0) {
-          return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
-        }
-        return `${secs}s`;
-      }
-
-      function formatPages(pgs) {
-        return (Number(pgs) || 0).toFixed(1);
-      }
-
-      function stripFountainEmphasis(text) {
-        return String(text || '')
-          .replace(/\*\*\*(.+?)\*\*\*/g, '$1')
-          .replace(/\*\*(.+?)\*\*/g, '$1')
-          .replace(/\*(.+?)\*/g, '$1')
-          .replace(/_(.+?)_/g, '$1');
-      }
-
-      function countWords(text) {
-        const clean = stripFountainEmphasis(text).trim();
-        if (!clean) return 0;
-        return clean.split(/\s+/).filter(Boolean).length;
-      }
-
-      function wrapTextToLines(text, maxChars) {
-        const clean = stripFountainEmphasis(text).replace(/\t/g, '    ');
-        if (!clean.trim()) return [''];
-        const words = clean.split(' ');
-        const out = [];
-        let current = '';
-        for (const w of words) {
-          if (!current) {
-            if (w.length <= maxChars) {
-              current = w;
-            } else {
-              let rem = w;
-              while (rem.length > maxChars) {
-                out.push(rem.slice(0, maxChars));
-                rem = rem.slice(maxChars);
-              }
-              current = rem;
-            }
-          } else if (current.length + 1 + w.length <= maxChars) {
-            current += ' ' + w;
-          } else {
-            out.push(current);
-            if (w.length <= maxChars) {
-              current = w;
-            } else {
-              let rem = w;
-              while (rem.length > maxChars) {
-                out.push(rem.slice(0, maxChars));
-                rem = rem.slice(maxChars);
-              }
-              current = rem;
-            }
-          }
-        }
-        if (current) out.push(current);
-        return out.length ? out : [''];
-      }
-
-      // =========================================================================
-      // FOUNTAIN PARSER & EXACT 1 PAGE = 1 MINUTE PAGINATION ENGINE
-      // =========================================================================
-      const CONTD_REGEX = /\(\s*CONT['’]?D\s*\)/i;
-
-      function normalizeSlugKey(slug) {
-        return slug.trim().toUpperCase().replace(/\s+/g, ' ');
-      }
-
-      function isSceneHeading(line, prevBlank) {
-        if (!prevBlank) return false;
-        const t = line.trim();
-        if (!t) return false;
-        if (/^\.[^.]/.test(t)) return true; // Forced scene heading
-        return /^(INT\.?\/EXT\.?|EXT\.?\/INT\.?|I\/E\.?|INT\.?|EXT\.?|EST\.?)(?:\s|$|\.)/i.test(t);
-      }
-
-      function isTransition(line, prevBlank, nextBlank) {
-        const t = line.trim();
-        if (!t) return false;
-        if (/^>[^<]*$/.test(t) && !t.endsWith('<')) return true;
-        if (prevBlank && nextBlank && /^[A-Z0-9\s.'"-]+TO:$/.test(t)) return true;
-        if (prevBlank && nextBlank && /^(FADE IN:|FADE OUT\.|FADE TO BLACK\.|CUT TO BLACK\.)$/.test(t)) return true;
-        return false;
-      }
-
-      function isCharacterCue(line, prevBlank, nextLine) {
-        if (!prevBlank) return false;
-        const t = line.trim();
-        if (!t || !nextLine || !nextLine.trim()) return false;
-        if (t.startsWith('@')) return true;
-        if (/^(\.|#|={1,}|>|\[\[|\/\*)/.test(t)) return false;
-        if (isSceneHeading(line, true)) return false;
-        if (/TO:$/.test(t) || /^(FADE IN:|FADE OUT\.|FADE TO BLACK\.|CUT TO BLACK\.)$/.test(t)) return false;
-        const withoutDual = t.replace(/\^\s*$/, '').trim();
-        const withoutParens = withoutDual.replace(/\s*\([^)]*\)\s*/g, '').trim();
-        if (!withoutParens || withoutParens.length > 48) return false;
-        if (!/[A-Z]/.test(withoutParens)) return false;
-        return withoutParens === withoutParens.toUpperCase();
-      }
-
-      function cleanCharacterName(raw) {
-        return raw
-          .trim()
-          .replace(/^@/, '')
-          .replace(/\^\s*$/, '')
-          .replace(/\s*\([^)]*\)\s*/g, '')
-          .trim()
-          .toUpperCase();
-      }
-
-      function parseSlugline(rawLine, prevTod) {
-        let s = rawLine.trim();
-        if (s.startsWith('.') && !s.startsWith('..')) s = s.slice(1).trim();
-
-        // Extract optional Fountain scene number #12A#
-        let sceneNum = null;
-        const numMatch = s.match(/\s*#([A-Za-z0-9.\-]+)#\s*$/);
-        if (numMatch) {
-          sceneNum = numMatch[1];
-          s = s.slice(0, numMatch.index).trim();
+        const hasTitle = s.pdfTitlePage && Object.keys(p.titlePage).length > 0;
+        if (!hasTitle && p.pages.length === 0) {
+          els.previewPagesWrap.innerHTML = `<div class="text-sm text-muted py-16 text-center">Start writing in the editor to see your live 12pt Courier screenplay preview.</div>`;
+          applyPreviewZoom();
+          return;
         }
 
-        const displaySlug = s;
-        let setting = 'OTHER';
-        let rest = s;
-        const setMatch = s.match(/^(INT\.?\/EXT\.?|EXT\.?\/INT\.?|I\/E\.?|INT\.?|EXT\.?|EST\.?)(?:\s+|\.\s*)(.*)$/i);
-        if (setMatch) {
-          const rawSet = setMatch[1].toUpperCase();
-          if (rawSet.includes('INT') && rawSet.includes('EXT')) setting = 'INT./EXT.';
-          else if (rawSet.startsWith('I/E')) setting = 'INT./EXT.';
-          else if (rawSet.startsWith('INT')) setting = 'INT.';
-          else if (rawSet.startsWith('EXT') || rawSet.startsWith('EST')) setting = 'EXT.';
-          rest = setMatch[2].trim();
-        }
-
-        // Split Location and Time of Day by last " - "
-        let location = rest;
-        let rawTod = '';
-        const dashIdx = rest.lastIndexOf(' - ');
-        if (dashIdx !== -1) {
-          location = rest.slice(0, dashIdx).trim();
-          rawTod = rest.slice(dashIdx + 3).trim();
-        } else {
-          const altMatch = rest.match(/^(.*?)\s*[-–—]\s*(DAY|NIGHT|DAWN|DUSK|MORNING|EVENING|AFTERNOON|MIDNIGHT|SUNSET|SUNRISE|CONTINUOUS|LATER|SAME|MOMENTS LATER.*)$/i);
-          if (altMatch) {
-            location = altMatch[1].trim();
-            rawTod = altMatch[2].trim();
-          }
-        }
-        location = (location || displaySlug || 'UNNAMED LOCATION').toUpperCase();
-
-        const upperTod = rawTod.toUpperCase();
-        let tod = 'OTHER';
-        let isContinuous = false;
-
-        if (/\b(CONTINUOUS|CONT\.|CONT'D|SAME|SAME TIME|MOMENTS LATER|IMMEDIATELY AFTER)\b/.test(upperTod)) {
-          isContinuous = true;
-          tod = prevTod || 'DAY';
-        } else if (/\b(DAWN|SUNRISE|EARLY MORNING|FIRST LIGHT)\b/.test(upperTod)) {
-          tod = 'DAWN';
-        } else if (/\b(DUSK|SUNSET|TWILIGHT|MAGIC HOUR|SUNDOWN|EVENING)\b/.test(upperTod)) {
-          tod = 'DUSK';
-        } else if (/\b(NIGHT|MIDNIGHT|LATE NIGHT|NOCTURNAL)\b/.test(upperTod)) {
-          tod = 'NIGHT';
-        } else if (/\b(DAY|MORNING|AFTERNOON|NOON|MIDDAY|LATER)\b/.test(upperTod)) {
-          tod = 'DAY';
-        } else {
-          tod = 'OTHER';
-        }
-
-        return { displaySlug, sceneNum, setting, location, rawTod, tod, isContinuous };
+        let html = '';
+        if (hasTitle) html += buildPageSheetHtml([], 0, p.pages.length, true, p.titlePage);
+        p.pages.forEach((pgLines, idx) => {
+          html += buildPageSheetHtml(pgLines, idx + 1, p.pages.length, false, null);
+        });
+        els.previewPagesWrap.innerHTML = html;
+        applyPreviewZoom();
       }
-
-      function getSceneContextBeforeLine(allLines, curLineIdx) {
-        let lastSpeaker = null;
-        let inDial = false;
-        let prevWasMeta = false;
-        for (let i = 0; i < curLineIdx; i++) {
-          const line = allLines[i] || '';
-          const trimmed = line.trim();
-          const prevBlank = i === 0 || (allLines[i - 1] || '').trim() === '' || prevWasMeta;
-          const nextLine = i + 1 < curLineIdx ? allLines[i + 1] : '';
-
-          if (!trimmed) {
-            if (!(inDial && /^ {2,}$/.test(line))) inDial = false;
-            prevWasMeta = false;
-            continue;
-          }
-          if (/^#+\s*/.test(trimmed) || (trimmed.startsWith('=') && !trimmed.startsWith('==='))) {
-            inDial = false;
-            prevWasMeta = true;
-            continue;
-          }
-          prevWasMeta = false;
-
-          if (isSceneHeading(line, prevBlank)) {
-            lastSpeaker = null;
-            inDial = false;
-            continue;
-          }
-          if (!inDial && isCharacterCue(line, prevBlank, nextLine)) {
-            lastSpeaker = cleanCharacterName(trimmed);
-            inDial = true;
-          }
-        }
-        return { lastSpeaker };
-      }
-
-      function stripNotesAndBoneyard(rawText) {
-        // Preserve exact line count so line indices remain 1:1 with the editor!
-        const withoutBom = rawText.replace(/^\uFEFF/, '');
-        const lines = withoutBom.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-        let inBoneyard = false;
-        let inNote = false;
-
-        return lines.map((line) => {
-          let out = '';
-          let i = 0;
-          while (i < line.length) {
-            if (inBoneyard) {
-              if (line[i] === '*' && line[i + 1] === '/') {
-                inBoneyard = false;
-                i += 2;
-              } else {
-                i++;
-              }
-            } else if (inNote) {
-              if (line[i] === ']' && line[i + 1] === ']') {
-                inNote = false;
-                i += 2;
-              } else {
-                i++;
-              }
-            } else {
-              if (line[i] === '/' && line[i + 1] === '*') {
-                inBoneyard = true;
-                i += 2;
-              } else if (line[i] === '[' && line[i + 1] === '[') {
-                inNote = true;
-                i += 2;
-              } else {
-                out += line[i];
-                i++;
-              }
-            }
-          }
-          return out;
+// ... existing code ... -->
+        // Preview zoom
+        els.previewZoom.addEventListener('input', (e) => {
+          els.previewZoomVal.textContent = e.target.value + '%';
+          applyPreviewZoom();
         });
       }
 
