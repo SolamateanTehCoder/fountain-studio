@@ -6,11 +6,6 @@
   <title>Fountain Studio — Screenplay Editor & Analytics</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <!-- Google Identity Services for Google Drive OAuth2 -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <!-- Firebase Compat SDK for Realtime Database Live Collaboration -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -350,12 +345,6 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
         <span class="hidden sm:inline">Export PDF</span>
       </button>
-      <div id="collab-avatars" class="hidden sm:flex items-center -space-x-1.5 mr-0.5"></div>
-      <button id="btn-cloud-modal" title="Google Drive Sync & Live Collab" class="px-2 py-1.5 rounded-lg surface-elevated border border-subtle hover-accent-border text-xs font-medium flex items-center gap-1.5 transition">
-        <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-zinc-500 shrink-0"></span>
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
-        <span id="cloud-btn-label" class="hidden lg:inline">Cloud</span>
-      </button>
       <button id="btn-find" title="Search (Ctrl/Cmd+F)" class="p-1.5 rounded-lg surface-elevated border border-subtle hover-accent-border text-secondary hover:text-primary transition">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/></svg>
       </button>
@@ -592,26 +581,6 @@
             <input id="set-pdf-watermark" type="text" placeholder="e.g. DO NOT DISTRIBUTE" class="w-full px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle focus-accent text-primary" />
           </div>
 
-          <hr class="border-subtle" />
-
-          <!-- Cloud & Collab Settings -->
-          <div class="space-y-2.5">
-            <h3 class="text-[11px] font-semibold uppercase tracking-wider accent-text">Cloud &amp; Collaboration</h3>
-            <div>
-              <label class="block text-secondary mb-1">Collaborator Display Name</label>
-              <input id="set-collab-name" type="text" placeholder="e.g. Alex" class="w-full px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle focus-accent text-primary" />
-            </div>
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="text-secondary">Periodic Drive Auto-Sync (45s)</span>
-              <input id="set-drive-autosync" type="checkbox" class="w-4 h-4" />
-            </label>
-            <div>
-              <label class="block text-secondary mb-1">Google OAuth Client ID</label>
-              <input id="set-google-client-id" type="text" class="w-full px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle focus-accent text-primary font-mono text-[10px]" />
-            </div>
-            <button id="btn-settings-open-cloud" class="w-full py-1.5 rounded-lg accent-soft border accent-border font-semibold hover:opacity-90 transition">Open Drive &amp; Live Collab Panel</button>
-          </div>
-
           <button id="btn-reset-settings" class="w-full py-1.5 rounded-lg surface-elevated border border-subtle hover:border-rose-500/60 hover:text-rose-400 text-secondary transition">Reset Settings to Default</button>
         </div>
       </div>
@@ -622,22 +591,6 @@
 
       <!-- EDITOR PANE -->
       <section id="pane-editor" class="flex-1 flex flex-col min-w-0 min-h-0 relative surface-app">
-        <!-- Remote Drive Conflict Banner -->
-        <div id="drive-conflict-banner" class="hidden shrink-0 px-3 py-2 bg-amber-500/15 border-b border-amber-500/40 flex flex-wrap items-center justify-between gap-2 text-xs z-20">
-          <div class="flex items-center gap-2 text-amber-300">
-            <span class="font-semibold">Newer version found on Google Drive.</span>
-            <span class="text-amber-200/80">Auto-sync paused to prevent overwriting.</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button id="btn-conflict-load" class="px-2.5 py-1 rounded-md bg-amber-500 text-zinc-950 font-semibold hover:opacity-90">Load Latest</button>
-            <button id="btn-conflict-keep" class="px-2.5 py-1 rounded-md surface-elevated border border-subtle text-primary hover-accent-border">Keep Mine &amp; Overwrite</button>
-            <button id="btn-conflict-dismiss" class="px-2 py-1 rounded-md text-muted hover:text-primary">Dismiss</button>
-          </div>
-        </div>
-
-        <!-- Live Collaborator Presence Pills (Editor Corner) -->
-        <div id="collab-presence-bar" class="hidden absolute bottom-10 right-5 z-20 flex flex-wrap justify-end gap-1.5 max-w-xs pointer-events-auto"></div>
-
         <!-- Built-in Search Bar (Ctrl+F / Cmd+F) -->
         <div id="search-bar" class="hidden absolute top-3 right-5 z-20 surface-card border border-strong rounded-xl shadow-2xl p-2 flex items-center gap-1.5">
           <input id="search-input" type="text" placeholder="Find in script..." class="w-44 sm:w-56 text-xs px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle focus-accent text-primary" />
@@ -978,152 +931,6 @@
     </div>
   </div>
 
-  <!-- Cloud Sync (Google Drive) & Live Collaboration (Firebase RTDB) Modal -->
-  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="surface-card border border-strong rounded-2xl shadow-2xl w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-subtle flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-semibold text-primary">Cloud Sync &amp; Live Collaboration</h3>
-          <p class="text-xs text-muted">Google Drive storage across devices + Firebase RTDB real-time co-editing</p>
-        </div>
-        <button id="cloud-modal-close" class="p-1.5 rounded-lg hover:bg-white/10 text-muted hover:text-primary">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <!-- Modal Tabs -->
-      <div class="flex border-b border-subtle text-xs font-medium shrink-0 px-4">
-        <button data-ctab="drive" class="cloud-tab px-4 py-2.5 border-b-2 accent-border accent-text transition">Google Drive Sync</button>
-        <button data-ctab="collab" class="cloud-tab px-4 py-2.5 border-b-2 border-transparent text-secondary transition">Live Collab (RTDB)</button>
-      </div>
-
-      <div class="flex-1 overflow-y-auto p-5 text-xs space-y-4">
-        <!-- TAB 1: GOOGLE DRIVE -->
-        <div id="ctab-drive" class="space-y-4">
-          <div class="surface-elevated border border-subtle rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div class="font-semibold text-primary flex items-center gap-2">
-                <span id="drive-conn-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
-                <span id="drive-conn-text">Not connected to Google Drive</span>
-              </div>
-              <div id="drive-sync-meta" class="text-[11px] text-muted mt-0.5">Sign in with your Google account to save &amp; sync your own .fountain files across devices.</div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button id="btn-drive-signin" class="px-3 py-1.5 rounded-lg accent-bg font-semibold hover:opacity-90 transition">Sign in with Google</button>
-              <button id="btn-drive-signout" class="hidden px-3 py-1.5 rounded-lg surface-card border border-subtle hover:border-rose-500/60 hover:text-rose-400 text-secondary transition">Sign Out</button>
-            </div>
-          </div>
-
-          <!-- Active Script Drive Actions -->
-          <div id="drive-actions-panel" class="hidden space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button id="btn-drive-save-now" class="px-3.5 py-2.5 rounded-xl accent-bg font-semibold hover:opacity-90 flex items-center justify-center gap-2 transition">
-                <span>Save / Sync Active Script to Drive</span>
-              </button>
-              <button id="btn-drive-refresh-list" class="px-3.5 py-2.5 rounded-xl surface-elevated border border-subtle hover-accent-border font-medium flex items-center justify-center gap-2 transition">
-                <span>Refresh My Drive Scripts</span>
-              </button>
-            </div>
-
-            <!-- Settings & Custom Names Cross-Device Sync -->
-            <div class="surface-elevated border border-subtle rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div class="font-semibold text-primary">Preferences &amp; Proofing Memory Sync</div>
-                <div class="text-[11px] text-muted">Sync your theme, RGB accent, PDF settings &amp; spelling exceptions across devices.</div>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button id="btn-drive-push-prefs" class="px-2.5 py-1 rounded-lg surface-card border border-subtle hover-accent-border">Upload Prefs</button>
-                <button id="btn-drive-pull-prefs" class="px-2.5 py-1 rounded-lg surface-card border border-subtle hover-accent-border">Pull Prefs</button>
-              </div>
-            </div>
-
-            <!-- Share Linked Script -->
-            <div id="drive-share-box" class="hidden surface-elevated border border-subtle rounded-xl p-3 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="font-semibold text-primary">Share Linked Drive Script</span>
-                <button id="btn-drive-copy-link" class="text-[11px] accent-text hover:underline font-medium">Copy Direct Studio Link</button>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <input id="drive-share-email" type="email" placeholder="collaborator@gmail.com" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg surface-card border border-subtle focus-accent text-primary" />
-                <select id="drive-share-role" class="px-2.5 py-1.5 rounded-lg surface-card border border-subtle text-primary">
-                  <option value="writer">Editor</option>
-                  <option value="commenter">Commenter</option>
-                  <option value="reader">Viewer</option>
-                </select>
-                <button id="btn-drive-share-send" class="px-3 py-1.5 rounded-lg accent-bg font-semibold hover:opacity-90">Share</button>
-              </div>
-            </div>
-
-            <!-- Drive Files List -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <h4 class="font-semibold text-secondary uppercase tracking-wider text-[11px]">Your Fountain Studio Files on Google Drive</h4>
-                <span id="drive-files-count" class="text-[11px] text-muted">0 files</span>
-              </div>
-              <div id="drive-files-list" class="max-h-44 overflow-y-auto space-y-1.5"></div>
-            </div>
-
-            <!-- Version History (Revisions) -->
-            <div id="drive-revisions-box" class="hidden space-y-2">
-              <div class="flex items-center justify-between">
-                <h4 class="font-semibold text-secondary uppercase tracking-wider text-[11px]">Draft Version History (Active Script)</h4>
-                <button id="btn-drive-load-revs" class="text-[11px] accent-text hover:underline">Load Revisions</button>
-              </div>
-              <div id="drive-revisions-list" class="max-h-36 overflow-y-auto space-y-1"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 2: LIVE COLLABORATION (FIREBASE RTDB) -->
-        <div id="ctab-collab" class="hidden space-y-4">
-          <div class="surface-elevated border border-subtle rounded-xl p-3.5 space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="font-semibold text-primary">Real-Time Co-Editing Room</div>
-                <div class="text-[11px] text-muted">Instant keystroke sync &amp; live active-line presence via Firebase RTDB. Google Drive checkpoints periodically in the background.</div>
-              </div>
-              <span id="collab-room-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-700/60 text-secondary">Offline</span>
-            </div>
-
-            <!-- Join / Create Controls (shown when not in room) -->
-            <div id="collab-join-panel" class="space-y-3 pt-1">
-              <div class="flex flex-wrap gap-2">
-                <input id="collab-name-input" type="text" placeholder="Your display name (e.g. Maya)" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg surface-card border border-subtle focus-accent text-primary" />
-                <button id="btn-collab-start" class="px-3.5 py-1.5 rounded-lg accent-bg font-semibold hover:opacity-90 transition">Start Live Room</button>
-              </div>
-              <div class="flex items-center gap-2 text-muted text-[11px]">
-                <hr class="flex-1 border-subtle" /><span>OR JOIN EXISTING ROOM</span><hr class="flex-1 border-subtle" />
-              </div>
-              <div class="flex gap-2">
-                <input id="collab-code-input" type="text" placeholder="Enter room code (e.g. FS-7K2M9A)" class="flex-1 px-2.5 py-1.5 rounded-lg surface-card border border-subtle focus-accent text-primary font-mono uppercase" />
-                <button id="btn-collab-join" class="px-4 py-1.5 rounded-lg surface-card border border-subtle hover-accent-border font-semibold text-primary transition">Join Room</button>
-              </div>
-            </div>
-
-            <!-- Active Room Panel -->
-            <div id="collab-active-panel" class="hidden space-y-3 pt-1">
-              <div class="flex flex-wrap items-center justify-between gap-2 surface-card border border-subtle rounded-xl px-3 py-2.5">
-                <div>
-                  <div class="text-[10px] uppercase text-muted">Room Code</div>
-                  <div id="collab-active-code" class="text-base font-bold font-mono accent-text tracking-wider">FS-XXXXXX</div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button id="btn-collab-copy-link" class="px-3 py-1.5 rounded-lg accent-bg font-semibold hover:opacity-90">Copy Invite Link</button>
-                  <button id="btn-collab-leave" class="px-3 py-1.5 rounded-lg surface-elevated border border-subtle hover:border-rose-500/60 hover:text-rose-400 text-secondary">Leave Room</button>
-                </div>
-              </div>
-
-              <div class="space-y-1.5">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-secondary">Connected Writers</div>
-                <div id="collab-members-list" class="space-y-1"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Floating Tooltip -->
   <div id="chart-tooltip" class="rounded-xl px-3 py-2 text-xs"></div>
 
@@ -1190,19 +997,6 @@
         }
       };
 
-      const DEFAULT_GOOGLE_CLIENT_ID = '468725277152-u2njdnudoqondc1ce5fb6e01sb54ck60.apps.googleusercontent.com';
-      const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appdata';
-      const FIREBASE_CONFIG = {
-        apiKey: 'AIzaSyCx5sseKF1DLi-8siYaNtUIKHqexgUxeEI',
-        authDomain: 'fountain-9d4c8.firebaseapp.com',
-        databaseURL: 'https://fountain-9d4c8-default-rtdb.europe-west1.firebasedatabase.app',
-        projectId: 'fountain-9d4c8',
-        storageBucket: 'fountain-9d4c8.firebasestorage.app',
-        messagingSenderId: '732620958048',
-        appId: '1:732620958048:web:bb1fd75dabea30a9a6d605',
-        measurementId: 'G-2CXTD83P3P'
-      };
-
       const DEFAULT_SETTINGS = {
         theme: 'zinc',
         accentR: 34,
@@ -1226,10 +1020,7 @@
         pdfPrintSynopses: false,
         pdfHeader: '',
         pdfFooter: '',
-        pdfWatermark: '',
-        googleClientId: DEFAULT_GOOGLE_CLIENT_ID,
-        driveAutoSync: true,
-        collabName: ''
+        pdfWatermark: ''
       };
 
       const TOD_COLORS = {
@@ -1330,31 +1121,6 @@
         parseTimer: null
       };
 
-      const cloud = {
-        // Google Drive OAuth & Sync state
-        tokenClient: null,
-        accessToken: null,
-        tokenExpiresAt: 0,
-        driveDirty: false,
-        driveSyncing: false,
-        driveAutoTimer: null,
-        drivePollTimer: null,
-        driveConflictPaused: false,
-        pendingDriveFileId: null,
-        // Firebase RTDB Live Collab state
-        fbApp: null,
-        fbDb: null,
-        clientId: 'u_' + Math.random().toString(36).slice(2, 10),
-        clientColor: PALETTE[Math.floor(Math.random() * PALETTE.length)],
-        roomId: null,
-        roomRef: null,
-        presenceRef: null,
-        isApplyingRemote: false,
-        pushTimer: null,
-        lastRev: 0,
-        peers: {}
-      };
-
       // =========================================================================
       // STORAGE & COOKIE PERSISTENCE
       // =========================================================================
@@ -1435,15 +1201,7 @@
         modalTitle: $('modal-title'),
         modalSubtitle: $('modal-subtitle'),
         modalBody: $('modal-body'),
-        modalClose: $('modal-close'),
-        cloudModal: $('cloud-modal'),
-        cloudModalClose: $('cloud-modal-close'),
-        btnCloudModal: $('btn-cloud-modal'),
-        cloudStatusDot: $('cloud-status-dot'),
-        cloudBtnLabel: $('cloud-btn-label'),
-        collabAvatars: $('collab-avatars'),
-        collabPresenceBar: $('collab-presence-bar'),
-        driveConflictBanner: $('drive-conflict-banner')
+        modalClose: $('modal-close')
       };
 
       let toastTimer = null;
@@ -1534,8 +1292,6 @@
           name,
           content,
           customSceneNames: {},
-          driveFileId: null,
-          driveModifiedTime: null,
           updatedAt: Date.now()
         };
       }
@@ -2846,12 +2602,6 @@
         $('set-pdf-header').value = s.pdfHeader || '';
         $('set-pdf-footer').value = s.pdfFooter || '';
         $('set-pdf-watermark').value = s.pdfWatermark || '';
-        $('set-collab-name').value = s.collabName || '';
-        $('set-drive-autosync').checked = s.driveAutoSync !== false;
-        $('set-google-client-id').value = s.googleClientId || DEFAULT_GOOGLE_CLIENT_ID;
-        if ($('collab-name-input') && !$('collab-name-input').value) {
-          $('collab-name-input').value = s.collabName || '';
-        }
 
         updateActiveLineHighlight();
       }
@@ -2886,9 +2636,9 @@
         const topPx = padTop + idx * lh - els.editor.scrollTop;
         els.lineHighlight.style.top = topPx + 'px';
         els.statusCursor.textContent = `Ln ${lineIndex + 1}, Col ${col}`;
-        if (cloud.roomId) updateCollabPresence(lineIndex + 1);
       }
-      function setEditorContent(newText, { fromRemote = false } = {}) {
+
+      function setEditorContent(newText) {
         els.editor.value = newText;
         const active = getActiveScript();
         if (active) {
@@ -2898,653 +2648,6 @@
         updateLineGutter();
         runFullParseAndRender();
         schedulePersist();
-        if (!fromRemote) {
-          markDriveDirty();
-          if (cloud.roomId) scheduleCollabPush();
-        }
-      }
-
-      // =========================================================================
-      // GOOGLE DRIVE STORAGE, SYNC, SHARING & VERSION HISTORY
-      // =========================================================================
-      function updateCloudBadge() {
-        const driveOn = !!cloud.accessToken && Date.now() < cloud.tokenExpiresAt;
-        const roomOn = !!cloud.roomId;
-        const peerCount = Object.keys(cloud.peers).length;
-
-        if (roomOn) {
-          els.cloudStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
-          els.cloudBtnLabel.textContent = `Live (${peerCount})`;
-        } else if (driveOn) {
-          els.cloudStatusDot.className = `w-2 h-2 rounded-full ${cloud.driveSyncing ? 'bg-amber-400 animate-pulse' : 'bg-sky-400'} shrink-0`;
-          els.cloudBtnLabel.textContent = cloud.driveSyncing ? 'Syncing…' : 'Drive';
-        } else {
-          els.cloudStatusDot.className = 'w-2 h-2 rounded-full bg-zinc-500 shrink-0';
-          els.cloudBtnLabel.textContent = 'Cloud';
-        }
-
-        const driveDot = $('drive-conn-dot');
-        const driveTxt = $('drive-conn-text');
-        if (driveDot && driveTxt) {
-          driveDot.className = `w-2 h-2 rounded-full ${driveOn ? 'bg-emerald-400' : 'bg-zinc-500'}`;
-          driveTxt.textContent = driveOn ? 'Connected to Google Drive' : 'Not connected to Google Drive';
-          $('btn-drive-signin').classList.toggle('hidden', driveOn);
-          $('btn-drive-signout').classList.toggle('hidden', !driveOn);
-          $('drive-actions-panel').classList.toggle('hidden', !driveOn);
-          const active = getActiveScript();
-          const hasLinked = driveOn && !!(active && active.driveFileId);
-          $('drive-share-box').classList.toggle('hidden', !hasLinked);
-          $('drive-revisions-box').classList.toggle('hidden', !hasLinked);
-        }
-      }
-
-      function markDriveDirty() {
-        cloud.driveDirty = true;
-        if (cloud.accessToken && state.settings.driveAutoSync && !cloud.driveConflictPaused) {
-          clearTimeout(cloud.driveAutoTimer);
-          // Periodic sync: 45s (or 60s when in a live collab room to avoid rate limits)
-          const delay = cloud.roomId ? 60000 : 45000;
-          cloud.driveAutoTimer = setTimeout(() => {
-            const active = getActiveScript();
-            if (cloud.driveDirty && active && active.driveFileId && cloud.accessToken && !cloud.driveConflictPaused) {
-              saveActiveScriptToDrive({ silent: true });
-            }
-          }, delay);
-        }
-      }
-
-      function initGoogleAuth() {
-        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-          showToast('Google Sign-In library is still loading. Try again in a second.');
-          return false;
-        }
-        const clientId = (state.settings.googleClientId || DEFAULT_GOOGLE_CLIENT_ID).trim();
-        if (!clientId) {
-          showToast('Missing Google OAuth Client ID in Settings.');
-          return false;
-        }
-        cloud.tokenClient = google.accounts.oauth2.initTokenClient({
-          client_id: clientId,
-          scope: DRIVE_SCOPES,
-          callback: (resp) => {
-            if (resp.error) {
-              showToast('Google sign-in failed: ' + resp.error);
-              return;
-            }
-            cloud.accessToken = resp.access_token;
-            cloud.tokenExpiresAt = Date.now() + ((Number(resp.expires_in) || 3500) - 60) * 1000;
-            updateCloudBadge();
-            showToast('Connected to Google Drive');
-            listDriveScripts();
-            startDriveConflictPoller();
-            if (cloud.pendingDriveFileId) {
-              const fid = cloud.pendingDriveFileId;
-              cloud.pendingDriveFileId = null;
-              openDriveFile(fid);
-            }
-          }
-        });
-        return true;
-      }
-
-      function signInGoogle() {
-        if (!initGoogleAuth()) return;
-        cloud.tokenClient.requestAccessToken({ prompt: cloud.accessToken ? '' : 'consent' });
-      }
-
-      function signOutGoogle() {
-        if (cloud.accessToken && window.google?.accounts?.oauth2) {
-          google.accounts.oauth2.revoke(cloud.accessToken, () => {});
-        }
-        cloud.accessToken = null;
-        cloud.tokenExpiresAt = 0;
-        clearInterval(cloud.drivePollTimer);
-        updateCloudBadge();
-        showToast('Disconnected from Google Drive');
-      }
-
-      async function driveApiFetch(url, options = {}) {
-        if (!cloud.accessToken || Date.now() >= cloud.tokenExpiresAt) {
-          throw new Error('Google Drive session expired. Please sign in again.');
-        }
-        const headers = new Headers(options.headers || {});
-        headers.set('Authorization', 'Bearer ' + cloud.accessToken);
-        const res = await fetch(url, { ...options, headers });
-        if (!res.ok) {
-          const errText = await res.text().catch(() => res.statusText);
-          throw new Error(`Drive API (${res.status}): ${errText.slice(0, 140)}`);
-        }
-        return res;
-      }
-
-      // Pack customSceneNames safely into Drive appProperties (<=110 bytes per key)
-      function packCustomSceneNames(map) {
-        const json = JSON.stringify(map || {});
-        const props = { fsApp: 'fountain-studio' };
-        const chunkSize = 95;
-        const chunks = Math.min(20, Math.ceil(json.length / chunkSize));
-        props.snChunks = String(chunks);
-        for (let i = 0; i < chunks; i++) {
-          props['sn_' + i] = json.slice(i * chunkSize, (i + 1) * chunkSize);
-        }
-        return props;
-      }
-
-      function unpackCustomSceneNames(appProperties) {
-        if (!appProperties || !appProperties.snChunks) return {};
-        try {
-          const n = Number(appProperties.snChunks) || 0;
-          let json = '';
-          for (let i = 0; i < n; i++) json += appProperties['sn_' + i] || '';
-          const parsed = JSON.parse(json || '{}');
-          return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch (_) {
-          return {};
-        }
-      }
-
-      async function saveActiveScriptToDrive({ silent = false } = {}) {
-        const active = getActiveScript();
-        if (!active) return;
-        if (!cloud.accessToken) {
-          if (!silent) showToast('Sign in to Google Drive first.');
-          return;
-        }
-        try {
-          cloud.driveSyncing = true;
-          updateCloudBadge();
-
-          const fileName = active.name.endsWith('.fountain') ? active.name : `${active.name}.fountain`;
-          const metadata = {
-            name: fileName,
-            mimeType: 'text/plain',
-            appProperties: packCustomSceneNames(active.customSceneNames)
-          };
-
-          const boundary = '-------fountainStudioBoundary' + Date.now();
-          const body =
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-            JSON.stringify(metadata) +
-            `\r\n--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n` +
-            active.content +
-            `\r\n--${boundary}--`;
-
-          const url = active.driveFileId
-            ? `https://www.googleapis.com/upload/drive/v3/files/${active.driveFileId}?uploadType=multipart&fields=id,name,modifiedTime`
-            : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime`;
-          const method = active.driveFileId ? 'PATCH' : 'POST';
-
-          const res = await driveApiFetch(url, {
-            method,
-            headers: { 'Content-Type': `multipart/related; boundary="${boundary}"` },
-            body
-          });
-          const data = await res.json();
-          active.driveFileId = data.id;
-          active.driveModifiedTime = data.modifiedTime;
-          cloud.driveDirty = false;
-          cloud.driveConflictPaused = false;
-          els.driveConflictBanner.classList.add('hidden');
-          persistNow();
-          $('drive-sync-meta').textContent = `Synced "${fileName}" at ${new Date().toLocaleTimeString()}`;
-          if (!silent) {
-            showToast(`Saved "${fileName}" to Google Drive`);
-            listDriveScripts();
-          }
-        } catch (err) {
-          console.error(err);
-          if (!silent) showToast(err.message || 'Drive save failed');
-        } finally {
-          cloud.driveSyncing = false;
-          updateCloudBadge();
-        }
-      }
-
-      async function listDriveScripts() {
-        const listEl = $('drive-files-list');
-        if (!cloud.accessToken) return;
-        listEl.innerHTML = `<div class="text-muted py-2">Loading files from Google Drive...</div>`;
-        try {
-          const q = encodeURIComponent("trashed = false and (name contains '.fountain' or appProperties has { key='fsApp' and value='fountain-studio' })");
-          const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&pageSize=30&fields=files(id,name,modifiedTime,appProperties)`);
-          const data = await res.json();
-          const files = data.files || [];
-          $('drive-files-count').textContent = `${files.length} file${files.length === 1 ? '' : 's'}`;
-          listEl.innerHTML = '';
-
-          if (!files.length) {
-            listEl.innerHTML = `<div class="text-muted py-3 text-center">No .fountain scripts saved to Google Drive yet.</div>`;
-            return;
-          }
-
-          const active = getActiveScript();
-          files.forEach((f) => {
-            const isLinked = active && active.driveFileId === f.id;
-            const row = document.createElement('div');
-            row.className = `surface-elevated border ${isLinked ? 'accent-border' : 'border-subtle'} rounded-xl px-3 py-2 flex items-center justify-between gap-2`;
-            row.innerHTML = `
-              <div class="min-w-0">
-                <div class="font-medium text-primary truncate">${escapeHtml(f.name)} ${isLinked ? '<span class="text-[10px] accent-text font-mono ml-1">(Active)</span>' : ''}</div>
-                <div class="text-[10px] text-muted">Modified ${new Date(f.modifiedTime).toLocaleString()}</div>
-              </div>
-              <button class="px-2.5 py-1 rounded-lg surface-card border border-subtle hover-accent-border text-[11px] font-medium shrink-0">Open</button>
-            `;
-            row.querySelector('button').addEventListener('click', () => openDriveFile(f.id));
-            listEl.appendChild(row);
-          });
-        } catch (err) {
-          listEl.innerHTML = `<div class="text-rose-400 py-2">${escapeHtml(err.message)}</div>`;
-        }
-      }
-
-      async function openDriveFile(fileId) {
-        try {
-          showToast('Opening from Google Drive...');
-          const [metaRes, contentRes] = await Promise.all([
-            driveApiFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=id,name,modifiedTime,appProperties`),
-            driveApiFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`)
-          ]);
-          const meta = await metaRes.json();
-          const text = await contentRes.text();
-          const cleanName = (meta.name || 'Drive Script').replace(/\.fountain$/i, '');
-          const customNames = unpackCustomSceneNames(meta.appProperties);
-
-          let existing = state.scripts.find(s => s.driveFileId === fileId);
-          if (existing) {
-            existing.name = cleanName;
-            existing.content = text;
-            existing.customSceneNames = customNames;
-            existing.driveModifiedTime = meta.modifiedTime;
-            existing.updatedAt = Date.now();
-          } else {
-            existing = createNewScriptObj(cleanName, text);
-            existing.driveFileId = meta.id;
-            existing.driveModifiedTime = meta.modifiedTime;
-            existing.customSceneNames = customNames;
-            state.scripts.unshift(existing);
-          }
-
-          cloud.driveDirty = false;
-          cloud.driveConflictPaused = false;
-          els.driveConflictBanner.classList.add('hidden');
-          switchActiveScript(existing.id);
-          els.cloudModal.classList.add('hidden');
-          updateCloudBadge();
-          showToast(`Opened "${meta.name}" from Drive`);
-        } catch (err) {
-          showToast(err.message || 'Could not open Drive file');
-        }
-      }
-
-      function startDriveConflictPoller() {
-        clearInterval(cloud.drivePollTimer);
-        cloud.drivePollTimer = setInterval(checkDriveRemoteConflict, 15000);
-      }
-
-      async function checkDriveRemoteConflict() {
-        const active = getActiveScript();
-        if (!cloud.accessToken || !active || !active.driveFileId || cloud.driveSyncing || cloud.driveConflictPaused) return;
-        try {
-          const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${active.driveFileId}?fields=modifiedTime`);
-          const meta = await res.json();
-          if (meta.modifiedTime && active.driveModifiedTime && new Date(meta.modifiedTime) > new Date(active.driveModifiedTime)) {
-            cloud.driveConflictPaused = true;
-            els.driveConflictBanner.classList.remove('hidden');
-          }
-        } catch (_) {}
-      }
-
-      async function syncPrefsToDrive() {
-        try {
-          const q = encodeURIComponent("name = 'fountain-studio-prefs.json' and trashed = false");
-          const listRes = await driveApiFetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`);
-          const list = await listRes.json();
-          const existingId = list.files?.[0]?.id;
-
-          const payload = JSON.stringify({ settings: state.settings, exceptions: state.exceptions });
-          const boundary = '-------fsPrefs' + Date.now();
-          const meta = existingId ? { name: 'fountain-studio-prefs.json' } : { name: 'fountain-studio-prefs.json', parents: ['appDataFolder'] };
-          const body =
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${payload}\r\n--${boundary}--`;
-
-          const url = existingId
-            ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
-            : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
-          await driveApiFetch(url, {
-            method: existingId ? 'PATCH' : 'POST',
-            headers: { 'Content-Type': `multipart/related; boundary="${boundary}"` },
-            body
-          });
-          showToast('Uploaded settings & exceptions to Google Drive');
-        } catch (err) {
-          showToast(err.message || 'Could not upload preferences');
-        }
-      }
-
-      async function loadPrefsFromDrive() {
-        try {
-          const q = encodeURIComponent("name = 'fountain-studio-prefs.json' and trashed = false");
-          const listRes = await driveApiFetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`);
-          const list = await listRes.json();
-          const existingId = list.files?.[0]?.id;
-          if (!existingId) {
-            showToast('No saved preferences found in Drive yet.');
-            return;
-          }
-          const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${existingId}?alt=media`);
-          const data = await res.json();
-          if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
-          if (Array.isArray(data.exceptions)) state.exceptions = data.exceptions;
-          applySettingsToDOM();
-          persistNow();
-          runFullParseAndRender();
-          showToast('Pulled settings & exceptions from Drive');
-        } catch (err) {
-          showToast(err.message || 'Could not pull preferences');
-        }
-      }
-
-      async function shareDriveFile() {
-        const active = getActiveScript();
-        const email = $('drive-share-email').value.trim();
-        const role = $('drive-share-role').value;
-        if (!active?.driveFileId || !email) {
-          showToast('Enter a valid email address to share.');
-          return;
-        }
-        try {
-          await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${active.driveFileId}/permissions`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'user', role, emailAddress: email })
-          });
-          $('drive-share-email').value = '';
-          showToast(`Shared with ${email} (${role})`);
-        } catch (err) {
-          showToast(err.message || 'Sharing failed');
-        }
-      }
-
-      async function loadDriveRevisions() {
-        const active = getActiveScript();
-        const listEl = $('drive-revisions-list');
-        if (!active?.driveFileId) return;
-        listEl.innerHTML = `<div class="text-muted">Loading version history...</div>`;
-        try {
-          const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${active.driveFileId}/revisions?fields=revisions(id,modifiedTime,lastModifyingUser)`);
-          const data = await res.json();
-          const revs = (data.revisions || []).reverse();
-          listEl.innerHTML = '';
-          if (!revs.length) {
-            listEl.innerHTML = `<div class="text-muted">No revisions found yet.</div>`;
-            return;
-          }
-          revs.forEach((rev, i) => {
-            const row = document.createElement('div');
-            row.className = 'surface-elevated border border-subtle rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2';
-            row.innerHTML = `
-              <div class="truncate">
-                <span class="font-mono text-primary">v${revs.length - i}</span>
-                <span class="text-muted ml-1.5">${new Date(rev.modifiedTime).toLocaleString()}</span>
-              </div>
-              <button class="px-2 py-0.5 rounded surface-card border border-subtle hover-accent-border text-[11px]">Restore</button>
-            `;
-            row.querySelector('button').addEventListener('click', async () => {
-              try {
-                const r = await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${active.driveFileId}/revisions/${rev.id}?alt=media`);
-                const txt = await r.text();
-                setEditorContent(txt);
-                els.cloudModal.classList.add('hidden');
-                showToast(`Restored revision v${revs.length - i}`);
-              } catch (e) {
-                showToast(e.message || 'Restore failed');
-              }
-            });
-            listEl.appendChild(row);
-          });
-        } catch (err) {
-          listEl.innerHTML = `<div class="text-rose-400">${escapeHtml(err.message)}</div>`;
-        }
-      }
-
-      // =========================================================================
-      // FIREBASE REALTIME DATABASE LIVE COLLABORATION
-      // =========================================================================
-      function initFirebase() {
-        if (cloud.fbDb) return true;
-        if (!window.firebase) {
-          showToast('Firebase SDK not loaded yet.');
-          return false;
-        }
-        try {
-          cloud.fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
-          cloud.fbDb = firebase.database();
-          return true;
-        } catch (err) {
-          showToast('Firebase init error: ' + err.message);
-          return false;
-        }
-      }
-
-      function getCollabDisplayName() {
-        const fromInput = ($('collab-name-input')?.value || '').trim();
-        const name = fromInput || state.settings.collabName || ('Writer ' + cloud.clientId.slice(-4).toUpperCase());
-        if (fromInput && fromInput !== state.settings.collabName) {
-          state.settings.collabName = fromInput;
-          $('set-collab-name').value = fromInput;
-          persistNow();
-        }
-        return name;
-      }
-
-      function applyRemoteTextPreservingCursor(newText) {
-        const oldText = els.editor.value;
-        if (oldText === newText) return;
-        const start = els.editor.selectionStart;
-        const end = els.editor.selectionEnd;
-        const scrollTop = els.editor.scrollTop;
-
-        // Compute common prefix & suffix to shift cursor smoothly when collaborators edit above/below
-        let p = 0;
-        const minLen = Math.min(oldText.length, newText.length);
-        while (p < minLen && oldText[p] === newText[p]) p++;
-        let s = 0;
-        while (s < minLen - p && oldText[oldText.length - 1 - s] === newText[newText.length - 1 - s]) s++;
-
-        const delta = newText.length - oldText.length;
-        const oldChangeEnd = oldText.length - s;
-        const adjustPos = (pos) => {
-          if (pos <= p) return pos;
-          if (pos >= oldChangeEnd) return Math.max(0, Math.min(newText.length, pos + delta));
-          return Math.max(0, Math.min(newText.length, p + Math.max(0, delta)));
-        };
-
-        cloud.isApplyingRemote = true;
-        setEditorContent(newText, { fromRemote: true });
-        els.editor.setSelectionRange(adjustPos(start), adjustPos(end));
-        els.editor.scrollTop = scrollTop;
-        els.gutter.scrollTop = scrollTop;
-        updateActiveLineHighlight();
-        cloud.isApplyingRemote = false;
-      }
-
-      function renderCollabPresence() {
-        const peerList = Object.values(cloud.peers);
-        updateCloudBadge();
-
-        // Header avatar stack
-        els.collabAvatars.innerHTML = '';
-        if (cloud.roomId && peerList.length > 0) {
-          peerList.slice(0, 5).forEach((peer) => {
-            const av = document.createElement('div');
-            av.title = `${peer.name} (Ln ${peer.line || 1})`;
-            av.style.backgroundColor = peer.color || '#22d3ee';
-            av.className = 'w-6 h-6 rounded-full border-2 border-zinc-950 flex items-center justify-center text-[10px] font-bold text-zinc-950 uppercase shadow-sm cursor-pointer';
-            av.textContent = (peer.name || '?').slice(0, 2);
-            av.addEventListener('click', () => scrollToLine((peer.line || 1) - 1, { focusEditor: false, setSelection: false }));
-            els.collabAvatars.appendChild(av);
-          });
-        }
-
-        // Editor floating presence badges (for OTHER collaborators)
-        const others = peerList.filter(p => p.id !== cloud.clientId);
-        els.collabPresenceBar.innerHTML = '';
-        els.collabPresenceBar.classList.toggle('hidden', !cloud.roomId || others.length === 0);
-        others.forEach((peer) => {
-          const pill = document.createElement('button');
-          pill.className = 'px-2 py-0.5 rounded-full surface-card border border-strong shadow-lg text-[11px] flex items-center gap-1.5 hover-accent-border transition';
-          pill.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${peer.color || '#22d3ee'}"></span><span class="text-primary font-medium">${escapeHtml(peer.name)}</span><span class="font-mono text-muted">Ln ${peer.line || 1}</span>`;
-          pill.addEventListener('click', () => scrollToLine((peer.line || 1) - 1, { focusEditor: false, setSelection: false }));
-          els.collabPresenceBar.appendChild(pill);
-        });
-
-        // Modal members list
-        const memList = $('collab-members-list');
-        if (memList) {
-          memList.innerHTML = peerList.map(peer => `
-            <div class="flex items-center justify-between surface-card border border-subtle rounded-lg px-2.5 py-1.5">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full" style="background:${peer.color || '#22d3ee'}"></span>
-                <span class="font-medium text-primary">${escapeHtml(peer.name)} ${peer.id === cloud.clientId ? '<span class="text-muted">(You)</span>' : ''}</span>
-              </div>
-              <span class="font-mono text-[11px] text-muted">Ln ${peer.line || 1}</span>
-            </div>
-          `).join('');
-        }
-      }
-
-      function updateCollabPresence(lineNum) {
-        if (!cloud.presenceRef) return;
-        cloud.presenceRef.update({ line: lineNum, lastSeen: Date.now() }).catch(() => {});
-      }
-
-      function scheduleCollabPush() {
-        if (!cloud.roomRef || cloud.isApplyingRemote) return;
-        clearTimeout(cloud.pushTimer);
-        cloud.pushTimer = setTimeout(() => {
-          const active = getActiveScript();
-          if (!cloud.roomRef || !active) return;
-          const rev = Date.now();
-          cloud.lastRev = rev;
-          cloud.roomRef.child('doc').set({
-            content: els.editor.value,
-            name: active.name,
-            customSceneNames: active.customSceneNames || {},
-            updatedBy: cloud.clientId,
-            rev
-          }).catch(() => {});
-        }, 120);
-      }
-
-      function attachRoomListeners(roomId, isCreator = false) {
-        if (!initFirebase()) return;
-        if (cloud.roomId) leaveCollabRoom({ silent: true });
-
-        cloud.roomId = roomId;
-        cloud.roomRef = cloud.fbDb.ref('rooms/' + roomId);
-        cloud.presenceRef = cloud.roomRef.child('presence/' + cloud.clientId);
-
-        const displayName = getCollabDisplayName();
-        const { lineIndex } = getCursorLineIndex();
-        cloud.presenceRef.set({
-          id: cloud.clientId,
-          name: displayName,
-          color: cloud.clientColor,
-          line: lineIndex + 1,
-          lastSeen: Date.now()
-        });
-        cloud.presenceRef.onDisconnect().remove();
-
-        if (isCreator) {
-          const active = getActiveScript();
-          const rev = Date.now();
-          cloud.lastRev = rev;
-          cloud.roomRef.child('doc').set({
-            content: els.editor.value,
-            name: active ? active.name : 'Shared Script',
-            customSceneNames: active?.customSceneNames || {},
-            updatedBy: cloud.clientId,
-            rev
-          });
-        }
-
-        cloud.roomRef.child('doc').on('value', (snap) => {
-          const val = snap.val();
-          if (!val) return;
-          if (val.updatedBy === cloud.clientId && val.rev === cloud.lastRev) return;
-          const active = getActiveScript();
-          if (active && val.customSceneNames) {
-            active.customSceneNames = val.customSceneNames;
-          }
-          if (typeof val.content === 'string') {
-            applyRemoteTextPreservingCursor(val.content);
-          }
-        });
-
-        cloud.roomRef.child('presence').on('value', (snap) => {
-          cloud.peers = snap.val() || {};
-          renderCollabPresence();
-        });
-
-        $('collab-join-panel').classList.add('hidden');
-        $('collab-active-panel').classList.remove('hidden');
-        $('collab-active-code').textContent = roomId;
-        $('collab-room-badge').textContent = 'Live · ' + roomId;
-        $('collab-room-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
-        updateCloudBadge();
-      }
-
-      function startCollabRoom() {
-        const code = 'FS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-        attachRoomListeners(code, true);
-        showToast(`Live room ${code} started!`);
-      }
-
-      function joinCollabRoom(codeRaw) {
-        const code = (codeRaw || '').trim().toUpperCase();
-        if (!code) {
-          showToast('Enter a valid room code.');
-          return;
-        }
-        attachRoomListeners(code, false);
-        showToast(`Joined live room ${code}`);
-      }
-
-      function leaveCollabRoom({ silent = false } = {}) {
-        if (cloud.presenceRef) {
-          cloud.presenceRef.remove().catch(() => {});
-          cloud.presenceRef = null;
-        }
-        if (cloud.roomRef) {
-          cloud.roomRef.child('doc').off();
-          cloud.roomRef.child('presence').off();
-          cloud.roomRef = null;
-        }
-        cloud.roomId = null;
-        cloud.peers = {};
-        $('collab-join-panel').classList.remove('hidden');
-        $('collab-active-panel').classList.add('hidden');
-        $('collab-room-badge').textContent = 'Offline';
-        $('collab-room-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-700/60 text-secondary';
-        renderCollabPresence();
-        if (!silent) showToast('Left live collaboration room');
-      }
-
-      function copyTextFallback(text, successMsg) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          showToast(successMsg);
-        } catch (_) {
-          showToast('Copy failed — select manually');
-        }
-        document.body.removeChild(ta);
       }
 
       function scrollToLine(lineIndex, { focusEditor = true, setSelection = true } = {}) {
@@ -5893,8 +4996,6 @@
           updateLineGutter();
           updateActiveLineHighlight();
           schedulePersist();
-          markDriveDirty();
-          if (cloud.roomId && !cloud.isApplyingRemote) scheduleCollabPush();
           clearTimeout(state.parseTimer);
           state.parseTimer = setTimeout(runFullParseAndRender, 140);
         });
@@ -5962,9 +5063,7 @@
             els.searchInput.select();
             runSearch(false);
           } else if (e.key === 'Escape') {
-            if (!els.cloudModal.classList.contains('hidden')) {
-              els.cloudModal.classList.add('hidden');
-            } else if (!els.detailModal.classList.contains('hidden')) {
+            if (!els.detailModal.classList.contains('hidden')) {
               els.detailModal.classList.add('hidden');
             } else if (!els.searchBar.classList.contains('hidden')) {
               els.searchBar.classList.add('hidden');
@@ -6152,76 +5251,6 @@
         bindSetting('set-pdf-header', 'pdfHeader', 'value', false);
         bindSetting('set-pdf-footer', 'pdfFooter', 'value', false);
         bindSetting('set-pdf-watermark', 'pdfWatermark', 'value', false);
-        bindSetting('set-collab-name', 'collabName', 'value', false);
-        bindSetting('set-drive-autosync', 'driveAutoSync', 'checked', false);
-        bindSetting('set-google-client-id', 'googleClientId', 'value', false);
-
-        // Cloud & Live Collab Modal bindings
-        const openCloudModal = (tab = null) => {
-          els.cloudModal.classList.remove('hidden');
-          updateCloudBadge();
-          if (tab) {
-            document.querySelectorAll('.cloud-tab').forEach(b => {
-              const act = b.dataset.ctab === tab;
-              b.classList.toggle('accent-border', act);
-              b.classList.toggle('accent-text', act);
-              b.classList.toggle('border-transparent', !act);
-              b.classList.toggle('text-secondary', !act);
-            });
-            $('ctab-drive').classList.toggle('hidden', tab !== 'drive');
-            $('ctab-collab').classList.toggle('hidden', tab !== 'collab');
-          }
-        };
-
-        els.btnCloudModal.addEventListener('click', () => openCloudModal());
-        $('btn-settings-open-cloud').addEventListener('click', () => openCloudModal('drive'));
-        els.cloudModalClose.addEventListener('click', () => els.cloudModal.classList.add('hidden'));
-        els.cloudModal.addEventListener('click', (e) => {
-          if (e.target === els.cloudModal) els.cloudModal.classList.add('hidden');
-        });
-        document.querySelectorAll('.cloud-tab').forEach(btn => {
-          btn.addEventListener('click', () => openCloudModal(btn.dataset.ctab));
-        });
-
-        // Google Drive buttons
-        $('btn-drive-signin').addEventListener('click', signInGoogle);
-        $('btn-drive-signout').addEventListener('click', signOutGoogle);
-        $('btn-drive-save-now').addEventListener('click', () => saveActiveScriptToDrive({ silent: false }));
-        $('btn-drive-refresh-list').addEventListener('click', listDriveScripts);
-        $('btn-drive-push-prefs').addEventListener('click', syncPrefsToDrive);
-        $('btn-drive-pull-prefs').addEventListener('click', loadPrefsFromDrive);
-        $('btn-drive-share-send').addEventListener('click', shareDriveFile);
-        $('btn-drive-load-revs').addEventListener('click', loadDriveRevisions);
-        $('btn-drive-copy-link').addEventListener('click', () => {
-          const active = getActiveScript();
-          if (!active?.driveFileId) return;
-          const url = `${window.location.origin}${window.location.pathname}?driveFileId=${encodeURIComponent(active.driveFileId)}`;
-          copyTextFallback(url, 'Copied direct Google Drive Studio link');
-        });
-
-        // Drive Conflict Banner actions
-        $('btn-conflict-load').addEventListener('click', () => {
-          const active = getActiveScript();
-          if (active?.driveFileId) openDriveFile(active.driveFileId);
-        });
-        $('btn-conflict-keep').addEventListener('click', () => {
-          cloud.driveConflictPaused = false;
-          els.driveConflictBanner.classList.add('hidden');
-          saveActiveScriptToDrive({ silent: false });
-        });
-        $('btn-conflict-dismiss').addEventListener('click', () => {
-          els.driveConflictBanner.classList.add('hidden');
-        });
-
-        // Firebase RTDB Live Collab buttons
-        $('btn-collab-start').addEventListener('click', startCollabRoom);
-        $('btn-collab-join').addEventListener('click', () => joinCollabRoom($('collab-code-input').value));
-        $('btn-collab-leave').addEventListener('click', () => leaveCollabRoom());
-        $('btn-collab-copy-link').addEventListener('click', () => {
-          if (!cloud.roomId) return;
-          const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(cloud.roomId)}`;
-          copyTextFallback(url, `Copied invite link for room ${cloud.roomId}`);
-        });
 
         // RGB Accent Sliders & Color Picker
         const updateAccentRgb = (r, g, b) => {
@@ -6357,21 +5386,6 @@
         renderScriptsDropdown();
         updateLineGutter();
         runFullParseAndRender();
-        updateCloudBadge();
-
-        // Handle direct invite links (?room=FS-... or ?driveFileId=...)
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const roomParam = params.get('room');
-          const driveParam = params.get('driveFileId');
-          if (roomParam) {
-            setTimeout(() => joinCollabRoom(roomParam), 400);
-          } else if (driveParam) {
-            cloud.pendingDriveFileId = driveParam;
-            els.cloudModal.classList.remove('hidden');
-            showToast('Sign in with Google to open the shared Drive script');
-          }
-        } catch (_) {}
       }
 
       window.addEventListener('DOMContentLoaded', init);
