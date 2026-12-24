@@ -671,7 +671,7 @@
         </div>
 
         <!-- Bottom Status Bar -->
-        <footer class="h-7 shrink-0 surface-panel border-t border-subtle px-3 flex items-center justify-between text-[11px] text-secondary font-mono">
+        <footer class="h-7 shrink-0 surface-panel border-t border-subtle px-3 flex items-center justify-between text-[11px] text-secondary font-mono gap-2">
           <div class="flex items-center gap-3 overflow-x-auto whitespace-nowrap">
             <span id="status-cursor">Ln 1, Col 1</span>
             <span class="text-muted">·</span>
@@ -681,10 +681,17 @@
             <span class="text-muted">·</span>
             <span id="status-runtime">Est. 0s</span>
           </div>
-          <div class="hidden sm:flex items-center gap-3">
-            <span id="status-words">0 words</span>
-            <span class="text-muted">·</span>
-            <span>1 pg = 1 min</span>
+          <div class="flex items-center gap-3 shrink-0">
+            <span id="status-words" class="hidden sm:inline">0 words</span>
+            <span class="text-muted hidden sm:inline">·</span>
+            <span class="hidden md:inline">1 pg = 1 min</span>
+            <span class="text-muted hidden sm:inline">·</span>
+            <a
+              href="https://solamateantehcoder.github.io/fountain-studio/fountain_studio_privacy_policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-secondary hover:underline accent-text font-sans font-medium"
+            >Privacy Policy</a>
           </div>
         </footer>
       </section>
