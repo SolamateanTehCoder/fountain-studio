@@ -572,6 +572,13 @@
             <span class="text-secondary">Browser Spellcheck</span>
             <input id="toggle-spellcheck" type="checkbox" class="w-4 h-4 rounded" />
           </label>
+          <div class="pt-1.5 border-t border-subtle space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-deep-check" class="flex-1 py-1.5 rounded-lg accent-bg text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 transition">Deep Check (Grammarly-style)</button>
+              <button type="button" id="btn-deep-clear" class="hidden px-2 py-1.5 rounded-lg surface-elevated border border-subtle text-[11px] text-secondary hover:text-primary transition" title="Clear LanguageTool results">Clear</button>
+            </div>
+            <div id="deep-check-status" class="text-[10px] text-muted leading-snug">Uses free LanguageTool NLP API on click only (private by default).</div>
+          </div>
         </div>
 
         <!-- CONT'D Section -->
@@ -1665,6 +1672,9 @@
         hcFilterSev: 'all',
         hcFilterCat: 'all',
         hcDismissed: new Set(),
+        // Deep Check (opt-in LanguageTool) state
+        deepProofIssues: [],
+        deepCheckBusy: false,
         // Writing Joy state
         acItems: [],
         acIndex: 0,
@@ -2452,7 +2462,13 @@
               currentScene.charWords[currentSpeaker] = (currentScene.charWords[currentSpeaker] || 0) + w;
               currentScene.charLines[currentSpeaker] = (currentScene.charLines[currentSpeaker] || 0) + 1;
             }
-            collectProofIssues(rawLine, i, 'dialogue', proofIssues);
+            const prevLine = i > bodyStartLine ? cleanLines[i - 1] : '';
+            const nextLineRaw = i + 1 < cleanLines.length ? cleanLines[i + 1] : '';
+            collectProofIssues(rawLine, i, 'dialogue', proofIssues, {
+              prevLine,
+              nextLine: nextLineRaw,
+              isSpeechStart: !speechHasDialogue
+            });
             elements.push({
               type: 'dialogue',
               text: trimmed,
@@ -2472,7 +2488,13 @@
           const actText = trimmed.startsWith('!') ? trimmed.slice(1).trim() : trimmed;
           const w = countWords(actText);
           if (currentScene) currentScene.actionWords += w;
-          collectProofIssues(rawLine, i, 'action', proofIssues);
+          const prevLine = i > bodyStartLine ? cleanLines[i - 1] : '';
+          const nextLineRaw = i + 1 < cleanLines.length ? cleanLines[i + 1] : '';
+          collectProofIssues(rawLine, i, 'action', proofIssues, {
+            prevLine,
+            nextLine: nextLineRaw,
+            isParagraphStart: prevBlank || lastElementType !== 'action'
+          });
           elements.push({
             type: 'action',
             text: actText,
@@ -3052,10 +3074,24 @@
       }
 
       // =========================================================================
-      // SPELLING & GRAMMAR PROOFING ENGINE
+      // SPELLING & GRAMMAR PROOFING ENGINE (Context-Aware + Per-Line Exceptions)
       // =========================================================================
       function isExcepted(tokenKey) {
-        return state.exceptions.includes(tokenKey.toLowerCase());
+        return state.exceptions.includes(String(tokenKey || '').toLowerCase());
+      }
+
+      function makeOccKey(lineIndex, ruleId, word) {
+        return `occ:${lineIndex}:${ruleId}:${String(word || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 24)}`;
+      }
+
+      function formatExceptionLabel(ex) {
+        if (typeof ex === 'string' && ex.startsWith('occ:')) {
+          const parts = ex.split(':');
+          const ln = Number(parts[1]) + 1;
+          const word = parts.slice(3).join(':');
+          if (!Number.isNaN(ln) && word) return `Ln ${ln} · "${word}"`;
+        }
+        return ex;
       }
 
       function escapeRegex(str) {
@@ -3070,6 +3106,9 @@
         return target;
       }
 
+      // Only match predicate adjectives when NOT modifying a following noun (e.g., "your smart son" is valid!)
+      const PRED_END = '(?=\\s*(?:$|[.!?,;:—\\-)"\']|\\b(?:and|but|or|so|yet|if|because|when|while|though|although|since|until|unless|to|for|with|about|at|in|on|of|from|by|as|than|too|very|really|now|right|already|still|just|again|here|there|enough)\\b))';
+
       const GRAMMAR_RULES = [
         // Modal + "of" instead of "have"
         {
@@ -3079,25 +3118,42 @@
           msg: (m) => `Did you mean "${m[1]} have" instead of "${m[0]}"?`,
           skipSlug: true
         },
-        // "your" vs "you're"
+        // "your" vs "you're" (unambiguous predicates/verbs)
         {
           id: 'your-youre',
-          re: /\b(your)\s+(welcome|right|wrong|late|safe|dead|fired|crazy|kidding|joking|lying|going|gonna|making|being|looking|getting|doing|saying|talking|leaving|coming|sitting|standing|holding|wearing|not|here|there|ready|sure|fine|good|okay|ok|next|free|mine|alone|awesome|amazing|smart|funny|sweet|weird|tired|hungry|drunk|early|scared|sorry|lucky)\b/i,
+          re: /\b(your)\s+(welcome|kidding|joking|lying|going|gonna|making|being|looking|getting|doing|saying|talking|leaving|coming|sitting|standing|holding|wearing|not|here|there|mine|alone)\b/i,
           fix: (m) => `${matchCase(m[1], "you're")} ${m[2]}`,
           msg: (m) => `Did you mean "you're ${m[2]}"?`,
           skipSlug: true
         },
+        // "your" vs "you're" (adjectives — ONLY at clause end, never before a noun like "your smart son"!)
+        {
+          id: 'your-youre-adj',
+          re: new RegExp(`\\b(your)\\s+(right|wrong|late|safe|dead|fired|crazy|ready|sure|fine|good|okay|ok|next|free|awesome|amazing|smart|funny|sweet|weird|tired|hungry|drunk|early|scared|sorry|lucky|beautiful|handsome|strong|weak|cute|pretty|nice|mean|rude|stupid|dumb|bright|tall|short|old|young|sick|busy|happy|sad|angry|mad|calm|brave|cool|hot|cold)\\b${PRED_END}`, 'i'),
+          fix: (m) => `${matchCase(m[1], "you're")} ${m[2]}`,
+          msg: (m) => `Did you mean "you're ${m[2]}"?`,
+          skipSlug: true
+        },
+        // "you're" before possessive noun
         {
           id: 'youre-your',
-          re: /\b(you're)\s+(name|turn|fault|mother|father|mom|dad|wife|husband|brother|sister|friend|friends|job|life|eyes|face|head|hand|hands|phone|car|house|room|voice|mind|heart|bag|coat|jacket|keys|wallet|glass|seat|idea|shot|choice|problem|story|boss|team|dog|cat)\b/i,
+          re: /\b(you're)\s+(name|turn|fault|mother|father|mom|dad|wife|husband|brother|sister|friend|friends|job|life|eyes|face|head|hand|hands|phone|car|house|room|voice|mind|heart|bag|coat|jacket|keys|wallet|glass|seat|idea|shot|choice|problem|story|boss|team|dog|cat|son|daughter|kid|kids)\b/i,
           fix: (m) => `${matchCase(m[1], 'your')} ${m[2]}`,
           msg: (m) => `Did you mean "your ${m[2]}"?`,
           skipSlug: true
         },
-        // "its" vs "it's"
+        // "its" vs "it's" (unambiguous contraction patterns)
         {
           id: 'its-contraction',
-          re: /\b(its)\s+(a|an|not|just|been|going|gonna|getting|raining|snowing|time|okay|ok|fine|over|late|early|dark|cold|hot|true|false|hard|easy|good|bad|weird|quiet|empty|locked|broken|dead|gone|here|there|done|happening|all|too|very|really|still|always|never|only|about|almost)\b/i,
+          re: /\b(its)\s+(a|an|not|just|been|going|gonna|getting|raining|snowing|okay|ok|over|happening|too|very|really|still|always|never|only|about|almost)\b/i,
+          fix: (m) => `${matchCase(m[1], "it's")} ${m[2]}`,
+          msg: (m) => `Did you mean "it's ${m[2]}"?`,
+          skipSlug: true
+        },
+        // "its" vs "it's" (adjectives/nouns only at clause end so "its time limit" or "its locked door" stay valid)
+        {
+          id: 'its-contraction-adj',
+          re: new RegExp(`\\b(its)\\s+(time|fine|late|early|dark|cold|hot|true|false|hard|easy|good|bad|weird|quiet|empty|locked|broken|dead|gone|here|there|done|all)\\b${PRED_END}`, 'i'),
           fix: (m) => `${matchCase(m[1], "it's")} ${m[2]}`,
           msg: (m) => `Did you mean "it's ${m[2]}"?`,
           skipSlug: true
@@ -3112,7 +3168,14 @@
         },
         {
           id: 'their-theyre',
-          re: /\b(their)\s+(going|gonna|coming|looking|waiting|running|talking|trying|being|getting|doing|making|leaving|sitting|standing|here|there|not|dead|gone|ready|late|early|right|wrong|fine|good|safe|crazy|lying|back)\b/i,
+          re: /\b(their)\s+(going|gonna|coming|looking|waiting|running|talking|trying|being|getting|doing|making|leaving|sitting|standing|here|there|not|lying|back)\b/i,
+          fix: (m) => `${matchCase(m[1], "they're")} ${m[2]}`,
+          msg: (m) => `Did you mean "they're ${m[2]}"?`,
+          skipSlug: true
+        },
+        {
+          id: 'their-theyre-adj',
+          re: new RegExp(`\\b(their)\\s+(dead|gone|ready|late|early|right|wrong|fine|good|safe|crazy)\\b${PRED_END}`, 'i'),
           fix: (m) => `${matchCase(m[1], "they're")} ${m[2]}`,
           msg: (m) => `Did you mean "they're ${m[2]}"?`,
           skipSlug: true
@@ -3173,24 +3236,27 @@
         }
       ];
 
-      function collectProofIssues(rawLine, lineIndex, context, out) {
-        if (out.length >= 200) return;
+      const ABBREV_END_RE = /\b(?:Mr|Mrs|Ms|Dr|Det|Prof|Sgt|Lt|Capt|Gen|Col|St|Jr|Sr|vs|etc|e\.g|i\.e|a\.m|p\.m|V\.O|O\.S|INT|EXT|EST)\.$/i;
+
+      function collectProofIssues(rawLine, lineIndex, context, out, meta = {}) {
+        if (out.length >= 250) return;
         const trimmed = rawLine.trim();
         if (!trimmed) return;
         const isSlug = context === 'slugline';
 
         const pushIssue = (issue) => {
-          if (out.length >= 200) return;
-          out.push({ ...issue, contextType: context });
+          if (out.length >= 250) return;
+          const occKey = makeOccKey(lineIndex, issue.ruleId || issue.exceptionKey, issue.word);
+          if (isExcepted(occKey)) return;
+          out.push({ ...issue, exceptionKey: occKey, contextType: context });
         };
 
         // 1. Double spaces inside sentence
         if (/\S  +\S/.test(rawLine)) {
-          const key = `dblspace:${lineIndex}`;
-          if (!isExcepted('__all_dblspace__') && !isExcepted(key) && !isExcepted('double-space')) {
+          if (!isExcepted('__all_dblspace__') && !isExcepted('double-space')) {
             pushIssue({
-              id: key,
-              exceptionKey: 'double-space',
+              id: `dblspace:${lineIndex}`,
+              ruleId: 'double-space',
               lineIndex,
               word: '  ',
               suggestion: ' ',
@@ -3205,47 +3271,42 @@
         const openP = (trimmed.match(/\(/g) || []).length;
         const closeP = (trimmed.match(/\)/g) || []).length;
         if (openP !== closeP) {
-          const key = `paren:${trimmed.slice(0, 20)}`;
-          if (!isExcepted(key)) {
-            pushIssue({
-              id: `paren:${lineIndex}`,
-              exceptionKey: key,
-              lineIndex,
-              word: '()',
-              suggestion: openP > closeP ? 'Add )' : 'Remove )',
-              message: 'Unmatched parenthesis on this line',
-              context: trimmed.slice(0, 60),
-              replaceFn: openP > closeP ? (line) => line + ')' : null
-            });
-          }
+          pushIssue({
+            id: `paren:${lineIndex}`,
+            ruleId: 'unmatched-paren',
+            lineIndex,
+            word: '()',
+            suggestion: openP > closeP ? 'Add )' : 'Remove )',
+            message: 'Unmatched parenthesis on this line',
+            context: trimmed.slice(0, 60),
+            replaceFn: openP > closeP ? (line) => line + ')' : null
+          });
         }
 
         // 3. Repeated consecutive words ("the the")
         const repMatch = trimmed.match(/\b([A-Za-z]+)\s+\1\b/i);
         if (repMatch) {
           const phrase = repMatch[0];
-          if (!isExcepted(phrase)) {
-            const safeW = escapeRegex(repMatch[1]);
-            pushIssue({
-              id: `rep:${lineIndex}:${phrase}`,
-              exceptionKey: phrase,
-              lineIndex,
-              word: phrase,
-              suggestion: repMatch[1],
-              message: `Repeated word "${repMatch[1]}"`,
-              context: trimmed.slice(0, 60),
-              replaceFn: (line) => line.replace(new RegExp(`\\b${safeW}\\s+${safeW}\\b`, 'i'), repMatch[1])
-            });
-          }
+          const safeW = escapeRegex(repMatch[1]);
+          pushIssue({
+            id: `rep:${lineIndex}:${phrase}`,
+            ruleId: 'repeated-word',
+            lineIndex,
+            word: phrase,
+            suggestion: repMatch[1],
+            message: `Repeated word "${repMatch[1]}"`,
+            context: trimmed.slice(0, 60),
+            replaceFn: (line) => line.replace(new RegExp(`\\b${safeW}\\s+${safeW}\\b`, 'i'), repMatch[1])
+          });
         }
 
         // 4. Space before punctuation (e.g. "word ," / "word ?")
         if (!isSlug) {
           const spPunct = trimmed.match(/([A-Za-z0-9])\s+([,!?;:])(?=\s|$)/);
-          if (spPunct && !isExcepted('space-before-punct')) {
+          if (spPunct) {
             pushIssue({
               id: `sppunct:${lineIndex}`,
-              exceptionKey: 'space-before-punct',
+              ruleId: 'space-before-punct',
               lineIndex,
               word: spPunct[0],
               suggestion: spPunct[1] + spPunct[2],
@@ -3256,15 +3317,15 @@
           }
         }
 
-        // 5. Missing space after comma / sentence punctuation (ignoring abbreviations & decimals)
+        // 5. Missing space after comma / semicolon / colon
         if (!isSlug) {
           const missSp = trimmed.match(/([A-Za-z]{2,})([,;:])([A-Za-z]{2,})/);
-          if (missSp && !/https?:/i.test(trimmed) && !isExcepted('missing-space-punct')) {
+          if (missSp && !/https?:/i.test(trimmed)) {
             const orig = missSp[0];
             const sug = `${missSp[1]}${missSp[2]} ${missSp[3]}`;
             pushIssue({
               id: `misssp:${lineIndex}:${orig}`,
-              exceptionKey: 'missing-space-punct',
+              ruleId: 'missing-space-punct',
               lineIndex,
               word: orig,
               suggestion: sug,
@@ -3275,13 +3336,177 @@
           }
         }
 
-        // 6. Standalone lowercase "i" and lowercase "i'm / i'll / i've / i'd"
+        // 6. Period or comma placed outside closing double quote ("Hello". -> "Hello.")
+        if (!isSlug) {
+          const outQuote = trimmed.match(/([A-Za-z0-9])"([.,])/);
+          if (outQuote) {
+            const orig = outQuote[0];
+            const sug = `${outQuote[1]}${outQuote[2]}"`;
+            pushIssue({
+              id: `outquote:${lineIndex}:${orig}`,
+              ruleId: 'punct-outside-quote',
+              lineIndex,
+              word: orig,
+              suggestion: sug,
+              message: `Move "${outQuote[2]}" inside closing quotation mark ("${sug}")`,
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(orig, sug)
+            });
+          }
+
+          // Missing period inside closing double quote at end of sentence (e.g. He says "Hello")
+          const endNoPunctQuote = trimmed.match(/([A-Za-z0-9])"$/);
+          const nextTrim = (meta.nextLine || '').trim();
+          const nextContinues = nextTrim && !isSceneHeading(meta.nextLine || '', false) && /^[a-z]/.test(nextTrim);
+          if (endNoPunctQuote && !outQuote && !nextContinues && countWords(trimmed) >= 2 && trimmed !== trimmed.toUpperCase()) {
+            const wordBefore = trimmed.match(/([A-Za-z0-9]+)"$/);
+            const wb = wordBefore ? wordBefore[1] : endNoPunctQuote[1];
+            pushIssue({
+              id: `quotend:${lineIndex}`,
+              ruleId: 'missing-punct-quote',
+              lineIndex,
+              word: `${wb}"`,
+              suggestion: `${wb}."`,
+              message: 'Missing punctuation before closing quotation mark',
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(/([A-Za-z0-9])"(\s*)$/, '$1."$2')
+            });
+          }
+
+          // Malformed double punctuation (".." not "..." / ",," / "!." / "?.")
+          const dblDots = trimmed.match(/(^|[^.])\.\.(?!\.)/);
+          if (dblDots) {
+            pushIssue({
+              id: `dbldot:${lineIndex}`,
+              ruleId: 'double-dot',
+              lineIndex,
+              word: '..',
+              suggestion: '...',
+              message: 'Found ".." — use "." or an ellipsis "..."',
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(/(^|[^.])\.\.(?!\.)/, '$1...')
+            });
+          }
+          if (/,,/.test(trimmed)) {
+            pushIssue({
+              id: `dblcomma:${lineIndex}`,
+              ruleId: 'double-comma',
+              lineIndex,
+              word: ',,',
+              suggestion: ',',
+              message: 'Duplicate comma ",,"',
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(/,,+/, ',')
+            });
+          }
+          const mixedPunct = trimmed.match(/([!?])\./);
+          if (mixedPunct) {
+            pushIssue({
+              id: `mixpunct:${lineIndex}`,
+              ruleId: 'mixed-punct',
+              lineIndex,
+              word: mixedPunct[0],
+              suggestion: mixedPunct[1],
+              message: `Redundant period after "${mixedPunct[1]}"`,
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(/([!?])\./, '$1')
+            });
+          }
+
+          // Unmatched double quotes on single line (ignoring inch marks like 5'10")
+          const quoteStripped = trimmed.replace(/\d+"/g, '');
+          const dqCount = (quoteStripped.match(/"/g) || []).length;
+          const prevHasDq = (meta.prevLine || '').includes('"');
+          const nextHasDq = nextTrim.includes('"');
+          if (dqCount % 2 === 1 && !prevHasDq && !nextHasDq) {
+            pushIssue({
+              id: `unclosedq:${lineIndex}`,
+              ruleId: 'unclosed-quote',
+              lineIndex,
+              word: '"',
+              suggestion: 'Add "',
+              message: 'Possible unmatched quotation mark (")',
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line + '"'
+            });
+          }
+        }
+
+        // 7. Missing full stop (period) at end of sentence
+        if (!isSlug) {
+          const nextTrim = (meta.nextLine || '').trim();
+          const nextIsBlank = !nextTrim;
+          const nextLooksNew = nextIsBlank || /^[A-Z]/.test(nextTrim) || isSceneHeading(meta.nextLine || '', false);
+          const endsWithPunct = /[.!?:;,\-—…)\]>*_"]$/.test(trimmed);
+          const isAllCaps = trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed);
+          const wordCnt = countWords(trimmed);
+          if (!endsWithPunct && !isAllCaps && wordCnt >= 3 && nextLooksNew && !/^(#|=|\[\[|\/\*)/.test(trimmed)) {
+            const lastW = (trimmed.match(/([A-Za-z0-9']+)$/) || [])[1] || trimmed.slice(-10);
+            pushIssue({
+              id: `missingdot:${lineIndex}`,
+              ruleId: 'missing-period',
+              lineIndex,
+              word: lastW,
+              suggestion: `${lastW}.`,
+              message: 'Missing full stop (period) at end of sentence',
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(/\s*$/, '.')
+            });
+          }
+        }
+
+        // 8. Lowercase letter after sentence-ending punctuation & lowercase sentence start
+        if (!isSlug) {
+          const afterSentRe = /([A-Za-z0-9]+[.!?])\s+([a-z])/g;
+          let asm;
+          while ((asm = afterSentRe.exec(trimmed)) !== null) {
+            const beforeTok = asm[1];
+            const prefixSlice = trimmed.slice(0, asm.index + beforeTok.length);
+            if (beforeTok.endsWith('.') && (ABBREV_END_RE.test(prefixSlice) || /\.\.\.$/.test(prefixSlice))) {
+              continue;
+            }
+            const orig = asm[0];
+            const sug = `${beforeTok} ${asm[2].toUpperCase()}`;
+            pushIssue({
+              id: `capafter:${lineIndex}:${asm.index}`,
+              ruleId: 'cap-after-period',
+              lineIndex,
+              word: orig,
+              suggestion: sug,
+              message: `Capitalize "${asm[2]}" after sentence punctuation`,
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(orig, sug)
+            });
+            break;
+          }
+
+          const startsNewSentence = context === 'action' ? !!meta.isParagraphStart : !!meta.isSpeechStart;
+          if (startsNewSentence && /^[a-z][a-z']*\b/.test(trimmed) && !/^(?:iPhone|iPad|iPod|eBay|eMail|pH|x-ray)\b/.test(trimmed)) {
+            const firstW = trimmed.match(/^([a-z][a-z']*)/)[1];
+            // Skip contractions handled below (i'm, i'll, i've, i'd) and standalone "i"
+            if (!/^i(?:'(?:m|ll|ve|d))?$/.test(firstW) && !TYPO_MAP[firstW]) {
+              const cap = firstW[0].toUpperCase() + firstW.slice(1);
+              pushIssue({
+                id: `capstart:${lineIndex}`,
+                ruleId: 'cap-sentence-start',
+                lineIndex,
+                word: firstW,
+                suggestion: cap,
+                message: `Sentence starts with lowercase "${firstW}"`,
+                context: trimmed.slice(0, 60),
+                replaceFn: (line) => line.replace(/^(\s*)[a-z]/, (m0, sp) => sp + m0.slice(sp.length).toUpperCase())
+              });
+            }
+          }
+        }
+
+        // 9. Standalone lowercase "i" and lowercase "i'm / i'll / i've / i'd"
         if (!isSlug) {
           const lowerI = trimmed.match(/(^|[\s"'(\[])i(?=[\s.,!?;:")\]]|$)/);
-          if (lowerI && !isExcepted('standalone-i')) {
+          if (lowerI) {
             pushIssue({
               id: `lowerI:${lineIndex}`,
-              exceptionKey: 'standalone-i',
+              ruleId: 'standalone-i',
               lineIndex,
               word: 'i',
               suggestion: 'I',
@@ -3291,12 +3516,12 @@
             });
           }
           const lowerIC = trimmed.match(/\bi('(m|ll|ve|d))\b/);
-          if (lowerIC && !isExcepted('lowercase-i-contraction')) {
+          if (lowerIC) {
             const orig = lowerIC[0];
             const sug = `I${lowerIC[1]}`;
             pushIssue({
               id: `lowerIC:${lineIndex}:${orig}`,
-              exceptionKey: 'lowercase-i-contraction',
+              ruleId: 'lowercase-i-contraction',
               lineIndex,
               word: orig,
               suggestion: sug,
@@ -3307,17 +3532,17 @@
           }
         }
 
-        // 7. Context-aware grammar & homophone rules
+        // 10. Context-aware grammar & homophone rules
         for (const rule of GRAMMAR_RULES) {
           if (isSlug && rule.skipSlug) continue;
           const m = trimmed.match(rule.re);
-          if (m && !isExcepted(rule.id)) {
+          if (m) {
             const target = m[0];
             const sug = rule.fix(m);
             if (target.toLowerCase() === sug.toLowerCase()) continue;
             pushIssue({
               id: `${rule.id}:${lineIndex}`,
-              exceptionKey: rule.id,
+              ruleId: rule.id,
               lineIndex,
               word: target.trim(),
               suggestion: sug.replace(/^[.!?,;:\-\s]+/, '').trim(),
@@ -3328,12 +3553,12 @@
           }
         }
 
-        // 8. Slugline-specific period check (missing period after INT / EXT)
-        if (isSlug && /^(INT|EXT)\s+/i.test(trimmed) && !isExcepted('slug-period')) {
+        // 11. Slugline-specific period check (missing period after INT / EXT)
+        if (isSlug && /^(INT|EXT)\s+/i.test(trimmed)) {
           const prefix = trimmed.match(/^(INT|EXT)\s+/i)[1];
           pushIssue({
             id: `slugperiod:${lineIndex}`,
-            exceptionKey: 'slug-period',
+            ruleId: 'slug-period',
             lineIndex,
             word: prefix,
             suggestion: `${prefix}.`,
@@ -3343,7 +3568,7 @@
           });
         }
 
-        // 9. Typo dictionary scan (up to 3 distinct typos per line)
+        // 12. Typo dictionary scan (up to 3 distinct typos per line)
         const wordRegex = /\b([A-Za-z]{2,})\b/g;
         let m;
         let lineTypos = 0;
@@ -3358,7 +3583,7 @@
             if (sug.toLowerCase() === lower) continue;
             pushIssue({
               id: `typo:${lineIndex}:${lower}`,
-              exceptionKey: lower,
+              ruleId: `typo-${lower}`,
               lineIndex,
               word: w,
               suggestion: sug,
@@ -3367,6 +3592,113 @@
               replaceFn: (line) => line.replace(new RegExp(`\\b${escapeRegex(w)}\\b`), sug)
             });
           }
+        }
+      }
+
+      // Opt-in LanguageTool NLP Deep Check (Grammarly / Google Docs-level grammar)
+      async function runDeepGrammarCheck() {
+        const raw = els.editor.value;
+        const statusEl = $('deep-check-status');
+        const btn = $('btn-deep-check');
+        const clearBtn = $('btn-deep-clear');
+        if (!raw.trim()) {
+          showToast('Write some text before running Deep Check');
+          return;
+        }
+        if (state.deepCheckBusy) return;
+        state.deepCheckBusy = true;
+        if (btn) btn.disabled = true;
+        if (statusEl) statusEl.textContent = 'Checking with LanguageTool NLP…';
+
+        // Strip notes/boneyards while preserving exact character offsets & line numbers
+        const { cleanLines } = stripNotesAndBoneyard(raw);
+        const rawLines = raw.split('\n');
+        const cleanText = cleanLines.join('\n').slice(0, 20000);
+        if (raw.length > 20000) {
+          showToast('Checking first 20,000 characters (LanguageTool free limit)');
+        }
+
+        // Precompute line start offsets for O(log n) mapping
+        const lineStarts = [0];
+        for (let i = 0; i < cleanText.length; i++) {
+          if (cleanText.charCodeAt(i) === 10) lineStarts.push(i + 1);
+        }
+        const offsetToLine = (off) => {
+          let lo = 0, hi = lineStarts.length - 1;
+          while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            if (lineStarts[mid] <= off) lo = mid;
+            else hi = mid - 1;
+          }
+          return lo;
+        };
+
+        try {
+          const body = new URLSearchParams({ text: cleanText, language: 'en-US' });
+          const res = await fetch('https://api.languagetool.org/v2/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString()
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          // Map scene headings / dialogue / action context per line from parsed scenes
+          const p = state.parsed;
+          const slugLineSet = new Set(p ? p.scenes.map(s => s.lineIndex) : []);
+          const dialLineSet = new Set();
+          if (p && p.pages) {
+            p.pages.forEach(pg => pg.forEach(pl => {
+              if (pl.type === 'dialogue' && pl.lineIndex >= 0) dialLineSet.add(pl.lineIndex);
+            }));
+          }
+
+          const mapped = [];
+          (data.matches || []).forEach((mt, idx) => {
+            if (mapped.length >= 150) return;
+            const ruleId = mt.rule?.id || `lt-${idx}`;
+            // Skip pure whitespace/screenplay formatting rules that fight Fountain syntax
+            if (ruleId === 'WHITESPACE_RULE' || ruleId === 'UPPERCASE_SENTENCE_START' && slugLineSet.has(offsetToLine(mt.offset))) return;
+            const lineIndex = offsetToLine(mt.offset);
+            const colStart = mt.offset - lineStarts[lineIndex];
+            const srcLine = rawLines[lineIndex] || '';
+            const word = cleanText.slice(mt.offset, mt.offset + mt.length);
+            const isSlug = slugLineSet.has(lineIndex);
+            const ctxType = isSlug ? 'slugline' : (dialLineSet.has(lineIndex) ? 'dialogue' : 'action');
+            // Skip character cue ALL-CAPS false positives
+            if (!isSlug && !dialLineSet.has(lineIndex) && srcLine.trim() === srcLine.trim().toUpperCase() && /^[A-Z\s.'()-]+$/.test(srcLine.trim())) return;
+
+            const occKey = makeOccKey(lineIndex, `lt:${ruleId}`, word);
+            if (isExcepted(occKey)) return;
+            const rep = mt.replacements && mt.replacements[0] ? mt.replacements[0].value : null;
+            mapped.push({
+              id: `lt:${lineIndex}:${mt.offset}:${ruleId}`,
+              ruleId: `lt:${ruleId}`,
+              exceptionKey: occKey,
+              source: 'languagetool',
+              contextType: ctxType,
+              lineIndex,
+              word,
+              suggestion: rep || 'Review',
+              message: mt.message || 'Grammar/spelling suggestion',
+              context: srcLine.trim().slice(0, 60),
+              replaceFn: rep !== null
+                ? (line) => line.slice(0, colStart) + rep + line.slice(colStart + mt.length)
+                : null
+            });
+          });
+
+          state.deepProofIssues = mapped;
+          if (clearBtn) clearBtn.classList.toggle('hidden', mapped.length === 0);
+          if (statusEl) statusEl.textContent = `Deep Check found ${mapped.length} NLP suggestion${mapped.length === 1 ? '' : 's'}.`;
+          renderAssistPanel();
+          showToast(`Deep Check complete: ${mapped.length} finding${mapped.length === 1 ? '' : 's'}`);
+        } catch (err) {
+          if (statusEl) statusEl.textContent = 'Deep Check unavailable (offline or rate-limited). Local checker active.';
+          showToast('Could not reach LanguageTool API — using built-in checker');
+        } finally {
+          state.deepCheckBusy = false;
+          if (btn) btn.disabled = false;
         }
       }
 
@@ -3885,6 +4217,9 @@
         state.lastHighlightedVal = null;
         state.lastGutterCount = 0;
         state.hcDismissed = new Set();
+        state.deepProofIssues = [];
+        if ($('btn-deep-clear')) $('btn-deep-clear').classList.add('hidden');
+        if ($('deep-check-status')) $('deep-check-status').textContent = 'Uses free LanguageTool NLP API on click only (private by default).';
         state.sessionStartScriptId = id;
         state.sessionStartWords = countWords(els.editor.value);
         state.goalCelebrated = false;
@@ -4021,22 +4356,36 @@
           });
         }
 
-        // 2. Spelling & Grammar Issues
-        els.assistProofCount.textContent = `${p.proofIssues.length} issue${p.proofIssues.length === 1 ? '' : 's'}`;
+        // 2. Spelling & Grammar Issues (local context-aware + optional LanguageTool NLP)
+        const activeDeep = (state.deepProofIssues || []).filter(i => !isExcepted(i.exceptionKey));
+        const combinedProof = [...p.proofIssues];
+        activeDeep.forEach(di => {
+          const dup = combinedProof.some(li => li.lineIndex === di.lineIndex && (li.word || '').toLowerCase() === (di.word || '').toLowerCase());
+          if (!dup) combinedProof.push(di);
+        });
+        combinedProof.sort((a, b) => a.lineIndex - b.lineIndex);
+
+        els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}`;
+        els.assistBadge.textContent = p.contdIssues.length + combinedProof.length;
+        els.assistBadge.classList.toggle('hidden', p.contdIssues.length + combinedProof.length === 0);
         els.assistProofList.innerHTML = '';
-        if (!p.proofIssues.length) {
+        if (!combinedProof.length) {
           els.assistProofList.innerHTML = `<div class="text-muted text-[11px] py-1">No spelling or grammar issues found.</div>`;
         } else {
-          p.proofIssues.forEach((iss) => {
+          combinedProof.forEach((iss) => {
             const ctx = iss.contextType || 'action';
             const isSlug = ctx === 'slugline';
             const isDial = ctx === 'dialogue';
+            const isLt = iss.source === 'languagetool';
             const cardBorder = isSlug ? 'border-l-4 border-l-rose-500 border-rose-500/30' : 'border-subtle';
             const ctxBadge = isSlug
               ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">Slugline</span>`
               : isDial
                 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-500/15 text-sky-400 border border-sky-500/30">Dialogue</span>`
                 : `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium surface-elevated text-secondary">Action</span>`;
+            const srcBadge = isLt
+              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-violet-500/15 text-violet-400 border border-violet-500/30">NLP</span>`
+              : '';
             const promptText = isSlug
               ? 'Check slugline — likely mistake!'
               : isDial
@@ -4053,6 +4402,7 @@
                   <span class="flex items-center gap-1.5">
                     <span class="font-semibold ${lnCls}">Ln ${iss.lineIndex + 1}</span>
                     ${ctxBadge}
+                    ${srcBadge}
                   </span>
                 </div>
                 <div class="text-[10.5px] ${promptCls} mt-1">${promptText}</div>
@@ -4072,6 +4422,8 @@
                 const lines = els.editor.value.split('\n');
                 if (lines[iss.lineIndex] !== undefined) {
                   lines[iss.lineIndex] = iss.replaceFn(lines[iss.lineIndex]);
+                  // Remove applied deep issue so stale offset can't re-apply
+                  if (isLt) state.deepProofIssues = state.deepProofIssues.filter(x => x.id !== iss.id);
                   setEditorContent(lines.join('\n'));
                   showToast(`Fixed line ${iss.lineIndex + 1}`);
                 }
@@ -4084,7 +4436,7 @@
                 state.exceptions.push(k);
                 persistNow();
                 runFullParseAndRender();
-                showToast(`Remembered "${iss.exceptionKey}" as intentional`);
+                showToast(`Ignored ${formatExceptionLabel(k)} only`);
               }
             });
             els.assistProofList.appendChild(card);
@@ -4099,7 +4451,7 @@
           state.exceptions.forEach((ex) => {
             const chip = document.createElement('span');
             chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full surface-elevated border border-subtle text-secondary';
-            chip.innerHTML = `<span>${escapeHtml(ex)}</span><button class="hover:text-rose-400 font-bold">×</button>`;
+            chip.innerHTML = `<span>${escapeHtml(formatExceptionLabel(ex))}</span><button class="hover:text-rose-400 font-bold">×</button>`;
             chip.querySelector('button').addEventListener('click', () => {
               state.exceptions = state.exceptions.filter(x => x !== ex);
               persistNow();
@@ -8102,6 +8454,13 @@ FADE OUT.`;
           persistNow();
           runFullParseAndRender();
           showToast('Cleared remembered exceptions');
+        });
+        $('btn-deep-check').addEventListener('click', runDeepGrammarCheck);
+        $('btn-deep-clear').addEventListener('click', () => {
+          state.deepProofIssues = [];
+          $('btn-deep-clear').classList.add('hidden');
+          $('deep-check-status').textContent = 'Uses free LanguageTool NLP API on click only (private by default).';
+          renderAssistPanel();
         });
 
         // Preview zoom
