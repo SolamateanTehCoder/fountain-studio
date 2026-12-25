@@ -1024,12 +1024,19 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div>
                 <h2 class="text-sm font-semibold">Dialogue Contribution by Character</h2>
-                <p class="text-xs text-muted">Share of total spoken dialogue words across the cast</p>
+                <p class="text-xs text-muted">Share of speaking time, words, or lines across the cast</p>
               </div>
-              <div class="flex items-center gap-1.5 text-xs">
-                <span class="text-secondary">Top:</span>
-                <input id="dial-contrib-limit" type="range" min="4" max="20" value="12" class="w-16" />
-                <span id="dial-contrib-limit-val" class="font-mono w-5 text-right">12</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex surface-elevated p-0.5 rounded-lg border border-subtle text-[11px]" id="dial-contrib-toggles">
+                  <button type="button" data-metric="time" class="px-2 py-0.5 rounded-md accent-bg font-medium">Time</button>
+                  <button type="button" data-metric="words" class="px-2 py-0.5 rounded-md text-secondary">Words</button>
+                  <button type="button" data-metric="lines" class="px-2 py-0.5 rounded-md text-secondary">Lines</button>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs">
+                  <span class="text-secondary">Top:</span>
+                  <input id="dial-contrib-limit" type="range" min="4" max="20" value="12" class="w-16" />
+                  <span id="dial-contrib-limit-val" class="font-mono w-5 text-right">12</span>
+                </div>
               </div>
             </div>
             <div id="chart-dial-contrib-pie" class="h-[240px] w-full"></div>
@@ -1541,6 +1548,7 @@
         balanceMode: 'page',
         charShareMetric: 'time',
         dialActPieMetric: 'words',
+        dialContribMetric: 'time',
         dialContribLimit: 12,
         heatmapCharLimit: 14,
         netMode: 'radial',
@@ -4890,7 +4898,21 @@
           return;
         }
 
-        const speakers = [...p.characters].filter(c => c.words > 0).sort((a, b) => b.words - a.words);
+        const metric = state.dialContribMetric || 'time';
+        const valOf = (c) => metric === 'time' ? c.dialogueSeconds : (metric === 'words' ? c.words : c.lines);
+        const fmtOf = (v) => {
+          if (metric === 'time') return `${formatDuration(v)} (${formatPages(v / 60)} pg)`;
+          if (metric === 'words') return `${Math.round(v).toLocaleString()} words`;
+          const n = Math.round(v);
+          return `${n.toLocaleString()} line${n === 1 ? '' : 's'}`;
+        };
+        const subOf = (c) => {
+          if (metric === 'time') return `${c.words.toLocaleString()} words · ${c.lines} lines · ${c.sceneCount} scenes`;
+          if (metric === 'words') return `${formatDuration(c.dialogueSeconds)} · ${c.lines} lines · ${c.sceneCount} scenes`;
+          return `${formatDuration(c.dialogueSeconds)} · ${c.words.toLocaleString()} words · ${c.sceneCount} scenes`;
+        };
+
+        const speakers = [...p.characters].filter(c => valOf(c) > 0).sort((a, b) => valOf(b) - valOf(a));
         if (!speakers.length) {
           renderEmptyChart(container);
           return;
@@ -4904,19 +4926,19 @@
 
         const top = speakers.slice(0, state.dialContribLimit);
         const rest = speakers.slice(state.dialContribLimit);
-        const othersWords = rest.reduce((acc, c) => acc + c.words, 0);
-        const totalWords = speakers.reduce((acc, c) => acc + c.words, 0);
+        const othersVal = rest.reduce((acc, c) => acc + valOf(c), 0);
+        const totalVal = speakers.reduce((acc, c) => acc + valOf(c), 0);
 
         const slices = top.map((c, idx) => ({
           label: c.name,
-          value: c.words,
+          value: valOf(c),
           color: PALETTE[idx % PALETTE.length],
-          sub: `${c.lines} lines · ${c.sceneCount} scenes`
+          sub: subOf(c)
         }));
-        if (othersWords > 0) {
+        if (othersVal > 0) {
           slices.push({
             label: `OTHERS (${rest.length})`,
-            value: othersWords,
+            value: othersVal,
             color: '#64748b',
             sub: `${rest.length} additional speaking roles`
           });
@@ -4932,7 +4954,7 @@
         let startA = -Math.PI / 2;
 
         slices.forEach((it) => {
-          const slice = (it.value / totalWords) * Math.PI * 2;
+          const slice = (it.value / totalVal) * Math.PI * 2;
           const endA = startA + slice;
           const large = slice > Math.PI ? 1 : 0;
           const x1 = cx + r * Math.cos(startA), y1 = cy + r * Math.sin(startA);
@@ -4948,10 +4970,10 @@
             'stroke-width': 1.2,
             class: 'cursor-pointer hover:opacity-85 transition-opacity'
           });
-          const pct = ((it.value / totalWords) * 100).toFixed(1);
+          const pct = ((it.value / totalVal) * 100).toFixed(1);
           path.addEventListener('mouseenter', (e) => showTooltip(e, `
             <div class="font-semibold">${escapeHtml(it.label)}</div>
-            <div class="text-secondary font-mono">${it.value.toLocaleString()} words (${pct}%)</div>
+            <div class="text-secondary font-mono">${fmtOf(it.value)} (${pct}%)</div>
             <div class="text-muted text-[11px]">${escapeHtml(it.sub)}</div>
           `));
           path.addEventListener('mousemove', moveTooltip);
@@ -4976,7 +4998,7 @@
         for (let idx = 0; idx < maxLeg; idx++) {
           const it = slices[idx];
           const y = startY + idx * 20;
-          const pct = ((it.value / totalWords) * 100).toFixed(1);
+          const pct = ((it.value / totalVal) * 100).toFixed(1);
           svg.appendChild(createSvgEl('rect', { x: lx, y: y - 7, width: 9, height: 9, rx: 2, fill: it.color }));
           const t = createSvgEl('text', { x: lx + 14, y: y + 1, fill: 'var(--text-secondary)', 'font-size': 10.5 });
           const nameCut = it.label.length > 14 ? it.label.slice(0, 13) + '…' : it.label;
@@ -7607,6 +7629,16 @@ FADE OUT.`;
               b.className = b === btn ? 'px-2 py-0.5 rounded-md accent-bg font-medium' : 'px-2 py-0.5 rounded-md text-secondary';
             });
             renderDialActPieChart();
+          });
+        });
+
+        $('dial-contrib-toggles').querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.dialContribMetric = btn.dataset.metric;
+            $('dial-contrib-toggles').querySelectorAll('button').forEach(b => {
+              b.className = b === btn ? 'px-2 py-0.5 rounded-md accent-bg font-medium' : 'px-2 py-0.5 rounded-md text-secondary';
+            });
+            renderDialContribPieChart();
           });
         });
 
