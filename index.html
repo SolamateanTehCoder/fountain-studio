@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fountain Studio — Screenplay Editor & Analytics</title>
+  <title>Fountain Studio — Screenplay Editor &amp; Analytics</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -45,6 +45,20 @@
       --editor-size: 13.5px;
       --line-height: 24px;
       --editor-pad-top: 16px;
+      /* Syntax Highlight Colors (Dark themes) */
+      --syn-slug: #38bdf8;
+      --syn-char: #c084fc;
+      --syn-paren: #94a3b8;
+      --syn-dial: #f4f4f5;
+      --syn-trans: #fbbf24;
+      --syn-centered: #34d399;
+      --syn-section: #fb7185;
+      --syn-synopsis: #71717a;
+      --syn-note: #4ade80;
+      --syn-boneyard: #52525b;
+      --syn-title: #f59e0b;
+      --syn-pagebreak: #a78bfa;
+      --syn-action: #d4d4d8;
     }
 
     body[data-theme="midnight"] {
@@ -81,6 +95,19 @@
       --text-primary: #18181b;
       --text-secondary: #52525b;
       --text-muted: #71717a;
+      --syn-slug: #0369a1;
+      --syn-char: #7e22ce;
+      --syn-paren: #64748b;
+      --syn-dial: #18181b;
+      --syn-trans: #b45309;
+      --syn-centered: #047857;
+      --syn-section: #be123c;
+      --syn-synopsis: #71717a;
+      --syn-note: #15803d;
+      --syn-boneyard: #a1a1aa;
+      --syn-title: #b45309;
+      --syn-pagebreak: #6d28d9;
+      --syn-action: #27272a;
     }
 
     html, body {
@@ -121,6 +148,25 @@
       font-size: var(--editor-size);
       line-height: var(--line-height);
       tab-size: 4;
+      letter-spacing: 0px;
+      font-variant-ligatures: none;
+    }
+
+    #editor-backdrop {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: var(--editor-pad-top) 24px 160px 16px;
+      white-space: pre;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      color: var(--syn-action);
+      background: transparent;
+      border: 0;
+      box-sizing: border-box;
+      z-index: 6;
+      contain: layout style paint;
     }
 
     #editor-textarea {
@@ -135,7 +181,37 @@
       color: var(--text-primary);
       caret-color: var(--accent);
       border: 0;
+      box-sizing: border-box;
     }
+
+    #editor-textarea.syntax-active {
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+    #editor-textarea.syntax-active::selection {
+      background: var(--accent-mid);
+      color: var(--text-primary);
+      -webkit-text-fill-color: var(--text-primary);
+    }
+
+    /* Fountain Syntax Tokens */
+    .sy-slug { color: var(--syn-slug); font-weight: 700; }
+    .sy-char { color: var(--syn-char); font-weight: 600; }
+    .sy-paren { color: var(--syn-paren); font-style: italic; }
+    .sy-dial { color: var(--syn-dial); }
+    .sy-trans { color: var(--syn-trans); font-weight: 600; }
+    .sy-cent { color: var(--syn-centered); }
+    .sy-sec { color: var(--syn-section); font-weight: 700; }
+    .sy-syn { color: var(--syn-synopsis); font-style: italic; }
+    .sy-note { color: var(--syn-note); font-style: italic; }
+    .sy-bone { color: var(--syn-boneyard); font-style: italic; opacity: 0.72; }
+    .sy-title { color: var(--syn-title); }
+    .sy-pb { color: var(--syn-pagebreak); font-weight: 700; }
+    .sy-act { color: var(--syn-action); }
+    .sy-em { font-style: italic; }
+    .sy-strong { font-weight: 700; }
+    .sy-ul { text-decoration: underline; }
+    .sy-dim { opacity: 0.34; transition: opacity 0.14s ease; }
 
     #line-gutter {
       padding: var(--editor-pad-top) 10px 172px 8px;
@@ -145,23 +221,111 @@
       text-align: right;
       color: var(--text-muted);
       background-color: var(--bg-panel);
+      contain: layout style;
     }
 
     #line-highlight {
       position: absolute;
+      top: 0;
       left: 0;
       right: 0;
       height: var(--line-height);
       pointer-events: none;
       background: var(--accent-soft);
       border-left: 2px solid var(--accent);
-      transition: top 0.06s ease-out, background-color 0.3s ease;
+      will-change: transform;
+      transform: translate3d(0, 16px, 0);
+      transition: background-color 0.25s ease;
       z-index: 4;
     }
 
     #line-highlight.flash {
       background: var(--accent-mid);
       box-shadow: inset 0 0 18px var(--accent-mid);
+    }
+
+    /* Health Checker Ring & Inspector Flash */
+    .score-ring-progress {
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+    @keyframes lineFlashAnim {
+      0% { background-color: var(--accent-mid); }
+      100% { background-color: transparent; }
+    }
+    .health-line-flash {
+      animation: lineFlashAnim 1.5s ease-out forwards;
+    }
+
+    /* Performance isolation for cards */
+    #pane-analytics > *, #pane-health .health-card {
+      contain: layout style;
+    }
+
+    /* Autocomplete Popup */
+    #autocomplete-popup {
+      position: absolute;
+      z-index: 30;
+      min-width: 210px;
+      max-width: 300px;
+      max-height: 210px;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.45);
+      padding: 4px;
+    }
+    .ac-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--editor-font);
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+    .ac-item.active, .ac-item:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Celebration confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 95;
+    }
+
+    /* Writing joy snippet buttons */
+    .joy-chip {
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      transition: all 0.12s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .joy-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .joy-chip:active {
+      transform: translateY(0);
+    }
+    .joy-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     /* Floating chart tooltip */
@@ -332,6 +496,10 @@
       <button data-view="split" class="view-tab px-2.5 py-1 rounded-md transition hidden lg:inline-block">Split</button>
       <button data-view="preview" class="view-tab px-2.5 py-1 rounded-md transition">PDF Preview</button>
       <button data-view="analytics" class="view-tab px-2.5 py-1 rounded-md transition">Analytics</button>
+      <button data-view="health" class="view-tab px-2.5 py-1 rounded-md transition flex items-center gap-1.5">
+        <span>Health</span>
+        <span id="nav-health-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-500/20 text-emerald-400">100</span>
+      </button>
     </div>
 
     <!-- Right: File Actions + Search + Settings -->
@@ -373,7 +541,7 @@
         <button data-stab="outline" class="sidebar-tab flex-1 py-2.5 text-center border-b-2 transition">Outline</button>
         <button data-stab="assist" class="sidebar-tab flex-1 py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1">
           <span>Assist</span>
-          <span id="assist-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400">0</span>
+          <span id="assist-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400">0</span>
         </button>
         <button data-stab="settings" class="sidebar-tab flex-1 py-2.5 text-center border-b-2 transition">Settings</button>
       </div>
@@ -508,6 +676,48 @@
             <span class="text-secondary">Highlight Active Line</span>
             <input id="set-active-line" type="checkbox" class="w-4 h-4" />
           </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-secondary">Live Syntax Colors</span>
+            <input id="set-syntax-highlight" type="checkbox" class="w-4 h-4" />
+          </label>
+        </div>
+
+        <hr class="border-subtle" />
+
+        <!-- Writing Flow & Joy -->
+        <div class="space-y-2.5">
+          <h3 class="text-[11px] font-semibold uppercase tracking-wider accent-text">Writing Flow</h3>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-secondary">Focus Mode (Dim Context)</span>
+            <input id="set-focus-mode" type="checkbox" class="w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-secondary">Typewriter Center Scroll</span>
+            <input id="set-typewriter-scroll" type="checkbox" class="w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-secondary">Smart Autocomplete</span>
+            <input id="set-autocomplete" type="checkbox" class="w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-secondary">Auto-Pair <code class="font-mono text-[10px]">()</code> <code class="font-mono text-[10px]">*</code> <code class="font-mono text-[10px]">[[]]</code></span>
+            <input id="set-autopair" type="checkbox" class="w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-secondary">Typewriter Key Clicks</span>
+            <input id="set-sound-fx" type="checkbox" class="w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-secondary">Goal &amp; Score Celebrations</span>
+            <input id="set-celebrations" type="checkbox" class="w-4 h-4" />
+          </label>
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-secondary">Session Word Goal</span>
+              <span id="val-word-goal" class="font-mono text-primary">500</span>
+            </div>
+            <input id="set-word-goal" type="range" min="100" max="5000" step="50" class="w-full" />
+          </div>
         </div>
 
         <hr class="border-subtle" />
@@ -613,8 +823,9 @@
         <!-- Gutter + Textarea Wrapper -->
         <div class="flex-1 flex min-h-0 relative overflow-hidden">
           <div id="line-gutter" class="w-12 sm:w-14 shrink-0 border-r border-subtle editor-font">1</div>
-          <div class="flex-1 relative min-w-0 min-h-0 overflow-hidden">
-            <div id="line-highlight" style="top: 16px;"></div>
+          <div id="editor-stage" class="flex-1 relative min-w-0 min-h-0 overflow-hidden">
+            <div id="line-highlight"></div>
+            <pre id="editor-backdrop" class="editor-font" aria-hidden="true"></pre>
             <textarea
               id="editor-textarea"
               class="w-full h-full editor-font relative z-10 select-text"
@@ -624,6 +835,36 @@
               autocapitalize="off"
               placeholder="Paste or type your .fountain screenplay here, or drop a .fountain file..."
             ></textarea>
+            <div id="autocomplete-popup" class="hidden"></div>
+          </div>
+        </div>
+
+        <!-- Writing Joy Toolbar -->
+        <div id="joy-bar" class="h-8 shrink-0 surface-panel border-t border-subtle px-2.5 flex items-center justify-between gap-2 overflow-x-auto">
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-snippet="INT. " class="joy-chip" title="Insert Scene Heading INT.">INT.</button>
+            <button type="button" data-snippet="EXT. " class="joy-chip" title="Insert Scene Heading EXT.">EXT.</button>
+            <button type="button" data-snippet="INT./EXT. " class="joy-chip hidden sm:inline-block" title="Insert INT./EXT.">I/E</button>
+            <button type="button" data-snippet=" - DAY" class="joy-chip hidden md:inline-block" title="Append - DAY">- DAY</button>
+            <button type="button" data-snippet=" - NIGHT" class="joy-chip hidden md:inline-block" title="Append - NIGHT">- NIGHT</button>
+            <button type="button" data-snippet="\nCUT TO:\n\n" class="joy-chip hidden sm:inline-block" title="Insert CUT TO:">CUT TO:</button>
+            <button type="button" data-snippet="\n===\n\n" class="joy-chip hidden lg:inline-block" title="Insert Page Break">===</button>
+            <button type="button" data-snippet="[[]]" data-cursor-offset="-2" class="joy-chip" title="Insert Fountain Note">[[Note]]</button>
+            <button type="button" data-snippet="()" data-cursor-offset="-1" class="joy-chip" title="Insert Parenthetical">()</button>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-joy-focus" class="joy-chip" title="Toggle Focus Mode (dims surrounding lines)">Focus</button>
+            <button type="button" id="btn-joy-typewriter" class="joy-chip hidden sm:inline-block" title="Toggle Typewriter Center Scroll">Center</button>
+            <button type="button" id="btn-joy-sound" class="joy-chip" title="Toggle Mechanical Key Clicks">SFX</button>
+            <button type="button" id="btn-joy-sprint" class="joy-chip flex items-center gap-1" title="Start/Cycle 5m, 10m, 15m, 25m Writing Sprint">
+              <span id="sprint-label">Sprint</span>
+            </button>
+            <button type="button" id="btn-joy-goal" class="joy-chip flex items-center gap-1.5" title="Session Word Goal (click to cycle goal)">
+              <span class="w-12 h-1.5 rounded-full bg-black/30 overflow-hidden inline-block align-middle">
+                <span id="goal-bar-fill" class="block h-full accent-bg transition-all duration-300" style="width:0%"></span>
+              </span>
+              <span id="goal-label">0/500w</span>
+            </button>
           </div>
         </div>
 
@@ -911,6 +1152,187 @@
           <div id="chart-coappearance-heatmap" class="w-full overflow-x-auto"></div>
         </div>
       </section>
+
+      <!-- HEALTH CHECKER PANE (Fountain Script Health Checker) -->
+      <section id="pane-health" class="hidden flex-1 overflow-y-auto surface-app p-4 sm:p-6 space-y-5 select-text">
+        <!-- Empty state -->
+        <div id="health-empty" class="hidden surface-card border border-dashed border-strong rounded-2xl p-10 text-center space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl accent-soft flex items-center justify-center font-bold text-lg">✓</div>
+          <h2 class="text-base font-bold text-primary">No screenplay to check yet</h2>
+          <p class="text-xs text-secondary max-w-md mx-auto">Start writing in the Editor, drop a <code class="font-mono">.fountain</code> file, or load the sample screenplay from Fountain Script Health Checker to preview full diagnostics.</p>
+          <div class="pt-1 flex items-center justify-center gap-2">
+            <button type="button" id="btn-health-sample" class="px-3.5 py-2 rounded-xl accent-bg text-xs font-semibold hover:opacity-90 transition">Load Sample Script</button>
+            <button type="button" id="btn-health-go-editor" class="px-3.5 py-2 rounded-xl surface-elevated border border-subtle hover-accent-border text-xs font-semibold text-primary transition">Back to Editor</button>
+          </div>
+        </div>
+
+        <!-- Active Health Dashboard -->
+        <div id="health-dashboard" class="space-y-5 max-w-6xl mx-auto">
+          <!-- Header Card with Radial Score Ring -->
+          <div class="health-card surface-card border border-subtle rounded-2xl p-5 space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex items-center gap-4 min-w-0">
+                <div class="relative w-24 h-24 shrink-0">
+                  <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border-subtle)" stroke-width="8" />
+                    <circle id="hc-score-ring" class="score-ring-progress" cx="50" cy="50" r="42" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="hc-score-value" class="text-2xl font-extrabold font-mono text-primary leading-none">100</span>
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-muted mt-0.5">/ 100</span>
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span id="hc-score-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-emerald-500/15 text-emerald-400 border-emerald-500/30">Production Ready</span>
+                    <span id="hc-filename" class="text-[11px] font-mono text-muted truncate">Untitled Script</span>
+                  </div>
+                  <h2 id="hc-title" class="text-xl sm:text-2xl font-bold text-primary truncate">Untitled Script</h2>
+                  <p id="hc-meta" class="text-xs text-secondary mt-0.5">Fountain 1.1 diagnostics · Formatting, Continuity &amp; Pacing</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" id="btn-hc-rescan" class="px-3 py-1.5 rounded-lg surface-elevated border border-subtle hover-accent-border text-xs font-semibold text-primary transition">Re-Scan</button>
+                <button type="button" id="btn-hc-sample" class="px-3 py-1.5 rounded-lg surface-elevated border border-subtle hover-accent-border text-xs font-semibold text-secondary hover:text-primary transition">Load Sample</button>
+                <button type="button" id="btn-hc-export-md" class="px-3 py-1.5 rounded-lg accent-bg text-xs font-semibold hover:opacity-90 transition">Export .md Report</button>
+              </div>
+            </div>
+
+            <!-- Summary Metrics Bar (Uses Afterwriting time & page calculations) -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-subtle">
+              <div class="surface-elevated border border-subtle rounded-xl p-3">
+                <div class="text-[11px] text-muted">Pages &amp; Est. Time</div>
+                <div class="mt-1 flex items-baseline gap-2">
+                  <span id="hc-metric-pages" class="text-xl font-bold font-mono accent-text">0.0</span>
+                  <span id="hc-metric-runtime" class="text-xs font-mono text-secondary">0s</span>
+                </div>
+                <div id="hc-metric-words" class="text-[11px] text-muted mt-0.5">0 total words</div>
+              </div>
+
+              <div class="surface-elevated border border-subtle rounded-xl p-3">
+                <div class="text-[11px] text-muted">Scenes (INT / EXT)</div>
+                <div id="hc-metric-scenes" class="text-xl font-bold font-mono text-primary mt-1">0</div>
+                <div class="w-full h-1.5 rounded-full bg-black/25 overflow-hidden flex mt-1.5">
+                  <div id="hc-bar-int" class="h-full bg-sky-400 transition-all" style="width:50%"></div>
+                  <div id="hc-bar-ext" class="h-full bg-amber-400 transition-all" style="width:50%"></div>
+                </div>
+                <div class="flex justify-between text-[10px] font-mono text-muted mt-1">
+                  <span id="hc-label-int-ext">INT 0 / EXT 0</span>
+                  <span id="hc-label-day-night">DAY 0 / NIGHT 0</span>
+                </div>
+              </div>
+
+              <div class="surface-elevated border border-subtle rounded-xl p-3">
+                <div class="text-[11px] text-muted">Action / Dialogue Time</div>
+                <div id="hc-metric-ratio" class="text-xl font-bold font-mono text-primary mt-1">0% / 0%</div>
+                <div class="w-full h-1.5 rounded-full bg-black/25 overflow-hidden flex mt-1.5">
+                  <div id="hc-bar-action" class="h-full bg-amber-400 transition-all" style="width:50%"></div>
+                  <div id="hc-bar-dialogue" class="h-full bg-sky-400 transition-all" style="width:50%"></div>
+                </div>
+                <div id="hc-metric-actdial-time" class="text-[10px] font-mono text-muted mt-1">0s act · 0s dial</div>
+              </div>
+
+              <div class="surface-elevated border border-subtle rounded-xl p-3">
+                <div class="text-[11px] text-muted">Cast &amp; Locations</div>
+                <div class="mt-1 flex items-baseline gap-2 font-mono">
+                  <span id="hc-metric-characters" class="text-xl font-bold text-primary">0</span>
+                  <span class="text-[11px] text-muted">roles</span>
+                  <span class="text-muted">·</span>
+                  <span id="hc-metric-locations" class="text-xl font-bold text-primary">0</span>
+                  <span class="text-[11px] text-muted">locs</span>
+                </div>
+                <div id="hc-metric-issues-summary" class="text-[11px] text-muted mt-0.5">0 findings</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Tabs -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex surface-elevated p-0.5 rounded-xl border border-subtle text-xs font-medium" id="hc-subtabs">
+              <button type="button" data-hctab="report" class="hc-tab px-3 py-1.5 rounded-lg accent-bg font-semibold flex items-center gap-1.5">
+                <span>Health Report</span>
+                <span id="hc-tab-badge-issues" class="px-1.5 rounded-full text-[10px] font-mono bg-black/20">0</span>
+              </button>
+              <button type="button" data-hctab="entities" class="hc-tab px-3 py-1.5 rounded-lg text-secondary">Characters &amp; Locations</button>
+              <button type="button" data-hctab="inspector" class="hc-tab px-3 py-1.5 rounded-lg text-secondary">Script Inspector</button>
+            </div>
+            <span class="text-[11px] text-muted">Powered by Fountain Script Health Checker · 100% client-side</span>
+          </div>
+
+          <!-- Sub-tab 1: Health Report -->
+          <div id="hc-panel-report" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 surface-card border border-subtle rounded-xl p-2.5">
+              <div class="flex flex-wrap items-center gap-1.5" id="hc-sev-filters">
+                <button type="button" data-sev="all" class="hc-sev-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold accent-bg">All <span id="hc-count-all" class="font-mono opacity-80 ml-1">0</span></button>
+                <button type="button" data-sev="error" class="hc-sev-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-elevated text-rose-400 border border-subtle">Errors <span id="hc-count-error" class="font-mono opacity-80 ml-1">0</span></button>
+                <button type="button" data-sev="warning" class="hc-sev-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-elevated text-amber-400 border border-subtle">Warnings <span id="hc-count-warning" class="font-mono opacity-80 ml-1">0</span></button>
+                <button type="button" data-sev="suggestion" class="hc-sev-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-elevated text-indigo-400 border border-subtle">Suggestions <span id="hc-count-suggestion" class="font-mono opacity-80 ml-1">0</span></button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1" id="hc-cat-filters">
+                <button type="button" data-cat="all" class="hc-cat-pill px-2 py-1 rounded-lg text-[11px] font-semibold accent-soft">All</button>
+                <button type="button" data-cat="Formatting" class="hc-cat-pill px-2 py-1 rounded-lg text-[11px] font-semibold text-secondary hover:text-primary">Formatting</button>
+                <button type="button" data-cat="Continuity" class="hc-cat-pill px-2 py-1 rounded-lg text-[11px] font-semibold text-secondary hover:text-primary">Continuity</button>
+                <button type="button" data-cat="Pacing" class="hc-cat-pill px-2 py-1 rounded-lg text-[11px] font-semibold text-secondary hover:text-primary">Pacing</button>
+              </div>
+            </div>
+            <div id="hc-issues-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Sub-tab 2: Characters & Locations -->
+          <div id="hc-panel-entities" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="health-card surface-card border border-subtle rounded-2xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-subtle flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-primary">Speaking Characters</h3>
+                <span id="hc-table-char-count" class="text-[11px] font-mono text-muted">0 roles</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead class="text-[11px] uppercase tracking-wider text-muted border-b border-subtle surface-elevated">
+                    <tr>
+                      <th class="text-left py-2 px-4">Character</th>
+                      <th class="text-right py-2 px-3">Scenes</th>
+                      <th class="text-right py-2 px-3">Blocks</th>
+                      <th class="text-right py-2 px-3">Words</th>
+                      <th class="text-right py-2 px-4">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hc-characters-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="health-card surface-card border border-subtle rounded-2xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-subtle flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-primary">Locations</h3>
+                <span id="hc-table-loc-count" class="text-[11px] font-mono text-muted">0 unique</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead class="text-[11px] uppercase tracking-wider text-muted border-b border-subtle surface-elevated">
+                    <tr>
+                      <th class="text-left py-2 px-4">Location</th>
+                      <th class="text-right py-2 px-3">Scenes</th>
+                      <th class="text-left py-2 px-3">INT/EXT</th>
+                      <th class="text-left py-2 px-4">Times</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hc-locations-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-tab 3: Script Inspector -->
+          <div id="hc-panel-inspector" class="hidden health-card surface-card border border-subtle rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-subtle flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-primary">Annotated Script Inspector</h3>
+              <span id="hc-inspector-line-count" class="text-[11px] font-mono text-muted">0 lines</span>
+            </div>
+            <div id="hc-inspector-code" class="font-mono text-xs overflow-x-auto py-2"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -943,6 +1365,9 @@
       <div class="text-xs text-secondary">Supports .fountain, .txt, and .spmd screenplays</div>
     </div>
   </div>
+
+  <!-- Celebration Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
 
   <!-- Print Fallback Container -->
   <div id="print-container"></div>
@@ -1005,6 +1430,14 @@
         editorSize: 13.5,
         showLineNumbers: true,
         highlightActiveLine: true,
+        syntaxHighlight: true,
+        focusMode: false,
+        typewriterScroll: false,
+        autocomplete: true,
+        autoPair: true,
+        soundFx: false,
+        celebrations: true,
+        wordGoal: 500,
         autoContd: true,
         spellcheck: false,
         pdfPaper: 'letter',
@@ -1117,7 +1550,37 @@
         clearConfirmTimer: null,
         deleteConfirmId: null,
         saveTimer: null,
-        parseTimer: null
+        parseTimer: null,
+        healthTimer: null,
+        // Performance caches & dirty flags
+        cachedLineHeight: 24,
+        lastGutterCount: 0,
+        lastHighlightedVal: null,
+        lastFocusLine: -1,
+        dirtyPreview: true,
+        dirtyAnalytics: true,
+        dirtyHealth: true,
+        scrollRafId: null,
+        // Health Checker state
+        health: null,
+        hcSubtab: 'report',
+        hcFilterSev: 'all',
+        hcFilterCat: 'all',
+        hcDismissed: new Set(),
+        // Writing Joy state
+        acItems: [],
+        acIndex: 0,
+        acRange: null,
+        sessionStartWords: 0,
+        sessionStartScriptId: null,
+        goalCelebrated: false,
+        healthCelebrated: false,
+        lastMilestonePages: 0,
+        sprintTimer: null,
+        sprintDurationMin: 0,
+        sprintEndMs: 0,
+        sprintStartWords: 0,
+        audioCtx: null
       };
 
 
@@ -1143,8 +1606,13 @@
 
       const els = {
         editor: $('editor-textarea'),
+        backdrop: $('editor-backdrop'),
+        editorStage: $('editor-stage'),
         gutter: $('line-gutter'),
         lineHighlight: $('line-highlight'),
+        autocomplete: $('autocomplete-popup'),
+        confetti: $('confetti-canvas'),
+        navHealthBadge: $('nav-health-badge'),
         saveIndicator: $('save-indicator'),
         activeScriptName: $('active-script-name'),
         btnScriptsMenu: $('btn-scripts-menu'),
@@ -1184,6 +1652,15 @@
         paneEditor: $('pane-editor'),
         panePreview: $('pane-preview'),
         paneAnalytics: $('pane-analytics'),
+        paneHealth: $('pane-health'),
+        btnJoyFocus: $('btn-joy-focus'),
+        btnJoyTypewriter: $('btn-joy-typewriter'),
+        btnJoySound: $('btn-joy-sound'),
+        btnJoySprint: $('btn-joy-sprint'),
+        sprintLabel: $('sprint-label'),
+        btnJoyGoal: $('btn-joy-goal'),
+        goalBarFill: $('goal-bar-fill'),
+        goalLabel: $('goal-label'),
         statusCursor: $('status-cursor'),
         statusScenes: $('status-scenes'),
         statusPages: $('status-pages'),
@@ -2613,15 +3090,32 @@
 
         const fontSize = Number(s.editorSize) || 13.5;
         const lineHeight = Math.round(fontSize * 1.78);
+        state.cachedLineHeight = lineHeight;
         root.setProperty('--editor-font', s.editorFont);
         root.setProperty('--editor-size', fontSize + 'px');
         root.setProperty('--line-height', lineHeight + 'px');
 
         els.gutter.classList.toggle('hidden', !s.showLineNumbers);
         els.lineHighlight.classList.toggle('hidden', !s.highlightActiveLine);
+        els.backdrop.classList.toggle('hidden', !s.syntaxHighlight);
+        els.editor.classList.toggle('syntax-active', !!s.syntaxHighlight);
         els.editor.spellcheck = !!s.spellcheck;
         els.toggleAutoContd.checked = !!s.autoContd;
         els.toggleSpellcheck.checked = !!s.spellcheck;
+
+        // Sync Writing Flow controls & Joy Bar pills
+        if ($('set-syntax-highlight')) $('set-syntax-highlight').checked = !!s.syntaxHighlight;
+        if ($('set-focus-mode')) $('set-focus-mode').checked = !!s.focusMode;
+        if ($('set-typewriter-scroll')) $('set-typewriter-scroll').checked = !!s.typewriterScroll;
+        if ($('set-autocomplete')) $('set-autocomplete').checked = !!s.autocomplete;
+        if ($('set-autopair')) $('set-autopair').checked = !!s.autoPair;
+        if ($('set-sound-fx')) $('set-sound-fx').checked = !!s.soundFx;
+        if ($('set-celebrations')) $('set-celebrations').checked = !!s.celebrations;
+        if ($('set-word-goal')) $('set-word-goal').value = Number(s.wordGoal) || 500;
+        if ($('val-word-goal')) $('val-word-goal').textContent = Number(s.wordGoal) || 500;
+        if (els.btnJoyFocus) els.btnJoyFocus.classList.toggle('active', !!s.focusMode);
+        if (els.btnJoyTypewriter) els.btnJoyTypewriter.classList.toggle('active', !!s.typewriterScroll);
+        if (els.btnJoySound) els.btnJoySound.classList.toggle('active', !!s.soundFx);
 
         // Sync Settings form inputs
         $('set-theme').value = s.theme;
@@ -2654,31 +3148,51 @@
         $('set-pdf-watermark').value = s.pdfWatermark || '';
 
         updateActiveLineHighlight();
+        renderSyntaxHighlight(true);
+        updateGoalDisplay();
       }
 
       // =========================================================================
-      // EDITOR GUTTER, EXACT LINE JUMP & SEARCH (NO FOCUS STEALING)
+      // OPTIMIZED EDITOR GUTTER, SYNTAX HIGHLIGHTING, LINE JUMP & SEARCH
       // =========================================================================
-      function updateLineGutter() {
-        const count = els.editor.value.split('\n').length;
+      function countLinesFast(str) {
+        let count = 1;
+        for (let i = 0; i < str.length; i++) {
+          if (str.charCodeAt(i) === 10) count++;
+        }
+        return count;
+      }
+
+      function updateLineGutter(force = false) {
+        const count = countLinesFast(els.editor.value);
+        if (!force && count === state.lastGutterCount) {
+          els.gutter.scrollTop = els.editor.scrollTop;
+          return;
+        }
+        state.lastGutterCount = count;
         const nums = new Array(count);
         for (let i = 0; i < count; i++) nums[i] = i + 1;
         els.gutter.textContent = nums.join('\n');
         els.gutter.scrollTop = els.editor.scrollTop;
-        requestAnimationFrame(() => {
-          els.gutter.scrollTop = els.editor.scrollTop;
-        });
       }
 
       function getLineHeightPx() {
-        return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--line-height')) || 24;
+        return state.cachedLineHeight || 24;
       }
 
+      // Zero-allocation cursor line/col scan
       function getCursorLineIndex() {
+        const val = els.editor.value;
         const pos = els.editor.selectionStart || 0;
-        const before = els.editor.value.slice(0, pos);
-        const lines = before.split('\n');
-        return { lineIndex: lines.length - 1, col: lines[lines.length - 1].length + 1 };
+        let lineIndex = 0;
+        let lastNL = -1;
+        for (let i = 0; i < pos; i++) {
+          if (val.charCodeAt(i) === 10) {
+            lineIndex++;
+            lastNL = i;
+          }
+        }
+        return { lineIndex, col: pos - lastNL };
       }
 
       function updateActiveLineHighlight(overrideLineIdx = null) {
@@ -2687,8 +3201,189 @@
         const { lineIndex, col } = getCursorLineIndex();
         const idx = overrideLineIdx !== null ? overrideLineIdx : lineIndex;
         const topPx = padTop + idx * lh - els.editor.scrollTop;
-        els.lineHighlight.style.top = topPx + 'px';
+        els.lineHighlight.style.transform = `translate3d(0, ${topPx}px, 0)`;
         els.statusCursor.textContent = `Ln ${lineIndex + 1}, Col ${col}`;
+
+        if (state.settings.focusMode && state.lastFocusLine !== idx) {
+          state.lastFocusLine = idx;
+          renderSyntaxHighlight(true, idx);
+        }
+      }
+
+      function syncEditorScroll() {
+        if (state.scrollRafId) return;
+        state.scrollRafId = requestAnimationFrame(() => {
+          state.scrollRafId = null;
+          const st = els.editor.scrollTop;
+          const sl = els.editor.scrollLeft;
+          els.gutter.scrollTop = st;
+          els.backdrop.scrollTop = st;
+          els.backdrop.scrollLeft = sl;
+          const { lineIndex } = getCursorLineIndex();
+          const topPx = 16 + lineIndex * getLineHeightPx() - st;
+          els.lineHighlight.style.transform = `translate3d(0, ${topPx}px, 0)`;
+        });
+      }
+
+      // Fast inline emphasis formatter for syntax backdrop & inspector
+      function formatInlineFountain(rawText) {
+        let s = escapeHtml(rawText);
+        if (s.indexOf('*') !== -1) {
+          s = s
+            .replace(/\*\*\*([^\n*]+?)\*\*\*/g, '<span class="sy-strong sy-em">***$1***</span>')
+            .replace(/\*\*([^\n*]+?)\*\*/g, '<span class="sy-strong">**$1**</span>')
+            .replace(/(^|[^\\])\*([^\n*]+?)\*/g, '$1<span class="sy-em">*$2*</span>');
+        }
+        if (s.indexOf('_') !== -1) {
+          s = s.replace(/(^|[^\\])_([^\n_]+?)_/g, '$1<span class="sy-ul">_$2_</span>');
+        }
+        if (s.indexOf('[[') !== -1) {
+          s = s.replace(/(\[\[[^\]]*\]\])/g, '<span class="sy-note">$1</span>');
+        }
+        return s;
+      }
+
+      const SY_TITLE_RE = /^([A-Za-z][A-Za-z0-9 _-]*):(.*)$/;
+      const SY_SLUG_RE = /^(INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.|EXT\.|EST\.?)\s+/i;
+      const SY_TRANS_RE = /^[A-Z0-9\s]+TO:$/;
+      const SY_CHAR_RE = /^@?[A-Z0-9][A-Z0-9\s.'-]*(\s*\([^)]+\))*\s*\^?$/;
+
+      // Fast single-pass Fountain syntax highlighter for live editor backdrop
+      function renderSyntaxHighlight(force = false, focusLineIdx = null) {
+        if (!state.settings.syntaxHighlight) return;
+        if (state.view === 'analytics' || state.view === 'health' || state.view === 'preview') return;
+
+        const val = els.editor.value;
+        const focusMode = !!state.settings.focusMode;
+        const activeIdx = focusMode
+          ? (focusLineIdx !== null ? focusLineIdx : getCursorLineIndex().lineIndex)
+          : -1;
+
+        if (!force && !focusMode && val === state.lastHighlightedVal) return;
+        state.lastHighlightedVal = val;
+        state.lastFocusLine = activeIdx;
+
+        if (!val) {
+          els.backdrop.innerHTML = '';
+          return;
+        }
+
+        const lines = val.split('\n');
+        const n = lines.length;
+        const out = new Array(n);
+        let inTitlePage = n > 0 && SY_TITLE_RE.test(lines[0]);
+        let inDialogue = false;
+        let inBoneyard = false;
+
+        for (let i = 0; i < n; i++) {
+          const raw = lines[i];
+          const trimmed = raw.trim();
+          let cls = 'sy-act';
+          let html;
+
+          if (inBoneyard) {
+            cls = 'sy-bone';
+            html = escapeHtml(raw);
+            if (raw.indexOf('*/') !== -1) inBoneyard = false;
+          } else if (trimmed.startsWith('/*')) {
+            cls = 'sy-bone';
+            html = escapeHtml(raw);
+            if (raw.indexOf('*/', 2) === -1) inBoneyard = true;
+          } else if (inTitlePage) {
+            if (trimmed === '') {
+              inTitlePage = false;
+              html = '';
+            } else {
+              cls = 'sy-title';
+              html = escapeHtml(raw);
+            }
+          } else if (trimmed === '') {
+            inDialogue = false;
+            html = '';
+          } else if (/^={3,}$/.test(trimmed)) {
+            inDialogue = false;
+            cls = 'sy-pb';
+            html = escapeHtml(raw);
+          } else if (trimmed[0] === '#') {
+            inDialogue = false;
+            cls = 'sy-sec';
+            html = escapeHtml(raw);
+          } else if (trimmed[0] === '=') {
+            inDialogue = false;
+            cls = 'sy-syn';
+            html = escapeHtml(raw);
+          } else if (trimmed.startsWith('[[') && trimmed.endsWith(']]')) {
+            cls = 'sy-note';
+            html = escapeHtml(raw);
+          } else if (trimmed[0] === '>' && trimmed.endsWith('<') && trimmed.length > 2) {
+            inDialogue = false;
+            cls = 'sy-cent';
+            html = formatInlineFountain(raw);
+          } else if (trimmed[0] === '>') {
+            inDialogue = false;
+            cls = 'sy-trans';
+            html = escapeHtml(raw);
+          } else {
+            const prevBlank = i === 0 || lines[i - 1].trim() === '';
+            const nextBlank = i + 1 >= n || lines[i + 1].trim() === '';
+
+            if (trimmed[0] === '.' && trimmed[1] !== '.' && trimmed.length > 1) {
+              inDialogue = false;
+              cls = 'sy-slug';
+              html = escapeHtml(raw);
+            } else if (prevBlank && SY_SLUG_RE.test(trimmed)) {
+              inDialogue = false;
+              cls = 'sy-slug';
+              html = escapeHtml(raw);
+            } else if (!inDialogue && prevBlank && nextBlank && SY_TRANS_RE.test(trimmed)) {
+              cls = 'sy-trans';
+              html = escapeHtml(raw);
+            } else if (!inDialogue && prevBlank && !nextBlank && (trimmed[0] === '@' || (SY_CHAR_RE.test(trimmed) && /[A-Z]/.test(trimmed)))) {
+              inDialogue = true;
+              cls = 'sy-char';
+              html = escapeHtml(raw);
+            } else if (inDialogue && trimmed[0] === '(' && trimmed.endsWith(')')) {
+              cls = 'sy-paren';
+              html = escapeHtml(raw);
+            } else if (inDialogue) {
+              cls = 'sy-dial';
+              html = formatInlineFountain(raw);
+            } else {
+              cls = 'sy-act';
+              html = formatInlineFountain(raw);
+            }
+          }
+
+          if (focusMode && activeIdx >= 0 && Math.abs(i - activeIdx) > 1) {
+            out[i] = `<span class="${cls} sy-dim">${html}</span>`;
+          } else {
+            out[i] = cls === 'sy-act' && !html ? '' : `<span class="${cls}">${html}</span>`;
+          }
+        }
+
+        // Trailing newline matches textarea scroll height 1:1
+        els.backdrop.innerHTML = out.join('\n') + '\n';
+        els.backdrop.scrollTop = els.editor.scrollTop;
+        els.backdrop.scrollLeft = els.editor.scrollLeft;
+      }
+
+      // Preserve browser Undo/Redo history when inserting snippets or fixes
+      function insertTextAtRange(start, end, replacement, selectStart = null, selectEnd = null) {
+        els.editor.focus();
+        els.editor.setSelectionRange(start, end);
+        let inserted = false;
+        try {
+          inserted = document.execCommand('insertText', false, replacement);
+        } catch (_) {}
+        if (!inserted) {
+          els.editor.setRangeText(replacement, start, end, 'end');
+          els.editor.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (selectStart !== null) {
+          const se = selectEnd !== null ? selectEnd : selectStart;
+          els.editor.setSelectionRange(selectStart, se);
+        }
+        updateActiveLineHighlight();
       }
 
       function setEditorContent(newText) {
@@ -2699,6 +3394,7 @@
           active.updatedAt = Date.now();
         }
         updateLineGutter();
+        renderSyntaxHighlight(true);
         runFullParseAndRender();
         schedulePersist();
       }
@@ -2713,6 +3409,7 @@
 
         els.editor.scrollTop = desiredScroll;
         els.gutter.scrollTop = desiredScroll;
+        els.backdrop.scrollTop = desiredScroll;
 
         if (setSelection) {
           let charOffset = 0;
@@ -2829,9 +3526,19 @@
         state.activeScriptId = id;
         const sc = getActiveScript();
         els.editor.value = sc ? sc.content : '';
-        updateLineGutter();
+        state.lastHighlightedVal = null;
+        state.lastGutterCount = 0;
+        state.hcDismissed = new Set();
+        state.sessionStartScriptId = id;
+        state.sessionStartWords = countWords(els.editor.value);
+        state.goalCelebrated = false;
+        state.healthCelebrated = false;
+        state.lastMilestonePages = 0;
+        updateLineGutter(true);
+        renderSyntaxHighlight(true);
         runFullParseAndRender();
         renderScriptsDropdown();
+        updateGoalDisplay();
         persistNow();
       }
 
@@ -2839,7 +3546,6 @@
         const p = state.parsed;
         if (!p) return;
         const filter = (els.outlineFilter.value || '').trim().toLowerCase();
-        els.outlineList.innerHTML = '';
         els.outlineCount.textContent = `${p.scenes.length} scene${p.scenes.length === 1 ? '' : 's'}`;
 
         if (!p.outlineItems.length) {
@@ -2847,6 +3553,7 @@
           return;
         }
 
+        const frag = document.createDocumentFragment();
         const script = getActiveScript();
         p.outlineItems.forEach((item) => {
           if (item.type === 'section') {
@@ -2859,7 +3566,7 @@
               scrollToLine(item.lineIndex);
               if (window.innerWidth < 768) toggleSidebar(false);
             });
-            els.outlineList.appendChild(div);
+            frag.appendChild(div);
           } else {
             const sc = item.scene;
             const customName = script?.customSceneNames?.[sc.slugKey] || '';
@@ -2914,9 +3621,11 @@
               scrollToLine(sc.lineIndex);
               if (window.innerWidth < 768) toggleSidebar(false);
             });
-            els.outlineList.appendChild(row);
+            frag.appendChild(row);
           }
         });
+        els.outlineList.innerHTML = '';
+        els.outlineList.appendChild(frag);
       }
 
       function renderAssistPanel() {
@@ -4963,7 +5672,1236 @@
       }
 
       // =========================================================================
-      // MASTER PARSE & RENDER PIPELINE
+      // FOUNTAIN SCRIPT HEALTH CHECKER (Ported from SolamateanTehCoder/fountain-checker)
+      // Optimized with 1D rolling-array Levenshtein + Afterwriting time/page metrics
+      // =========================================================================
+      const HC_SAMPLE_SCRIPT = `Title: THE LAST BARISTA
+Credit: Written by
+Author: Alex Mercer
+Draft date: October 2026
+Contact: alex@example.com
+
+INT. COFFEE SHOP - MORNING
+
+Sunlight spills across reclaimed oak tables. Steam hisses from a vintage brass espresso machine.
+
+SARAH (32), sharp-eyed and wearing a flour-dusted apron, wipes down the counter while watching the street outside. She checks the wall clock, adjusts a stack of ceramic mugs, straightens the tip jar, glances back at the rain-streaked window, and sighs as a delivery truck rumbles past without stopping, leaving her alone with the hum of the refrigerator and the quiet ticking of the register.
+
+DET. COLE (45), rumpled trench coat, pushes open the door. A brass bell chimes.
+
+DET. COLE
+(rubbing his hands)
+Tell me the dark roast is fresh.
+
+SARAH
+Brewed five minutes ago. You look like you slept in your car again.
+
+DET. COLE (V.O.)
+She wasn't wrong. Three nights on the harbor stakeout had turned my spine into gravel.
+
+EXT. ALLEYWAY BEHIND COFFEESHOP
+
+Rain hammers the dumpsters. We see a shadowy figure slip behind a rusted van.
+
+INT. COFFEE SHOP - DAY
+
+INT. COFFEESHOP - NIGHT
+
+The chairs are stacked upside down on the tables. A single pendant lamp glows over the register.
+
+SARA
+(whispering)
+I thought I locked the back door.
+
+DET. COLE (VO)
+Stay behind the counter.
+
+[[Check if Cole should already have his flashlight here
+
+BARISTA KID
+(nervously)
+Hey, did anyone order *extra oat milk for table four?
+
+SARAH
+Go home, kid. We're closed.
+
+DETECTIVE COLE
+
+He steps toward the swinging kitchen door, hand hovering near his jacket.
+
+FADE OUT.`;
+
+      // Fast O(min(m,n)) Levenshtein distance with maxDist early exit
+      function levenshteinFast(a, b, maxDist = 2) {
+        if (a === b) return 0;
+        let m = a.length;
+        let n = b.length;
+        if (Math.abs(m - n) > maxDist) return maxDist + 1;
+        if (m === 0) return n;
+        if (n === 0) return m;
+        if (m > n) { const t = a; a = b; b = t; const tm = m; m = n; n = tm; }
+        let prev = new Array(m + 1);
+        let curr = new Array(m + 1);
+        for (let i = 0; i <= m; i++) prev[i] = i;
+        for (let j = 1; j <= n; j++) {
+          curr[0] = j;
+          let rowMin = curr[0];
+          const bj = b.charCodeAt(j - 1);
+          for (let i = 1; i <= m; i++) {
+            const cost = a.charCodeAt(i - 1) === bj ? 0 : 1;
+            const v = Math.min(prev[i] + 1, curr[i - 1] + 1, prev[i - 1] + cost);
+            curr[i] = v;
+            if (v < rowMin) rowMin = v;
+          }
+          if (rowMin > maxDist) return maxDist + 1;
+          const swap = prev; prev = curr; curr = swap;
+        }
+        return prev[m];
+      }
+
+      function checkInlineEmphasis(line, lineNum, addIssue) {
+        const cleaned = line.replace(/\\[*_]/g, '');
+        let starCount = 0;
+        let underCount = 0;
+        for (let i = 0; i < cleaned.length; i++) {
+          const c = cleaned.charCodeAt(i);
+          if (c === 42) starCount++;
+          else if (c === 95) underCount++;
+        }
+        if (starCount % 2 !== 0) {
+          addIssue({
+            severity: 'warning',
+            category: 'Formatting',
+            title: 'Unclosed Inline Emphasis (*)',
+            line: lineNum,
+            explanation: 'Found an odd number of "*" characters on this line. Make sure italics (*text*) or bold (**text**) markers are properly closed.',
+            snippet: line
+          });
+        }
+        if (underCount % 2 !== 0) {
+          addIssue({
+            severity: 'warning',
+            category: 'Formatting',
+            title: 'Unclosed Inline Underline (_)',
+            line: lineNum,
+            explanation: 'Found an odd number of "_" characters on this line. Close underline formatting (_text_) or escape literal underscores.',
+            snippet: line
+          });
+        }
+      }
+
+      function analyzeFountainHealth(rawText, filename = 'Untitled Script') {
+        const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const lines = normalized.split('\n');
+        const issues = [];
+
+        const addIssue = ({ severity, category, title, line, explanation, snippet }) => {
+          const key = `${category}:${title}:${line}`;
+          if (state.hcDismissed && state.hcDismissed.has(key)) return;
+          issues.push({
+            id: key,
+            severity,
+            category,
+            title,
+            line,
+            explanation,
+            snippet: snippet || (lines[line - 1] || '').trim()
+          });
+        };
+
+        // A. Title Page Parsing
+        const metadata = {};
+        let bodyStartIndex = 0;
+        const titleKeyRegex = /^([A-Za-z][A-Za-z0-9 _-]*):(.*)$/;
+        let hasTitlePage = false;
+
+        if (lines.length > 0 && titleKeyRegex.test(lines[0])) {
+          hasTitlePage = true;
+          let currentKey = null;
+          let i = 0;
+          while (i < lines.length) {
+            const line = lines[i];
+            if (line.trim() === '') { bodyStartIndex = i + 1; break; }
+            const match = line.match(titleKeyRegex);
+            if (match) {
+              currentKey = match[1].trim().toLowerCase();
+              metadata[currentKey] = match[2].trim();
+            } else if (currentKey && (/^\s{2,}|\t/.test(line))) {
+              metadata[currentKey] = (metadata[currentKey] ? metadata[currentKey] + ' ' : '') + line.trim();
+            } else {
+              bodyStartIndex = i;
+              break;
+            }
+            i++;
+          }
+          if (i === lines.length) bodyStartIndex = lines.length;
+        }
+
+        if (!hasTitlePage) {
+          addIssue({
+            severity: 'warning',
+            category: 'Formatting',
+            title: 'Missing Title Page Metadata',
+            line: 1,
+            explanation: 'No Fountain title page key-value block (such as Title: and Author:) was detected at the top of the script.',
+            snippet: lines[0] || '(empty first line)'
+          });
+        } else {
+          if (!metadata['title']) {
+            addIssue({
+              severity: 'warning',
+              category: 'Formatting',
+              title: 'Missing Title Metadata',
+              line: 1,
+              explanation: 'Your title page does not include a "Title:" field.',
+              snippet: lines[0]
+            });
+          }
+          if (!metadata['author'] && !metadata['authors']) {
+            addIssue({
+              severity: 'warning',
+              category: 'Formatting',
+              title: 'Missing Author Metadata',
+              line: 1,
+              explanation: 'Your title page does not include an "Author:" field.',
+              snippet: lines[0]
+            });
+          }
+        }
+
+        // B. Unclosed Boneyards (/* ... */) & Notes ([[ ... ]])
+        let inBoneyard = false, boneyardStartLine = -1;
+        let inNote = false, noteStartLine = -1;
+        for (let i = bodyStartIndex; i < lines.length; i++) {
+          const l = lines[i];
+          const len = l.length;
+          for (let idx = 0; idx < len; idx++) {
+            const c = l.charCodeAt(idx);
+            const nc = idx + 1 < len ? l.charCodeAt(idx + 1) : 0;
+            if (!inBoneyard && c === 47 && nc === 42) {
+              inBoneyard = true; boneyardStartLine = i + 1; idx++;
+            } else if (inBoneyard && c === 42 && nc === 47) {
+              inBoneyard = false; boneyardStartLine = -1; idx++;
+            } else if (!inBoneyard && !inNote && c === 91 && nc === 91) {
+              inNote = true; noteStartLine = i + 1; idx++;
+            } else if (!inBoneyard && inNote && c === 93 && nc === 93) {
+              inNote = false; noteStartLine = -1; idx++;
+            }
+          }
+        }
+        if (inBoneyard) {
+          addIssue({
+            severity: 'error',
+            category: 'Formatting',
+            title: 'Unclosed Boneyard Comment',
+            line: boneyardStartLine,
+            explanation: 'A boneyard block opened with "/*" is never closed with "*/". This will hide the rest of the script in Fountain exporters.',
+            snippet: lines[boneyardStartLine - 1]
+          });
+        }
+        if (inNote) {
+          addIssue({
+            severity: 'error',
+            category: 'Formatting',
+            title: 'Unclosed Fountain Note',
+            line: noteStartLine,
+            explanation: 'A note opened with "[[" is never closed with "]]". Close the note so downstream parsers do not swallow following lines.',
+            snippet: lines[noteStartLine - 1]
+          });
+        }
+
+        // C. Line-by-Line Element Classification & Checks
+        const lineTypes = new Array(lines.length).fill('blank');
+        for (let i = 0; i < bodyStartIndex; i++) {
+          lineTypes[i] = lines[i].trim() ? 'titlepage' : 'blank';
+        }
+
+        const sceneHeadingRegex = /^(INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.|EXT\.|EST\.|INT|EXT)\s+/i;
+        const transitionRegex = /^[A-Z0-9\s]+TO:$/;
+        const characterRegex = /^@?[A-Z0-9][A-Z0-9\s.'-]*(\s*\([^)]+\))*\s*\^?$/;
+        const cameraCueRegex = /\b(we see|we hear|camera pans|camera zooms|cut to close[- ]up|angle on)\b/i;
+
+        const scenes = [];
+        const characterMap = new Map();
+        const locationMap = new Map();
+        const extensionVariants = { vo: new Set(), os: new Set(), contd: new Set() };
+
+        let currentSceneIndex = -1;
+        let inDialogueBlock = false;
+        let currentCharacterKey = null;
+        let currentDialogueLines = 0;
+        let currentDialogueStartLine = -1;
+        let currentActionLines = [];
+        let currentActionStartLine = -1;
+        let totalActionWords = 0;
+        let totalDialogueWords = 0;
+        let totalParentheticals = 0;
+        let totalDialogueBlocks = 0;
+
+        const flushAction = () => {
+          if (currentActionLines.length === 0) return;
+          const combined = currentActionLines.join(' ').trim();
+          const chars = combined.length;
+          const wrappedLines = Math.ceil(chars / 62);
+          totalActionWords += countWords(combined);
+
+          if (wrappedLines > 4 || chars > 260) {
+            addIssue({
+              severity: 'warning',
+              category: 'Pacing',
+              title: 'Dense Action Block (Wall of Text)',
+              line: currentActionStartLine,
+              explanation: `This action paragraph is approximately ${wrappedLines} lines (${chars} characters). Breaking action blocks to 3-4 lines improves readability and pacing.`,
+              snippet: combined.slice(0, 140) + (combined.length > 140 ? '...' : '')
+            });
+          }
+          const cameraMatch = combined.match(cameraCueRegex);
+          if (cameraMatch) {
+            addIssue({
+              severity: 'suggestion',
+              category: 'Pacing',
+              title: 'Camera Direction or "We See" Phrasing',
+              line: currentActionStartLine,
+              explanation: `Found "${cameraMatch[0]}" in action description. Spec scripts often read more smoothly when describing visuals directly without camera-lens phrasing.`,
+              snippet: combined.slice(0, 140) + (combined.length > 140 ? '...' : '')
+            });
+          }
+          currentActionLines = [];
+          currentActionStartLine = -1;
+        };
+
+        const flushDialogue = () => {
+          if (inDialogueBlock && currentDialogueLines > 8) {
+            addIssue({
+              severity: 'suggestion',
+              category: 'Pacing',
+              title: 'Long Dialogue Monologue',
+              line: currentDialogueStartLine,
+              explanation: `This speech spans approximately ${currentDialogueLines} wrapped lines. Consider breaking it up with an action beat if it slows the scene.`,
+              snippet: lines[currentDialogueStartLine - 1] || ''
+            });
+          }
+          inDialogueBlock = false;
+          currentCharacterKey = null;
+          currentDialogueLines = 0;
+          currentDialogueStartLine = -1;
+        };
+
+        for (let i = bodyStartIndex; i < lines.length; i++) {
+          const raw = lines[i];
+          const trimmed = raw.trim();
+          const prevBlank = i === bodyStartIndex || lines[i - 1].trim() === '';
+          const nextLine = i + 1 < lines.length ? lines[i + 1].trim() : '';
+
+          if (trimmed === '') { flushAction(); flushDialogue(); lineTypes[i] = 'blank'; continue; }
+          if (/^={3,}$/.test(trimmed)) { flushAction(); flushDialogue(); lineTypes[i] = 'pagebreak'; continue; }
+          if (trimmed[0] === '#') { flushAction(); flushDialogue(); lineTypes[i] = 'section'; continue; }
+          if (trimmed[0] === '=') { flushAction(); flushDialogue(); lineTypes[i] = 'synopsis'; continue; }
+          if (trimmed.startsWith('[[')) { flushAction(); lineTypes[i] = 'note'; continue; }
+          if (trimmed[0] === '>' && trimmed.endsWith('<') && trimmed.length > 2) {
+            flushAction(); flushDialogue(); lineTypes[i] = 'centered'; continue;
+          }
+          if ((trimmed[0] === '>' && !trimmed.endsWith('<')) || (prevBlank && nextLine === '' && transitionRegex.test(trimmed))) {
+            flushAction(); flushDialogue(); lineTypes[i] = 'transition'; continue;
+          }
+          if (prevBlank && nextLine === '' && /^(cut to|fade in|fade out|dissolve to|smash cut to|match cut to):?$/i.test(trimmed) && !trimmed.endsWith('.') && !transitionRegex.test(trimmed) && !trimmed.startsWith('>')) {
+            addIssue({
+              severity: 'suggestion',
+              category: 'Formatting',
+              title: 'Potential Malformed Transition',
+              line: i + 1,
+              explanation: 'In Fountain, standard transitions must be ALL CAPS ending in "TO:" (or forced with a leading ">").',
+              snippet: trimmed
+            });
+          }
+
+          const isForcedHeading = trimmed[0] === '.' && trimmed[1] !== '.' && trimmed.length > 1;
+          const isStdHeading = prevBlank && sceneHeadingRegex.test(trimmed);
+
+          if (isForcedHeading || isStdHeading) {
+            flushAction(); flushDialogue(); lineTypes[i] = 'scene';
+            if (currentSceneIndex >= 0 && scenes[currentSceneIndex].contentCount === 0) {
+              addIssue({
+                severity: 'warning',
+                category: 'Pacing',
+                title: 'Empty Back-to-Back Scene Heading',
+                line: scenes[currentSceneIndex].line,
+                explanation: `Scene "${scenes[currentSceneIndex].raw}" has no action or dialogue before the next scene heading.`,
+                snippet: scenes[currentSceneIndex].raw
+              });
+            }
+            const headingText = isForcedHeading ? trimmed.slice(1).trim() : trimmed;
+            if (isStdHeading && /^(INT|EXT)\s+/i.test(headingText)) {
+              addIssue({
+                severity: 'warning',
+                category: 'Formatting',
+                title: 'Scene Heading Missing Period After INT/EXT',
+                line: i + 1,
+                explanation: 'Standard Fountain scene headings use a period after INT. or EXT. (for example, "INT. COFFEE SHOP - DAY").',
+                snippet: trimmed
+              });
+            }
+
+            let intExt = 'OTHER';
+            if (/^INT\.?\/EXT\.?|^I\/E/i.test(headingText)) intExt = 'INT/EXT';
+            else if (/^INT/i.test(headingText)) intExt = 'INT';
+            else if (/^EXT|^EST/i.test(headingText)) intExt = 'EXT';
+
+            const withoutPrefix = headingText.replace(/^(INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.?|EXT\.?|EST\.?)\s+/i, '');
+            const parts = withoutPrefix.split(/\s+-\s+/);
+            const locationName = (parts[0] || withoutPrefix).trim().toUpperCase();
+            const timeOfDay = parts.length > 1 ? parts[parts.length - 1].trim().toUpperCase() : '';
+
+            if (!timeOfDay) {
+              addIssue({
+                severity: 'warning',
+                category: 'Formatting',
+                title: 'Scene Heading Missing Time of Day',
+                line: i + 1,
+                explanation: 'This slugline does not specify a time of day (such as - DAY, - NIGHT, or - CONTINUOUS).',
+                snippet: trimmed
+              });
+            }
+            scenes.push({ index: scenes.length + 1, line: i + 1, raw: headingText, intExt, location: locationName, timeOfDay: timeOfDay || 'UNSPECIFIED', contentCount: 0 });
+            currentSceneIndex = scenes.length - 1;
+            if (locationName) {
+              if (!locationMap.has(locationName)) {
+                locationMap.set(locationName, { name: locationName, count: 0, intExt: new Set(), times: new Set(), firstLine: i + 1 });
+              }
+              const loc = locationMap.get(locationName);
+              loc.count++;
+              loc.intExt.add(intExt);
+              if (timeOfDay) loc.times.add(timeOfDay);
+            }
+            continue;
+          }
+
+          if (trimmed[0] === '!') {
+            flushDialogue();
+            lineTypes[i] = 'action';
+            if (currentSceneIndex >= 0) scenes[currentSceneIndex].contentCount++;
+            if (currentActionStartLine === -1) currentActionStartLine = i + 1;
+            currentActionLines.push(trimmed.slice(1).trim());
+            continue;
+          }
+
+          const isForcedChar = trimmed[0] === '@';
+          const isPotentialChar = prevBlank && (isForcedChar || (characterRegex.test(trimmed) && /[A-Z]/.test(trimmed)));
+
+          if (isPotentialChar && !inDialogueBlock) {
+            if (nextLine === '') {
+              const looksLikeCue = isForcedChar || (/^[A-Z][A-Z\s.]{2,28}$/.test(trimmed) && !/[!?]$/.test(trimmed) && !/^FADE\s+(IN|OUT)\.?$/i.test(trimmed));
+              if (looksLikeCue) {
+                addIssue({
+                  severity: 'error',
+                  category: 'Formatting',
+                  title: 'Character Cue Followed by Blank Line',
+                  line: i + 1,
+                  explanation: 'In Fountain, a character cue must be immediately followed by dialogue or a parenthetical with no blank line in between.',
+                  snippet: trimmed
+                });
+                lineTypes[i] = 'character';
+                continue;
+              }
+            } else {
+              flushAction();
+              lineTypes[i] = 'character';
+              inDialogueBlock = true;
+              totalDialogueBlocks++;
+              if (currentSceneIndex >= 0) scenes[currentSceneIndex].contentCount++;
+
+              let charClean = isForcedChar ? trimmed.slice(1).trim() : trimmed;
+              charClean = charClean.replace(/\^$/, '').trim();
+              const extMatches = [...charClean.matchAll(/\(([^)]+)\)/g)].map(m => m[1].trim().toUpperCase());
+              extMatches.forEach(ext => {
+                if (ext === 'V.O.' || ext === 'VO') extensionVariants.vo.add(ext);
+                if (ext === 'O.S.' || ext === 'OS') extensionVariants.os.add(ext);
+                if (ext === "CONT'D" || ext === 'CONT' || ext === 'CONTD') extensionVariants.contd.add(ext);
+              });
+
+              const baseName = charClean.replace(/\s*\([^)]+\)/g, '').trim().toUpperCase();
+              currentCharacterKey = baseName;
+              currentDialogueStartLine = i + 1;
+              currentDialogueLines = 0;
+
+              if (!characterMap.has(baseName)) {
+                characterMap.set(baseName, { name: baseName, scenes: new Set(), blocks: 0, words: 0, firstLine: i + 1 });
+              }
+              const cObj = characterMap.get(baseName);
+              cObj.blocks++;
+              if (currentSceneIndex >= 0) cObj.scenes.add(currentSceneIndex);
+              continue;
+            }
+          }
+
+          if (inDialogueBlock) {
+            if (trimmed[0] === '(' && trimmed.endsWith(')')) {
+              lineTypes[i] = 'parenthetical';
+              totalParentheticals++;
+              if (trimmed === '()') {
+                addIssue({
+                  severity: 'warning',
+                  category: 'Formatting',
+                  title: 'Empty Parenthetical',
+                  line: i + 1,
+                  explanation: 'Found an empty "()" parenthetical inside dialogue.',
+                  snippet: trimmed
+                });
+              }
+            } else {
+              lineTypes[i] = 'dialogue';
+              const words = countWords(trimmed);
+              totalDialogueWords += words;
+              currentDialogueLines += Math.max(1, Math.ceil(trimmed.length / 35));
+              if (currentCharacterKey && characterMap.has(currentCharacterKey)) {
+                characterMap.get(currentCharacterKey).words += words;
+              }
+            }
+            checkInlineEmphasis(trimmed, i + 1, addIssue);
+            continue;
+          }
+
+          if (/^\([^)]*\)$/.test(trimmed)) {
+            addIssue({
+              severity: 'warning',
+              category: 'Formatting',
+              title: 'Orphan Parenthetical Outside Dialogue',
+              line: i + 1,
+              explanation: 'Parentheticals should appear inside a dialogue block directly under a character cue.',
+              snippet: trimmed
+            });
+          }
+
+          lineTypes[i] = 'action';
+          if (currentSceneIndex >= 0) scenes[currentSceneIndex].contentCount++;
+          if (currentActionStartLine === -1) currentActionStartLine = i + 1;
+          currentActionLines.push(trimmed);
+          checkInlineEmphasis(trimmed, i + 1, addIssue);
+        }
+
+        flushAction();
+        flushDialogue();
+
+        // D. Continuity Checks
+        const charList = Array.from(characterMap.values());
+        const flaggedCharPairs = new Set();
+        const flaggedCharNames = new Set();
+        for (let a = 0; a < charList.length; a++) {
+          for (let b = a + 1; b < charList.length; b++) {
+            const n1 = charList[a].name;
+            const n2 = charList[b].name;
+            const isShortAbbrevMatch =
+              (n1.replace(/^DET\.\s*/, 'DETECTIVE ') === n2) ||
+              (n2.replace(/^DET\.\s*/, 'DETECTIVE ') === n1) ||
+              (n1.replace(/^DR\.\s*/, 'DOCTOR ') === n2) ||
+              (n2.replace(/^DR\.\s*/, 'DOCTOR ') === n1);
+            const dist = isShortAbbrevMatch ? 1 : levenshteinFast(n1, n2, 1);
+
+            if (isShortAbbrevMatch || (dist === 1 && Math.min(n1.length, n2.length) >= 4)) {
+              const pairKey = [n1, n2].sort().join('|');
+              if (!flaggedCharPairs.has(pairKey)) {
+                flaggedCharPairs.add(pairKey);
+                flaggedCharNames.add(n1);
+                flaggedCharNames.add(n2);
+                addIssue({
+                  severity: 'error',
+                  category: 'Continuity',
+                  title: `Possible Character Name Inconsistency: "${n1}" vs "${n2}"`,
+                  line: charList[b].firstLine,
+                  explanation: `Both "${n1}" (line ${charList[a].firstLine}) and "${n2}" (line ${charList[b].firstLine}) appear as speaking characters. Verify if this is a typo or inconsistent abbreviation.`,
+                  snippet: `${n1} / ${n2}`
+                });
+              }
+            }
+          }
+        }
+
+        const locList = Array.from(locationMap.values());
+        const flaggedLocPairs = new Set();
+        for (let a = 0; a < locList.length; a++) {
+          for (let b = a + 1; b < locList.length; b++) {
+            const l1 = locList[a].name;
+            const l2 = locList[b].name;
+            const norm1 = l1.replace(/[^A-Z0-9]/g, '');
+            const norm2 = l2.replace(/[^A-Z0-9]/g, '');
+            const dist = norm1 === norm2 ? 0 : levenshteinFast(norm1, norm2, 1);
+            if (norm1 === norm2 || (dist === 1 && Math.min(norm1.length, norm2.length) >= 5)) {
+              const pairKey = [l1, l2].sort().join('|');
+              if (!flaggedLocPairs.has(pairKey)) {
+                flaggedLocPairs.add(pairKey);
+                addIssue({
+                  severity: 'warning',
+                  category: 'Continuity',
+                  title: `Inconsistent Location Name: "${l1}" vs "${l2}"`,
+                  line: locList[b].firstLine,
+                  explanation: `Location "${l1}" (line ${locList[a].firstLine}) and "${l2}" (line ${locList[b].firstLine}) look like the same set spelled differently.`,
+                  snippet: `${l1} / ${l2}`
+                });
+              }
+            }
+          }
+        }
+
+        if (extensionVariants.vo.size > 1) {
+          addIssue({
+            severity: 'warning', category: 'Continuity', title: 'Inconsistent Voice-Over Extension Style', line: 1,
+            explanation: `Your script mixes multiple voice-over formats: ${Array.from(extensionVariants.vo).map(v => `(${v})`).join(' and ')}. Standardize on "(V.O.)".`,
+            snippet: Array.from(extensionVariants.vo).map(v => `(${v})`).join(' vs ')
+          });
+        }
+        if (extensionVariants.os.size > 1) {
+          addIssue({
+            severity: 'warning', category: 'Continuity', title: 'Inconsistent Off-Screen Extension Style', line: 1,
+            explanation: `Your script mixes multiple off-screen formats: ${Array.from(extensionVariants.os).map(v => `(${v})`).join(' and ')}. Standardize on "(O.S.)".`,
+            snippet: Array.from(extensionVariants.os).map(v => `(${v})`).join(' vs ')
+          });
+        }
+        if (extensionVariants.contd.size > 1) {
+          addIssue({
+            severity: 'warning', category: 'Continuity', title: 'Inconsistent Continuation Extension Style', line: 1,
+            explanation: `Your script mixes continuation formats: ${Array.from(extensionVariants.contd).map(v => `(${v})`).join(' and ')}. Standardize on "(CONT'D)".`,
+            snippet: Array.from(extensionVariants.contd).map(v => `(${v})`).join(' vs ')
+          });
+        }
+
+        const oneOffChars = charList.filter(c => c.blocks === 1 && !flaggedCharNames.has(c.name));
+        if (oneOffChars.length > 0 && scenes.length >= 2) {
+          oneOffChars.slice(0, 3).forEach(c => {
+            addIssue({
+              severity: 'suggestion', category: 'Continuity', title: `One-Line Speaking Character: "${c.name}"`, line: c.firstLine,
+              explanation: `"${c.name}" has only 1 dialogue block in the entire script. Confirm this is an intentional day-player role and not a typo.`,
+              snippet: c.name
+            });
+          });
+        }
+
+        if (totalDialogueBlocks >= 4 && (totalParentheticals / totalDialogueBlocks) > 0.35) {
+          addIssue({
+            severity: 'suggestion', category: 'Pacing', title: 'Heavy Parenthetical Usage', line: 1,
+            explanation: `${totalParentheticals} parentheticals across ${totalDialogueBlocks} dialogue blocks (${Math.round((totalParentheticals / totalDialogueBlocks) * 100)}%). Reserve parentheticals for essential delivery clarity.`,
+            snippet: `${totalParentheticals} parentheticals detected`
+          });
+        }
+
+        // E. Score & Metrics (Uses Afterwriting time/page calculations from state.parsed!)
+        let errorCount = 0, warningCount = 0, suggestionCount = 0;
+        for (const iss of issues) {
+          if (iss.severity === 'error') errorCount++;
+          else if (iss.severity === 'warning') warningCount++;
+          else suggestionCount++;
+        }
+
+        let score = 100 - (errorCount * 11) - (warningCount * 5) - (suggestionCount * 2);
+        score = Math.max(0, Math.min(100, Math.round(score)));
+
+        let statusLabel = 'Production Ready', statusTone = 'emerald';
+        if (score < 60) { statusLabel = 'Draft Issues'; statusTone = 'rose'; }
+        else if (score < 78) { statusLabel = 'Needs Polish'; statusTone = 'amber'; }
+        else if (score < 90) { statusLabel = 'Looking Good'; statusTone = 'indigo'; }
+
+        const p = state.parsed;
+        const estPages = p ? p.exactPages : 0;
+        const totalSeconds = p ? p.totalSeconds : 0;
+        const actSec = p ? p.totalActionSeconds : 0;
+        const dialSec = p ? p.totalDialogueSeconds : 0;
+        const actDialTotal = actSec + dialSec;
+        const actionPct = actDialTotal > 0 ? Math.round((actSec / actDialTotal) * 100) : 50;
+        const dialoguePct = actDialTotal > 0 ? (100 - actionPct) : 50;
+
+        const intCount = scenes.filter(s => s.intExt === 'INT' || s.intExt === 'INT/EXT').length;
+        const extCount = scenes.filter(s => s.intExt === 'EXT').length;
+        const dayCount = scenes.filter(s => /DAY|MORNING|AFTERNOON|DAWN/.test(s.timeOfDay)).length;
+        const nightCount = scenes.filter(s => /NIGHT|EVENING|DUSK|MIDNIGHT/.test(s.timeOfDay)).length;
+
+        const sortedCharacters = charList.map(c => ({
+          name: c.name,
+          scenes: c.scenes.size,
+          blocks: c.blocks,
+          words: c.words,
+          firstLine: c.firstLine,
+          share: totalDialogueWords > 0 ? Math.round((c.words / totalDialogueWords) * 100) : 0
+        })).sort((a, b) => b.words - a.words);
+
+        const sortedLocations = locList.map(l => ({
+          name: l.name,
+          count: l.count,
+          firstLine: l.firstLine,
+          intExt: Array.from(l.intExt).join(', '),
+          times: Array.from(l.times).join(', ') || 'Unspecified'
+        })).sort((a, b) => b.count - a.count);
+
+        const lineIssueMap = new Map();
+        const sevRank = { error: 3, warning: 2, suggestion: 1 };
+        issues.forEach(iss => {
+          const cur = lineIssueMap.get(iss.line);
+          if (!cur) lineIssueMap.set(iss.line, { severity: iss.severity, items: [iss] });
+          else {
+            cur.items.push(iss);
+            if (sevRank[iss.severity] > sevRank[cur.severity]) cur.severity = iss.severity;
+          }
+        });
+
+        return {
+          filename,
+          metadata,
+          lines,
+          lineTypes,
+          issues,
+          lineIssueMap,
+          score,
+          statusLabel,
+          statusTone,
+          metrics: {
+            estPages,
+            totalSeconds,
+            actSec,
+            dialSec,
+            totalWords: totalActionWords + totalDialogueWords,
+            totalScenes: scenes.length,
+            intCount,
+            extCount,
+            dayCount,
+            nightCount,
+            actionPct,
+            dialoguePct,
+            characterCount: sortedCharacters.length,
+            locationCount: sortedLocations.length,
+            errorCount,
+            warningCount,
+            suggestionCount
+          },
+          characters: sortedCharacters,
+          locations: sortedLocations
+        };
+      }
+
+      function updateHealthBadge() {
+        const badge = els.navHealthBadge;
+        if (!badge) return;
+        const text = els.editor.value.trim();
+        if (!text) {
+          badge.classList.add('hidden');
+          return;
+        }
+        if (!state.health) {
+          const active = getActiveScript();
+          state.health = analyzeFountainHealth(els.editor.value, active?.name || 'Untitled Script');
+        }
+        const { score, statusTone } = state.health;
+        const clsMap = {
+          emerald: 'bg-emerald-500/20 text-emerald-400',
+          indigo: 'bg-indigo-500/20 text-indigo-400',
+          amber: 'bg-amber-500/20 text-amber-400',
+          rose: 'bg-rose-500/20 text-rose-400'
+        };
+        const isTabActive = state.view === 'health';
+        badge.className = isTabActive
+          ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-black/25'
+          : `px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono ${clsMap[statusTone] || clsMap.emerald}`;
+        badge.textContent = score;
+        if (score === 100 && state.health.metrics.totalScenes >= 2 && !state.healthCelebrated) {
+          state.healthCelebrated = true;
+          launchConfetti();
+          showToast('100/100 Production Ready! Clean screenplay!');
+        } else if (score < 100) {
+          state.healthCelebrated = false;
+        }
+      }
+
+      function renderHealthDashboard() {
+        const raw = els.editor.value;
+        const isEmpty = !raw.trim();
+        $('health-empty').classList.toggle('hidden', !isEmpty);
+        $('health-dashboard').classList.toggle('hidden', isEmpty);
+        if (isEmpty) {
+          state.health = null;
+          updateHealthBadge();
+          return;
+        }
+
+        const active = getActiveScript();
+        const analysis = analyzeFountainHealth(raw, active?.name || 'Untitled Script');
+        state.health = analysis;
+        state.dirtyHealth = false;
+        updateHealthBadge();
+
+        const title = analysis.metadata.title || analysis.filename.replace(/\.(fountain|spmd|txt)$/i, '');
+        const author = analysis.metadata.author || analysis.metadata.authors || 'Author not specified';
+        const draftDate = analysis.metadata['draft date'] ? ` · ${analysis.metadata['draft date']}` : '';
+
+        $('hc-title').textContent = title;
+        $('hc-meta').textContent = `By ${author}${draftDate}`;
+        $('hc-filename').textContent = analysis.filename;
+        $('hc-score-value').textContent = analysis.score;
+
+        const ring = $('hc-score-ring');
+        const circumference = 263.89;
+        const offset = circumference - (analysis.score / 100) * circumference;
+        const toneColors = {
+          emerald: { stroke: '#10b981', badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+          indigo: { stroke: '#6366f1', badge: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30' },
+          amber: { stroke: '#f59e0b', badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+          rose: { stroke: '#f43f5e', badge: 'bg-rose-500/15 text-rose-400 border-rose-500/30' }
+        };
+        const tone = toneColors[analysis.statusTone] || toneColors.emerald;
+        ring.setAttribute('stroke', tone.stroke);
+        requestAnimationFrame(() => { ring.style.strokeDashoffset = offset; });
+
+        const badge = $('hc-score-badge');
+        badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${tone.badge}`;
+        badge.textContent = analysis.statusLabel;
+
+        const m = analysis.metrics;
+        $('hc-metric-pages').textContent = formatPages(m.estPages);
+        $('hc-metric-runtime').textContent = formatDuration(m.totalSeconds);
+        $('hc-metric-words').textContent = `${m.totalWords.toLocaleString()} total words`;
+        $('hc-metric-scenes').textContent = m.totalScenes;
+
+        const ieTot = Math.max(1, m.intCount + m.extCount);
+        $('hc-bar-int').style.width = `${Math.round((m.intCount / ieTot) * 100)}%`;
+        $('hc-bar-ext').style.width = `${Math.round((m.extCount / ieTot) * 100)}%`;
+        $('hc-label-int-ext').textContent = `INT ${m.intCount} / EXT ${m.extCount}`;
+        $('hc-label-day-night').textContent = `DAY ${m.dayCount} / NIGHT ${m.nightCount}`;
+
+        $('hc-metric-ratio').textContent = `${m.actionPct}% / ${m.dialoguePct}%`;
+        $('hc-bar-action').style.width = `${m.actionPct}%`;
+        $('hc-bar-dialogue').style.width = `${m.dialoguePct}%`;
+        $('hc-metric-actdial-time').textContent = `${formatDuration(m.actSec)} act · ${formatDuration(m.dialSec)} dial`;
+
+        $('hc-metric-characters').textContent = m.characterCount;
+        $('hc-metric-locations').textContent = m.locationCount;
+        $('hc-metric-issues-summary').textContent = `${analysis.issues.length} finding${analysis.issues.length === 1 ? '' : 's'}`;
+
+        $('hc-tab-badge-issues').textContent = analysis.issues.length;
+        $('hc-count-all').textContent = analysis.issues.length;
+        $('hc-count-error').textContent = m.errorCount;
+        $('hc-count-warning').textContent = m.warningCount;
+        $('hc-count-suggestion').textContent = m.suggestionCount;
+
+        updateHealthFilterStyles();
+        renderHealthIssues();
+        if (state.hcSubtab === 'entities') renderHealthEntities();
+        if (state.hcSubtab === 'inspector') renderHealthInspector();
+      }
+
+      function switchHealthSubtab(tab) {
+        state.hcSubtab = tab;
+        document.querySelectorAll('.hc-tab').forEach(btn => {
+          const active = btn.dataset.hctab === tab;
+          btn.className = active
+            ? 'hc-tab px-3 py-1.5 rounded-lg accent-bg font-semibold flex items-center gap-1.5'
+            : 'hc-tab px-3 py-1.5 rounded-lg text-secondary hover:text-primary flex items-center gap-1.5';
+        });
+        $('hc-panel-report').classList.toggle('hidden', tab !== 'report');
+        $('hc-panel-entities').classList.toggle('hidden', tab !== 'entities');
+        $('hc-panel-inspector').classList.toggle('hidden', tab !== 'inspector');
+        if (tab === 'entities' && state.health) renderHealthEntities();
+        if (tab === 'inspector' && state.health) renderHealthInspector();
+      }
+
+      function updateHealthFilterStyles() {
+        const inactiveText = {
+          all: 'text-primary',
+          error: 'text-rose-400',
+          warning: 'text-amber-400',
+          suggestion: 'text-indigo-400'
+        };
+        document.querySelectorAll('.hc-sev-pill').forEach(btn => {
+          const sev = btn.dataset.sev;
+          const active = sev === state.hcFilterSev;
+          const cls = inactiveText[sev] || 'text-primary';
+          btn.classList.toggle('accent-bg', active);
+          btn.classList.toggle('surface-elevated', !active);
+          btn.classList.toggle('border', !active);
+          btn.classList.toggle('border-subtle', !active);
+          btn.classList.toggle(cls, !active);
+        });
+        document.querySelectorAll('.hc-cat-pill').forEach(btn => {
+          const active = btn.dataset.cat === state.hcFilterCat;
+          btn.classList.toggle('accent-soft', active);
+          btn.classList.toggle('text-secondary', !active);
+        });
+      }
+
+      function renderHealthIssues() {
+        const container = $('hc-issues-list');
+        if (!state.health) return;
+        const filtered = state.health.issues.filter(iss =>
+          (state.hcFilterSev === 'all' || iss.severity === state.hcFilterSev) &&
+          (state.hcFilterCat === 'all' || iss.category === state.hcFilterCat)
+        );
+        if (!filtered.length) {
+          container.innerHTML = `
+            <div class="surface-card border border-dashed border-strong rounded-2xl p-8 text-center">
+              <div class="text-2xl mb-1">✨</div>
+              <p class="text-sm font-bold text-primary">No issues match this filter</p>
+              <p class="text-xs text-muted mt-1">Your screenplay looks clean here.</p>
+            </div>`;
+          return;
+        }
+        const sevStyles = {
+          error: { badge: 'bg-rose-500/15 text-rose-400 border-rose-500/30', border: 'border-l-rose-500', label: 'Error' },
+          warning: { badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30', border: 'border-l-amber-500', label: 'Warning' },
+          suggestion: { badge: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30', border: 'border-l-indigo-500', label: 'Suggestion' }
+        };
+        container.innerHTML = filtered.map(iss => {
+          const s = sevStyles[iss.severity];
+          return `
+            <div class="surface-card border border-subtle border-l-4 ${s.border} rounded-xl p-4 hover-accent-border transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="space-y-1.5 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border ${s.badge}">${s.label}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold surface-elevated text-secondary">${escapeHtml(iss.category)}</span>
+                    <span class="text-[11px] font-mono text-muted">Line ${iss.line}</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-primary">${escapeHtml(iss.title)}</h4>
+                  <p class="text-xs text-secondary leading-relaxed">${escapeHtml(iss.explanation)}</p>
+                  ${iss.snippet ? `<div class="mt-1.5 px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle font-mono text-[11px] text-primary overflow-x-auto">${escapeHtml(iss.snippet)}</div>` : ''}
+                </div>
+                <div class="flex sm:flex-col gap-1.5 shrink-0">
+                  <button type="button" data-hc-edit="${iss.line}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold accent-bg hover:opacity-90 transition">Edit Line</button>
+                  <button type="button" data-hc-inspect="${iss.line}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-elevated border border-subtle hover-accent-border text-secondary hover:text-primary transition">Inspector</button>
+                  <button type="button" data-hc-dismiss="${escapeHtml(iss.id)}" class="px-2.5 py-1 rounded-lg text-[11px] text-muted hover:text-rose-400 transition">Dismiss</button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderHealthEntities() {
+        if (!state.health) return;
+        const { characters, locations } = state.health;
+        $('hc-table-char-count').textContent = `${characters.length} role${characters.length === 1 ? '' : 's'}`;
+        $('hc-table-loc-count').textContent = `${locations.length} unique`;
+        $('hc-characters-tbody').innerHTML = characters.length
+          ? characters.map(c => `
+              <tr data-hc-edit="${c.firstLine}" class="border-b border-subtle hover:bg-white/5 cursor-pointer transition">
+                <td class="py-2 px-4 font-semibold text-primary font-mono">${escapeHtml(c.name)}</td>
+                <td class="py-2 px-3 text-right text-secondary">${c.scenes}</td>
+                <td class="py-2 px-3 text-right text-secondary">${c.blocks}</td>
+                <td class="py-2 px-3 text-right text-secondary">${c.words}</td>
+                <td class="py-2 px-4 text-right"><span class="px-2 py-0.5 rounded-md surface-elevated text-primary font-mono text-[11px]">${c.share}%</span></td>
+              </tr>`).join('')
+          : `<tr><td colspan="5" class="py-6 text-center text-muted">No speaking characters detected.</td></tr>`;
+
+        $('hc-locations-tbody').innerHTML = locations.length
+          ? locations.map(l => `
+              <tr data-hc-edit="${l.firstLine}" class="border-b border-subtle hover:bg-white/5 cursor-pointer transition">
+                <td class="py-2 px-4 font-semibold text-primary font-mono">${escapeHtml(l.name)}</td>
+                <td class="py-2 px-3 text-right text-secondary">${l.count}</td>
+                <td class="py-2 px-3 text-secondary">${escapeHtml(l.intExt)}</td>
+                <td class="py-2 px-4 text-secondary">${escapeHtml(l.times)}</td>
+              </tr>`).join('')
+          : `<tr><td colspan="4" class="py-6 text-center text-muted">No scene headings detected.</td></tr>`;
+      }
+
+      function renderHealthInspector() {
+        if (!state.health) return;
+        const { lines, lineTypes, lineIssueMap } = state.health;
+        $('hc-inspector-line-count').textContent = `${lines.length} lines`;
+        const typeCls = {
+          scene: 'sy-slug', character: 'sy-char', parenthetical: 'sy-paren', dialogue: 'sy-dial',
+          transition: 'sy-trans', note: 'sy-note', titlepage: 'sy-title', section: 'sy-sec',
+          synopsis: 'sy-syn', pagebreak: 'sy-pb', centered: 'sy-cent', action: 'sy-act', blank: ''
+        };
+        const sevBg = {
+          error: 'bg-rose-500/10 border-l-4 border-l-rose-500',
+          warning: 'bg-amber-500/10 border-l-4 border-l-amber-500',
+          suggestion: 'bg-indigo-500/10 border-l-4 border-l-indigo-500'
+        };
+        $('hc-inspector-code').innerHTML = lines.map((line, idx) => {
+          const lineNum = idx + 1;
+          const entry = lineIssueMap.get(lineNum);
+          const rowCls = entry ? sevBg[entry.severity] : 'border-l-4 border-l-transparent';
+          const tip = entry ? entry.items.map(i => `[${i.severity.toUpperCase()}] ${i.title}`).join(' | ') : '';
+          return `<div id="hc-line-${lineNum}" data-hc-edit="${lineNum}" class="flex items-start px-3 py-0.5 hover:bg-white/5 cursor-pointer ${rowCls}"${tip ? ` title="${escapeHtml(tip)}"` : ''}>
+            <span class="w-10 shrink-0 select-none text-right pr-3 text-muted text-[11px]">${lineNum}</span>
+            <span class="whitespace-pre-wrap break-words flex-1 ${typeCls[lineTypes[idx]] || 'sy-act'}">${line === '' ? '&nbsp;' : escapeHtml(line)}</span>
+          </div>`;
+        }).join('');
+      }
+
+      function jumpToHealthInspectorLine(lineNum) {
+        switchHealthSubtab('inspector');
+        const el = $(`hc-line-${lineNum}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.remove('health-line-flash');
+          void el.offsetWidth;
+          el.classList.add('health-line-flash');
+        }
+      }
+
+      function exportHealthMarkdown() {
+        const a = state.health;
+        if (!a) return;
+        const title = a.metadata.title || a.filename;
+        const lines = [
+          `# Fountain Script Health Report: ${title}`,
+          ``,
+          `- **File:** ${a.filename}`,
+          `- **Health Score:** ${a.score}/100 (${a.statusLabel})`,
+          `- **Est. Pages / Runtime (Afterwriting):** ${formatPages(a.metrics.estPages)} pages (${formatDuration(a.metrics.totalSeconds)})`,
+          `- **Action / Dialogue Time:** ${a.metrics.actionPct}% (${formatDuration(a.metrics.actSec)}) / ${a.metrics.dialoguePct}% (${formatDuration(a.metrics.dialSec)})`,
+          `- **Scenes:** ${a.metrics.totalScenes} (INT: ${a.metrics.intCount}, EXT: ${a.metrics.extCount})`,
+          `- **Speaking Characters:** ${a.metrics.characterCount}`,
+          `- **Unique Locations:** ${a.metrics.locationCount}`,
+          ``,
+          `## Findings (${a.issues.length})`,
+          ``
+        ];
+        if (!a.issues.length) lines.push('No issues detected. Great job!');
+        else a.issues.forEach(iss => {
+          lines.push(`- **[${iss.severity.toUpperCase()}] [${iss.category}] Line ${iss.line}: ${iss.title}**`);
+          lines.push(`  - ${iss.explanation}`);
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-health-report.md`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported Markdown health report');
+      }
+
+      // =========================================================================
+      // WRITING JOY SUITE (Autocomplete, Key Clicks, Sprints, Goals, Confetti)
+      // =========================================================================
+      const TOD_SUGGESTIONS = ['DAY', 'NIGHT', 'CONTINUOUS', 'DUSK', 'DAWN', 'LATER', 'MOMENTS LATER', 'SAME TIME', 'MORNING', 'EVENING'];
+
+      function hideAutocomplete() {
+        state.acItems = [];
+        state.acRange = null;
+        els.autocomplete.classList.add('hidden');
+      }
+
+      function updateAutocomplete() {
+        if (!state.settings.autocomplete || els.editor.selectionStart !== els.editor.selectionEnd) {
+          hideAutocomplete();
+          return;
+        }
+        const val = els.editor.value;
+        const pos = els.editor.selectionStart;
+        const lineStart = val.lastIndexOf('\n', pos - 1) + 1;
+        const lineBefore = val.slice(lineStart, pos);
+        const trimmedBefore = lineBefore.trimStart();
+
+        if (!trimmedBefore) { hideAutocomplete(); return; }
+
+        const prevLineEnd = lineStart - 1;
+        const prevLineStart = prevLineEnd > 0 ? val.lastIndexOf('\n', prevLineEnd - 1) + 1 : 0;
+        const prevBlank = lineStart === 0 || val.slice(prevLineStart, prevLineEnd).trim() === '';
+        const p = state.parsed;
+        let candidates = [];
+        let replaceStart = lineStart + (lineBefore.length - trimmedBefore.length);
+        let query = '';
+
+        // 1. Time of Day after " - " on slugline
+        const slugDash = trimmedBefore.match(/^(INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.?|EXT\.?)\s+.+\s-\s+([A-Za-z ]*)$/i);
+        if (slugDash) {
+          query = slugDash[2].toUpperCase();
+          replaceStart = pos - slugDash[2].length;
+          candidates = TOD_SUGGESTIONS
+            .filter(t => t.startsWith(query) && t !== query)
+            .map(t => ({ text: t, meta: 'TOD' }));
+        }
+        // 2. Location after INT./EXT.
+        else if (/^(INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.|EXT\.)\s+([A-Za-z0-9 '&.,]*)$/i.test(trimmedBefore) && p?.locations?.length) {
+          const m = trimmedBefore.match(/^((?:INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.|EXT\.)\s+)(.*)$/i);
+          query = m[2].toUpperCase();
+          replaceStart = pos - m[2].length;
+          candidates = p.locations
+            .map(l => l.name)
+            .filter(name => name.startsWith(query) && name !== query)
+            .slice(0, 7)
+            .map(name => ({ text: name, meta: 'LOC' }));
+        }
+        // 3. Character cue on blank-preceded line
+        else if (prevBlank && p?.characters?.length && /^[A-Za-z@][A-Za-z0-9 .'-]{0,24}$/.test(trimmedBefore) && !/^(INT|EXT|I\/E)/i.test(trimmedBefore)) {
+          query = trimmedBefore.replace(/^@/, '').toUpperCase();
+          replaceStart = pos - query.length;
+          candidates = p.characters
+            .map(c => c.name)
+            .filter(name => name.startsWith(query) && name !== query)
+            .slice(0, 7)
+            .map(name => ({ text: name, meta: 'CHAR' }));
+        }
+
+        if (!candidates.length) { hideAutocomplete(); return; }
+
+        state.acItems = candidates;
+        state.acIndex = 0;
+        state.acRange = { start: replaceStart, end: pos };
+
+        els.autocomplete.innerHTML = candidates.map((c, idx) =>
+          `<div class="ac-item${idx === 0 ? ' active' : ''}" data-ac-idx="${idx}"><span>${escapeHtml(c.text)}</span><span class="text-[10px] text-muted">${c.meta}</span></div>`
+        ).join('');
+
+        const { lineIndex } = getCursorLineIndex();
+        const top = Math.min(els.editorStage.clientHeight - 180, Math.max(12, 16 + (lineIndex + 1) * getLineHeightPx() - els.editor.scrollTop + 4));
+        els.autocomplete.style.top = `${top}px`;
+        els.autocomplete.style.left = `28px`;
+        els.autocomplete.classList.remove('hidden');
+      }
+
+      function applyAutocomplete(idx = state.acIndex) {
+        if (!state.acItems.length || !state.acRange) return false;
+        const choice = state.acItems[idx] || state.acItems[0];
+        const { start, end } = state.acRange;
+        insertTextAtRange(start, end, choice.text);
+        hideAutocomplete();
+        return true;
+      }
+
+      // Synthesized mechanical key click via Web Audio API (zero external files)
+      function playKeyClick(isEnter = false) {
+        if (!state.settings.soundFx) return;
+        try {
+          if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const ctx = state.audioCtx;
+          if (ctx.state === 'suspended') ctx.resume();
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = isEnter ? 'triangle' : 'square';
+          osc.frequency.setValueAtTime(isEnter ? 210 : 620 + Math.random() * 140, now);
+          osc.frequency.exponentialRampToValueAtTime(isEnter ? 90 : 140, now + (isEnter ? 0.045 : 0.018));
+          gain.gain.setValueAtTime(isEnter ? 0.045 : 0.018, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + (isEnter ? 0.055 : 0.022));
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + (isEnter ? 0.06 : 0.025));
+        } catch (_) {}
+      }
+
+      // Lightweight celebration confetti (respects prefers-reduced-motion)
+      function launchConfetti() {
+        if (!state.settings.celebrations) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const canvas = els.confetti;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const colors = [
+          `rgb(${state.settings.accentR},${state.settings.accentG},${state.settings.accentB})`,
+          '#34d399', '#38bdf8', '#fbbf24', '#c084fc', '#fb7185'
+        ];
+        const parts = Array.from({ length: 56 }, () => ({
+          x: canvas.width * (0.25 + Math.random() * 0.5),
+          y: canvas.height * 0.22,
+          vx: (Math.random() - 0.5) * 9,
+          vy: -3 - Math.random() * 6,
+          size: 4 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.25,
+          life: 1
+        }));
+        const step = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = 0;
+          for (const p of parts) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.22;
+            p.rot += p.vr;
+            p.life -= 0.015;
+            if (p.life > 0) {
+              alive++;
+              ctx.save();
+              ctx.globalAlpha = p.life;
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+              ctx.restore();
+            }
+          }
+          if (alive > 0) requestAnimationFrame(step);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        };
+        requestAnimationFrame(step);
+      }
+
+      function updateGoalDisplay() {
+        const p = state.parsed;
+        const curWords = p ? p.totalWords : countWords(els.editor.value);
+        const goal = Math.max(50, Number(state.settings.wordGoal) || 500);
+        const written = Math.max(0, curWords - state.sessionStartWords);
+        const pct = Math.min(100, Math.round((written / goal) * 100));
+        if (els.goalBarFill) els.goalBarFill.style.width = `${pct}%`;
+        if (els.goalLabel) els.goalLabel.textContent = `${written}/${goal}w`;
+        if (written >= goal && !state.goalCelebrated) {
+          state.goalCelebrated = true;
+          launchConfetti();
+          showToast(`Session goal reached: ${written} words written!`);
+        }
+        // Subtle page milestones
+        if (p && p.exactPages >= 1) {
+          const whole = Math.floor(p.exactPages);
+          if (state.lastMilestonePages > 0 && whole > state.lastMilestonePages && (whole === 1 || whole % 5 === 0)) {
+            showToast(`Milestone: ${whole} page${whole === 1 ? '' : 's'}!`);
+          }
+          state.lastMilestonePages = Math.max(state.lastMilestonePages, whole);
+        }
+      }
+
+      function updateSprintDisplay() {
+        if (!state.sprintTimer) {
+          els.sprintLabel.textContent = 'Sprint';
+          els.btnJoySprint.classList.remove('active');
+          return;
+        }
+        const remSec = Math.max(0, Math.ceil((state.sprintEndMs - Date.now()) / 1000));
+        const mm = Math.floor(remSec / 60);
+        const ss = String(remSec % 60).padStart(2, '0');
+        els.sprintLabel.textContent = `${mm}:${ss}`;
+        els.btnJoySprint.classList.add('active');
+        if (remSec <= 0) {
+          const written = Math.max(0, (state.parsed?.totalWords || countWords(els.editor.value)) - state.sprintStartWords);
+          stopSprint();
+          launchConfetti();
+          showToast(`Sprint complete! +${written} words in ${state.sprintDurationMin}m`);
+        }
+      }
+
+      function stopSprint() {
+        if (state.sprintTimer) {
+          clearInterval(state.sprintTimer);
+          state.sprintTimer = null;
+        }
+        updateSprintDisplay();
+      }
+
+      function cycleSprint() {
+        const durations = [5, 10, 15, 25];
+        if (!state.sprintTimer) {
+          state.sprintDurationMin = durations[0];
+        } else {
+          const idx = durations.indexOf(state.sprintDurationMin);
+          if (idx === durations.length - 1) {
+            stopSprint();
+            showToast('Writing sprint canceled');
+            return;
+          }
+          state.sprintDurationMin = durations[idx + 1];
+        }
+        if (state.sprintTimer) clearInterval(state.sprintTimer);
+        state.sprintEndMs = Date.now() + state.sprintDurationMin * 60000;
+        state.sprintStartWords = state.parsed?.totalWords || countWords(els.editor.value);
+        state.sprintTimer = setInterval(updateSprintDisplay, 500);
+        updateSprintDisplay();
+        showToast(`${state.sprintDurationMin}-minute writing sprint started!`);
+      }
+
+      // =========================================================================
+      // MASTER PARSE & RENDER PIPELINE (Lazy Dirty Flags for 60fps typing)
       // =========================================================================
       function runFullParseAndRender() {
         state.parsed = parseFountain(els.editor.value);
@@ -4975,10 +6913,42 @@
         els.statusRuntime.textContent = `Est. ${formatDuration(p.totalSeconds)}`;
         els.statusWords.textContent = `${p.totalWords.toLocaleString()} words`;
 
+        state.dirtyPreview = true;
+        state.dirtyAnalytics = true;
+        state.dirtyHealth = true;
+
         renderOutline();
         renderAssistPanel();
-        if (state.view === 'preview' || state.view === 'split') renderPdfPreview();
-        if (state.view === 'analytics' || state.view === 'split') renderAllAnalytics();
+        updateGoalDisplay();
+
+        if (state.view === 'preview') {
+          state.dirtyPreview = false;
+          renderPdfPreview();
+        }
+        if (state.view === 'analytics' || state.view === 'split') {
+          state.dirtyAnalytics = false;
+          renderAllAnalytics();
+        }
+        if (state.view === 'health') {
+          renderHealthDashboard();
+        } else {
+          // Defer health score pill update to idle time so typing stays buttery smooth
+          clearTimeout(state.healthTimer);
+          state.healthTimer = setTimeout(() => {
+            const run = () => {
+              if (!els.editor.value.trim()) {
+                state.health = null;
+                updateHealthBadge();
+                return;
+              }
+              const active = getActiveScript();
+              state.health = analyzeFountainHealth(els.editor.value, active?.name || 'Untitled Script');
+              updateHealthBadge();
+            };
+            if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 600 });
+            else run();
+          }, 420);
+        }
       }
 
       // =========================================================================
@@ -4995,13 +6965,26 @@
           btn.classList.toggle('text-secondary', !active);
         });
 
-        els.paneEditor.classList.toggle('hidden', view === 'analytics' || view === 'preview');
+        els.paneEditor.classList.toggle('hidden', view === 'analytics' || view === 'preview' || view === 'health');
         els.panePreview.classList.toggle('hidden', view !== 'preview');
         els.paneAnalytics.classList.toggle('hidden', view !== 'analytics' && view !== 'split');
+        els.paneHealth.classList.toggle('hidden', view !== 'health');
 
-        if (view === 'preview') renderPdfPreview();
-        if (view === 'analytics' || view === 'split') {
+        if (view === 'editor' || view === 'split') {
+          renderSyntaxHighlight(false);
+        }
+        if (view === 'preview' && state.dirtyPreview) {
+          state.dirtyPreview = false;
+          renderPdfPreview();
+        }
+        if ((view === 'analytics' || view === 'split') && state.dirtyAnalytics) {
+          state.dirtyAnalytics = false;
           requestAnimationFrame(renderAllAnalytics);
+        }
+        if (view === 'health' && (state.dirtyHealth || !state.health)) {
+          requestAnimationFrame(renderHealthDashboard);
+        } else {
+          updateHealthBadge();
         }
       }
 
@@ -5061,31 +7044,119 @@
       // EVENT BINDINGS
       // =========================================================================
       function bindEvents() {
-        // Editor input & scroll sync
+        // Editor input & scroll sync (optimized with adaptive debounce & rAF)
         els.editor.addEventListener('input', () => {
+          const val = els.editor.value;
           const active = getActiveScript();
           if (active) {
-            active.content = els.editor.value;
+            active.content = val;
             active.updatedAt = Date.now();
           }
           updateLineGutter();
+          renderSyntaxHighlight();
           updateActiveLineHighlight();
+          updateAutocomplete();
+
+          if (state.settings.typewriterScroll) {
+            const { lineIndex } = getCursorLineIndex();
+            const targetY = 16 + lineIndex * getLineHeightPx();
+            const desired = Math.max(0, targetY - els.editor.clientHeight * 0.45);
+            if (Math.abs(els.editor.scrollTop - desired) > getLineHeightPx()) {
+              els.editor.scrollTop = desired;
+              syncEditorScroll();
+            }
+          }
+
           schedulePersist();
+          const len = val.length;
+          const delay = state.view === 'split'
+            ? (len > 40000 ? 360 : 240)
+            : (len > 60000 ? 300 : (len > 20000 ? 200 : 140));
           clearTimeout(state.parseTimer);
-          state.parseTimer = setTimeout(runFullParseAndRender, 140);
+          state.parseTimer = setTimeout(runFullParseAndRender, delay);
         });
 
-        els.editor.addEventListener('scroll', () => {
-          els.gutter.scrollTop = els.editor.scrollTop;
-          updateActiveLineHighlight();
-        });
+        els.editor.addEventListener('scroll', syncEditorScroll, { passive: true });
 
         ['click', 'keyup', 'select'].forEach(ev => {
           els.editor.addEventListener(ev, () => updateActiveLineHighlight());
         });
 
-        // Auto (CONT'D) on Enter (adds if needed, removes if unneeded, never duplicates)
+        els.editor.addEventListener('blur', () => {
+          setTimeout(hideAutocomplete, 140);
+        });
+
+        // Autocomplete click selection
+        els.autocomplete.addEventListener('mousedown', (e) => {
+          const item = e.target.closest('[data-ac-idx]');
+          if (item) {
+            e.preventDefault();
+            applyAutocomplete(Number(item.dataset.acIdx));
+          }
+        });
+
+        // Keydown: Autocomplete nav, Auto-pair, SFX, Auto (CONT'D) on Enter
         els.editor.addEventListener('keydown', (e) => {
+          // Autocomplete navigation
+          if (state.acItems.length && !els.autocomplete.classList.contains('hidden')) {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              state.acIndex = (state.acIndex + 1) % state.acItems.length;
+              els.autocomplete.querySelectorAll('.ac-item').forEach((el, i) => el.classList.toggle('active', i === state.acIndex));
+              return;
+            }
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              state.acIndex = (state.acIndex - 1 + state.acItems.length) % state.acItems.length;
+              els.autocomplete.querySelectorAll('.ac-item').forEach((el, i) => el.classList.toggle('active', i === state.acIndex));
+              return;
+            }
+            if (e.key === 'Tab' || e.key === 'Enter') {
+              e.preventDefault();
+              applyAutocomplete(state.acIndex);
+              playKeyClick(true);
+              return;
+            }
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              hideAutocomplete();
+              return;
+            }
+          }
+
+          // Subtle mechanical key click SFX
+          if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')) {
+            playKeyClick(e.key === 'Enter');
+          }
+
+          // Auto-pair (), *, and [[]]
+          if (state.settings.autoPair && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const s = els.editor.selectionStart;
+            const en = els.editor.selectionEnd;
+            const val = els.editor.value;
+            if (e.key === '(' || e.key === '*') {
+              const close = e.key === '(' ? ')' : '*';
+              if (s !== en) {
+                e.preventDefault();
+                insertTextAtRange(s, en, e.key + val.slice(s, en) + close, s + 1, en + 1);
+                return;
+              }
+              if (e.key === '(' || val[s] !== '*') {
+                e.preventDefault();
+                insertTextAtRange(s, en, e.key + close, s + 1, s + 1);
+                return;
+              }
+            } else if (e.key === '[' && val[s - 1] === '[' && s === en) {
+              e.preventDefault();
+              insertTextAtRange(s, en, '[]]', s + 1, s + 1);
+              return;
+            } else if ((e.key === ')' || e.key === ']') && s === en && val[s] === e.key) {
+              e.preventDefault();
+              els.editor.setSelectionRange(s + 1, s + 1);
+              return;
+            }
+          }
+
           if (e.key === 'Enter' && state.settings.autoContd) {
             const pos = els.editor.selectionStart;
             const val = els.editor.value;
@@ -5313,6 +7384,126 @@
         bindSetting('set-editor-size', 'editorSize', 'number');
         bindSetting('set-line-numbers', 'showLineNumbers', 'checked');
         bindSetting('set-active-line', 'highlightActiveLine', 'checked');
+        bindSetting('set-syntax-highlight', 'syntaxHighlight', 'checked');
+        bindSetting('set-focus-mode', 'focusMode', 'checked');
+        bindSetting('set-typewriter-scroll', 'typewriterScroll', 'checked');
+        bindSetting('set-autocomplete', 'autocomplete', 'checked');
+        bindSetting('set-autopair', 'autoPair', 'checked');
+        bindSetting('set-sound-fx', 'soundFx', 'checked');
+        bindSetting('set-celebrations', 'celebrations', 'checked');
+        bindSetting('set-word-goal', 'wordGoal', 'number');
+        $('set-word-goal').addEventListener('input', () => {
+          state.goalCelebrated = false;
+          updateGoalDisplay();
+        });
+
+        // Joy Bar quick snippets & controls
+        $('joy-bar').querySelectorAll('[data-snippet]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const raw = btn.dataset.snippet.replace(/\\n/g, '\n');
+            const offset = Number(btn.dataset.cursorOffset || 0);
+            const s = els.editor.selectionStart;
+            const en = els.editor.selectionEnd;
+            const caret = s + raw.length + offset;
+            insertTextAtRange(s, en, raw, caret, caret);
+            playKeyClick(false);
+          });
+        });
+        els.btnJoyFocus.addEventListener('click', () => {
+          state.settings.focusMode = !state.settings.focusMode;
+          applySettingsToDOM();
+          persistNow();
+          showToast(state.settings.focusMode ? 'Focus Mode on' : 'Focus Mode off');
+        });
+        els.btnJoyTypewriter.addEventListener('click', () => {
+          state.settings.typewriterScroll = !state.settings.typewriterScroll;
+          applySettingsToDOM();
+          persistNow();
+          showToast(state.settings.typewriterScroll ? 'Center scroll on' : 'Center scroll off');
+        });
+        els.btnJoySound.addEventListener('click', () => {
+          state.settings.soundFx = !state.settings.soundFx;
+          applySettingsToDOM();
+          persistNow();
+          if (state.settings.soundFx) playKeyClick(false);
+          showToast(state.settings.soundFx ? 'Typewriter clicks on' : 'Typewriter clicks off');
+        });
+        els.btnJoySprint.addEventListener('click', cycleSprint);
+        els.btnJoyGoal.addEventListener('click', () => {
+          const goals = [250, 500, 1000, 1500, 2000];
+          const cur = Number(state.settings.wordGoal) || 500;
+          const next = goals[(goals.indexOf(cur) + 1) % goals.length];
+          state.settings.wordGoal = next;
+          state.goalCelebrated = false;
+          applySettingsToDOM();
+          persistNow();
+          showToast(`Session goal set to ${next} words`);
+        });
+
+        // Health Checker controls & delegated actions
+        const loadHealthSample = () => {
+          const active = getActiveScript();
+          if (active && active.content.trim() === '') {
+            active.name = 'The Last Barista';
+            active.content = HC_SAMPLE_SCRIPT;
+            active.customSceneNames = {};
+            switchActiveScript(active.id);
+          } else {
+            const scr = createNewScriptObj('The Last Barista', HC_SAMPLE_SCRIPT);
+            state.scripts.unshift(scr);
+            switchActiveScript(scr.id);
+          }
+          setView('health');
+          showToast('Loaded sample script "The Last Barista"');
+        };
+        $('btn-health-sample').addEventListener('click', loadHealthSample);
+        $('btn-hc-sample').addEventListener('click', loadHealthSample);
+        $('btn-health-go-editor').addEventListener('click', () => setView('editor'));
+        $('btn-hc-rescan').addEventListener('click', () => {
+          state.hcDismissed.clear();
+          runFullParseAndRender();
+          renderHealthDashboard();
+          showToast('Health check complete');
+        });
+        $('btn-hc-export-md').addEventListener('click', exportHealthMarkdown);
+
+        $('hc-subtabs').querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => switchHealthSubtab(btn.dataset.hctab));
+        });
+        $('hc-sev-filters').querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.hcFilterSev = btn.dataset.sev;
+            updateHealthFilterStyles();
+            renderHealthIssues();
+          });
+        });
+        $('hc-cat-filters').querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.hcFilterCat = btn.dataset.cat;
+            updateHealthFilterStyles();
+            renderHealthIssues();
+          });
+        });
+        els.paneHealth.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-hc-edit]');
+          if (editBtn) {
+            const ln = Number(editBtn.dataset.hcEdit) - 1;
+            setView('editor');
+            scrollToLine(Math.max(0, ln));
+            return;
+          }
+          const inspBtn = e.target.closest('[data-hc-inspect]');
+          if (inspBtn) {
+            jumpToHealthInspectorLine(Number(inspBtn.dataset.hcInspect));
+            return;
+          }
+          const disBtn = e.target.closest('[data-hc-dismiss]');
+          if (disBtn) {
+            state.hcDismissed.add(disBtn.dataset.hcDismiss);
+            renderHealthDashboard();
+            showToast('Finding dismissed for this session');
+          }
+        });
         bindSetting('set-pdf-paper', 'pdfPaper', 'value', true);
         bindSetting('set-pdf-scene-nums', 'pdfSceneNums', 'value', false);
         bindSetting('set-pdf-title-page', 'pdfTitlePage', 'checked', false);
@@ -5457,8 +7648,11 @@
 
         const active = getActiveScript();
         els.editor.value = active ? active.content : '';
+        state.sessionStartScriptId = active ? active.id : null;
+        state.sessionStartWords = countWords(els.editor.value);
         renderScriptsDropdown();
-        updateLineGutter();
+        updateLineGutter(true);
+        renderSyntaxHighlight(true);
         runFullParseAndRender();
       }
 
