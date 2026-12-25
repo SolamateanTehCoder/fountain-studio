@@ -1951,36 +1951,16 @@
         const expandElementLines = (el, maxOverride = null) => {
           const maxC = maxOverride || profile.maxChars[el.type] || profile.maxChars.action;
           const wrapped = wrapTextToLines(el.text || '', maxC);
-          const totalWords = countWords(el.text || '');
-          let elemSeconds = 0;
 
-          if (el.type === 'dialogue' && totalWords > 0) {
-            elemSeconds = totalWords * 0.36 + (el.isSpeechStart ? 0.5 : 0);
-          } else if ((el.type === 'action' || el.type === 'centered') && totalWords > 0) {
-            elemSeconds = totalWords * 0.16 + (el.isParagraphStart ? 0.5 : 0);
-          }
-
-          const lineWords = wrapped.map(t => countWords(t));
-          const wordSum = lineWords.reduce((a, b) => a + b, 0);
-
-          return wrapped.map((txt, wi) => {
-            let lineSec = 0;
-            if (elemSeconds > 0) {
-              lineSec = wordSum > 0
-                ? elemSeconds * (lineWords[wi] / wordSum)
-                : elemSeconds / wrapped.length;
-            }
-            return {
-              type: el.type,
-              text: txt,
-              sceneNumber: wi === 0 ? el.sceneNumber : null,
-              sceneIndex: el.sceneIndex ?? -1,
-              character: el.character || null,
-              lineIndex: el.lineIndex,
-              kind: el.kind || 'action',
-              contentSeconds: lineSec
-            };
-          });
+          return wrapped.map((txt, wi) => ({
+            type: el.type,
+            text: txt,
+            sceneNumber: wi === 0 ? el.sceneNumber : null,
+            sceneIndex: el.sceneIndex ?? -1,
+            character: el.character || null,
+            lineIndex: el.lineIndex,
+            kind: el.kind || 'action'
+          }));
         };
 
         for (let u = 0; u < renderUnits.length; u++) {
@@ -2051,11 +2031,19 @@
         }
         if (curPage.length > 0) pushPage();
 
-        // 3. Exact Decimal Pages & Exact 1 Page = 1 Minute Time Accounting
+        // 3. Time Estimates, Dialogue/Action Time & Page Balance (Afterwriting formulas)
+        // Ported from ifrost/afterwriting-labs:
+        // - js/core/model/script-model.js (_createStatsQuery)
+        // - js/plugin/stats/model/queries.js (create_page_balance, create_characters)
+        // - js/utils/fountain/helpers.js (is, is_dialogue)
         const lpp = profile.linesPerPage;
+        const isActionType = (t) => t === 'action' || t === 'slugline' || t === 'shot';
+        const isDialogueType = (t) => t === 'character' || t === 'parenthetical' || t === 'dialogue' || t === 'dual';
+
         const pageStats = [];
-        let totalActionSeconds = 0;
-        let totalDialogueSeconds = 0;
+        let filledPages = 0;
+        let totalActionLines = 0;
+        let totalDialogueLines = 0;
 
         // Track scene page spans and per-scene / per-character line counts
         const charStatsMap = {};
@@ -2065,6 +2053,7 @@
               name,
               words: 0,
               lines: 0,
+              dialogueFormattedLines: 0,
               dialogueSeconds: 0,
               actionSeconds: 0,
               totalSeconds: 0,
@@ -2078,74 +2067,97 @@
         pages.forEach((pgLines, pgIdx) => {
           const pageNum = pgIdx + 1;
           const isLast = pgIdx === pages.length - 1;
-          const pageFraction = isLast ? (pgLines.length / lpp) : 1.0;
-          const pageSeconds = pageFraction * 60;
+          // Afterwriting's filled_pages counts (last_page_lines + 1) / lines_per_page at each
+          // page_break and last_page_lines / lines_per_page on the final page.
+          const filledPageFraction = pgLines.length === 0
+            ? 0
+            : (isLast ? pgLines.length / lpp : Math.min(lpp, pgLines.length + 1) / lpp);
+          filledPages += filledPageFraction;
+
+          const pageSeconds = filledPageFraction * 60;
           const secPerLine = pgLines.length > 0 ? (pageSeconds / pgLines.length) : 0;
 
-          let pActSec = 0;
-          let pDialSec = 0;
+          let pActLines = 0;
+          let pDialLines = 0;
           let firstLineIdx = pgLines[0]?.lineIndex ?? 0;
 
           for (const pl of pgLines) {
-            const isDial = pl.kind === 'dialogue';
-            let lineActSec = 0;
-            let lineDialSec = 0;
+            const isAct = isActionType(pl.type);
+            const isDial = isDialogueType(pl.type);
 
-            if (pl.type === 'dual') {
-              const lSec = pl.left?.contentSeconds || 0;
-              const rSec = pl.right?.contentSeconds || 0;
-              const lChar = pl.left?.character;
-              const rChar = pl.right?.character;
-              if (lChar && lSec > 0) ensureChar(lChar).dialogueSeconds += lSec;
-              if (rChar && rSec > 0) ensureChar(rChar).dialogueSeconds += rSec;
-              lineDialSec = Math.max(lSec, rSec);
-            } else if (pl.type === 'dialogue') {
-              lineDialSec = pl.contentSeconds || 0;
-              if (pl.character && lineDialSec > 0) {
-                ensureChar(pl.character).dialogueSeconds += lineDialSec;
-              }
-            } else if (pl.type === 'action' || pl.type === 'centered') {
-              lineActSec = pl.contentSeconds || 0;
+            if (isAct) {
+              pActLines += 1;
+              totalActionLines += 1;
+            } else if (isDial) {
+              pDialLines += 1;
+              totalDialogueLines += 1;
             }
 
-            pActSec += lineActSec;
-            pDialSec += lineDialSec;
+            if (pl.type === 'dual') {
+              if (pl.left?.character && isDialogueType(pl.left.type)) {
+                ensureChar(pl.left.character).dialogueFormattedLines += 1;
+              }
+              if (pl.right?.character && isDialogueType(pl.right.type)) {
+                ensureChar(pl.right.character).dialogueFormattedLines += 1;
+              }
+            } else if (isDial && pl.character) {
+              ensureChar(pl.character).dialogueFormattedLines += 1;
+            }
 
             if (pl.sceneIndex >= 0 && scenes[pl.sceneIndex]) {
               const sc = scenes[pl.sceneIndex];
               sc.totalFormattedLines += 1;
-              if (isDial) sc.dialogueFormattedLines += 1;
-              else sc.actionFormattedLines += 1;
-              sc.actionSeconds += lineActSec;
-              sc.dialogueSeconds += lineDialSec;
+              if (isAct) sc.actionFormattedLines += 1;
+              else if (isDial) sc.dialogueFormattedLines += 1;
               sc.estimatedSeconds += secPerLine;
               if (sc.totalFormattedLines === 1) sc.startPage = pageNum;
               sc.endPage = pageNum;
             }
           }
 
-          totalActionSeconds += pActSec;
-          totalDialogueSeconds += pDialSec;
+          // Afterwriting page_balance: dialogue_time/action_time ratio by line counts
+          const pTotalCounted = pActLines + pDialLines;
+          const pActRatio = pTotalCounted > 0 ? (pActLines / pTotalCounted) : 0;
+          const pDialRatio = pTotalCounted > 0 ? (pDialLines / pTotalCounted) : 0;
+
           pageStats.push({
             page: pageNum,
             lineCount: pgLines.length,
-            fraction: pageFraction,
-            actionSeconds: pActSec,
-            dialogueSeconds: pDialSec,
+            fraction: filledPageFraction,
+            actionLines: pActLines,
+            dialogueLines: pDialLines,
+            actionPercentage: pActRatio,
+            dialoguePercentage: pDialRatio,
+            actionSeconds: pActRatio * pageSeconds,
+            dialogueSeconds: pDialRatio * pageSeconds,
             totalSeconds: pageSeconds,
             firstLineIndex: firstLineIdx
           });
         });
 
-        // Finalize exact decimal pages
+        // Afterwriting pages vs filled_pages (1 filled page = 1 minute = 60s)
         const exactPages = pages.length === 0
           ? 0
           : (pages.length - 1) + (pages[pages.length - 1].length / lpp);
-        const totalSeconds = exactPages * 60; // Exact 1 page = 1 minute
+        const totalSeconds = filledPages * 60;
+        const allCountedLines = totalActionLines + totalDialogueLines;
+        const totalActionSeconds = allCountedLines > 0
+          ? (totalActionLines / allCountedLines) * totalSeconds
+          : 0;
+        const totalDialogueSeconds = allCountedLines > 0
+          ? (totalDialogueLines / allCountedLines) * totalSeconds
+          : 0;
 
-        // Aggregate character speaking stats (dialogue time only, matching Afterwriting)
+        // Per-scene action/dialogue time using the same Afterwriting line ratio formula
         for (const sc of scenes) {
           sc.pages = sc.estimatedSeconds / 60;
+          const scCounted = sc.actionFormattedLines + sc.dialogueFormattedLines;
+          sc.actionSeconds = scCounted > 0
+            ? (sc.actionFormattedLines / scCounted) * sc.estimatedSeconds
+            : 0;
+          sc.dialogueSeconds = scCounted > 0
+            ? (sc.dialogueFormattedLines / scCounted) * sc.estimatedSeconds
+            : 0;
           const cast = Array.from(sc.characters);
           for (const cName of cast) {
             const cObj = ensureChar(cName);
@@ -2155,7 +2167,15 @@
           }
         }
 
+        // Afterwriting character speaking time: (character.lines / basics.dialogue_lines) * basics.dialogue_time
+        // Normalize by totalCharDialLines when dual dialogue gives both speakers formatted lines.
+        const totalCharDialLines = Object.values(charStatsMap).reduce((sum, c) => sum + c.dialogueFormattedLines, 0);
+        const charDialDenom = totalCharDialLines || totalDialogueLines;
+
         const characters = Object.values(charStatsMap).map(c => {
+          c.dialogueSeconds = charDialDenom > 0
+            ? (c.dialogueFormattedLines / charDialDenom) * totalDialogueSeconds
+            : 0;
           c.actionSeconds = 0;
           c.totalSeconds = c.dialogueSeconds;
           c.pages = c.dialogueSeconds / 60;
@@ -2433,6 +2453,9 @@
           pages,
           pageStats,
           exactPages,
+          filledPages,
+          totalActionLines,
+          totalDialogueLines,
           totalSeconds,
           totalActionSeconds,
           totalDialogueSeconds,
