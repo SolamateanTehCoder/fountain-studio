@@ -211,7 +211,6 @@
     .sy-em { font-style: italic; }
     .sy-strong { font-weight: 700; }
     .sy-ul { text-decoration: underline; }
-    .sy-dim { opacity: 0.34; transition: opacity 0.14s ease; }
 
     #line-gutter {
       padding: var(--editor-pad-top) 10px 172px 8px;
@@ -457,7 +456,7 @@
 <body data-theme="zinc" class="flex flex-col h-screen w-screen select-none">
 
   <!-- Top Header -->
-  <header class="h-12 shrink-0 surface-panel border-b border-subtle flex items-center justify-between px-2.5 sm:px-3 gap-2 z-30">
+  <header class="h-12 shrink-0 surface-panel border-b border-subtle flex items-center justify-between px-2.5 sm:px-3 gap-2 relative z-50">
     <!-- Left: Sidebar Toggle + Brand + Scripts Menu -->
     <div class="flex items-center gap-2 min-w-0">
       <button id="btn-toggle-sidebar" title="Toggle Sidebar" class="p-1.5 rounded-lg hover:bg-white/10 text-secondary hover:text-primary transition">
@@ -688,24 +687,12 @@
         <div class="space-y-2.5">
           <h3 class="text-[11px] font-semibold uppercase tracking-wider accent-text">Writing Flow</h3>
           <label class="flex items-center justify-between cursor-pointer">
-            <span class="text-secondary">Focus Mode (Dim Context)</span>
-            <input id="set-focus-mode" type="checkbox" class="w-4 h-4" />
-          </label>
-          <label class="flex items-center justify-between cursor-pointer">
-            <span class="text-secondary">Typewriter Center Scroll</span>
-            <input id="set-typewriter-scroll" type="checkbox" class="w-4 h-4" />
-          </label>
-          <label class="flex items-center justify-between cursor-pointer">
             <span class="text-secondary">Smart Autocomplete</span>
             <input id="set-autocomplete" type="checkbox" class="w-4 h-4" />
           </label>
           <label class="flex items-center justify-between cursor-pointer">
             <span class="text-secondary">Auto-Pair <code class="font-mono text-[10px]">()</code> <code class="font-mono text-[10px]">*</code> <code class="font-mono text-[10px]">[[]]</code></span>
             <input id="set-autopair" type="checkbox" class="w-4 h-4" />
-          </label>
-          <label class="flex items-center justify-between cursor-pointer">
-            <span class="text-secondary">Typewriter Key Clicks</span>
-            <input id="set-sound-fx" type="checkbox" class="w-4 h-4" />
           </label>
           <label class="flex items-center justify-between cursor-pointer">
             <span class="text-secondary">Goal &amp; Score Celebrations</span>
@@ -853,12 +840,6 @@
             <button type="button" data-snippet="()" data-cursor-offset="-1" class="joy-chip" title="Insert Parenthetical">()</button>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" id="btn-joy-focus" class="joy-chip" title="Toggle Focus Mode (dims surrounding lines)">Focus</button>
-            <button type="button" id="btn-joy-typewriter" class="joy-chip hidden sm:inline-block" title="Toggle Typewriter Center Scroll">Center</button>
-            <button type="button" id="btn-joy-sound" class="joy-chip" title="Toggle Mechanical Key Clicks">SFX</button>
-            <button type="button" id="btn-joy-sprint" class="joy-chip flex items-center gap-1" title="Start/Cycle 5m, 10m, 15m, 25m Writing Sprint">
-              <span id="sprint-label">Sprint</span>
-            </button>
             <button type="button" id="btn-joy-goal" class="joy-chip flex items-center gap-1.5" title="Session Word Goal (click to cycle goal)">
               <span class="w-12 h-1.5 rounded-full bg-black/30 overflow-hidden inline-block align-middle">
                 <span id="goal-bar-fill" class="block h-full accent-bg transition-all duration-300" style="width:0%"></span>
@@ -1158,6 +1139,59 @@
           </div>
           <div id="chart-coappearance-heatmap" class="w-full overflow-x-auto"></div>
         </div>
+
+        <!-- 15. Cinema Rhythm Barcode -->
+        <div class="surface-card border border-subtle rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold">Cinema Rhythm Barcode</h2>
+              <p class="text-xs text-muted">Visual fingerprint of your screenplay from start to end. Click any stripe to jump.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-secondary">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>Action</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400"></span>Dialogue</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-400"></span>Scene Cut</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-violet-400"></span>Transition</span>
+            </div>
+          </div>
+          <div id="chart-movie-barcode" class="w-full h-24 rounded-xl overflow-hidden border border-subtle bg-black/20"></div>
+        </div>
+
+        <!-- 16 & 17. Script DNA Radar & Script Flavor Stats -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="surface-card border border-subtle rounded-2xl p-4">
+            <h2 class="text-sm font-semibold">Script DNA Radar</h2>
+            <p class="text-xs text-muted mb-2">6-axis profile of your screenplay's style and mood</p>
+            <div id="chart-script-radar" class="h-[260px] w-full"></div>
+          </div>
+          <div class="surface-card border border-subtle rounded-2xl p-4 flex flex-col">
+            <h2 class="text-sm font-semibold">Script Flavor &amp; Scene Mix</h2>
+            <p class="text-xs text-muted mb-3">Punctuation energy, rhythm markers, and scene composition</p>
+            <div id="chart-flavor-stats" class="flex-1 flex flex-col justify-between gap-3"></div>
+          </div>
+        </div>
+
+        <!-- 18. Character Lifespan Timeline (First-to-Last Appearance) -->
+        <div class="surface-card border border-subtle rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold">Character Lifespan Timeline</h2>
+              <p class="text-xs text-muted">First-to-last scene arc for top speaking characters. Dots show scenes spoken — click to jump.</p>
+            </div>
+          </div>
+          <div id="chart-char-lifespan" class="w-full overflow-x-auto"></div>
+        </div>
+
+        <!-- 19. Cast Spotlight by Scene (Stacked Dialogue Words) -->
+        <div class="surface-card border border-subtle rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold">Cast Spotlight by Scene</h2>
+              <p class="text-xs text-muted">Dialogue words per scene across top characters + others. Click any bar to jump.</p>
+            </div>
+          </div>
+          <div id="chart-cast-spotlight" class="h-[250px] w-full"></div>
+        </div>
       </section>
 
       <!-- HEALTH CHECKER PANE (Fountain Script Health Checker) -->
@@ -1344,7 +1378,7 @@
   </div>
 
   <!-- Detail Modal (Characters / Locations ordered lists) -->
-  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="detail-modal" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="surface-card border border-strong rounded-2xl shadow-2xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-subtle flex items-center justify-between">
         <div>
@@ -1363,7 +1397,7 @@
   <div id="chart-tooltip" class="rounded-xl px-3 py-2 text-xs"></div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-10 right-5 z-50 hidden px-3.5 py-2 rounded-xl surface-card border border-strong shadow-2xl text-xs font-medium text-primary"></div>
+  <div id="toast" class="fixed bottom-10 right-5 z-[70] hidden px-3.5 py-2 rounded-xl surface-card border border-strong shadow-2xl text-xs font-medium text-primary"></div>
 
   <!-- Drag & Drop Overlay -->
   <div id="drop-overlay">
@@ -1438,11 +1472,8 @@
         showLineNumbers: true,
         highlightActiveLine: true,
         syntaxHighlight: true,
-        focusMode: false,
-        typewriterScroll: false,
         autocomplete: true,
         autoPair: true,
-        soundFx: false,
         celebrations: true,
         wordGoal: 500,
         autoContd: true,
@@ -1564,7 +1595,6 @@
         cachedLineHeight: 24,
         lastGutterCount: 0,
         lastHighlightedVal: null,
-        lastFocusLine: -1,
         dirtyPreview: true,
         dirtyAnalytics: true,
         dirtyHealth: true,
@@ -1583,12 +1613,7 @@
         sessionStartScriptId: null,
         goalCelebrated: false,
         healthCelebrated: false,
-        lastMilestonePages: 0,
-        sprintTimer: null,
-        sprintDurationMin: 0,
-        sprintEndMs: 0,
-        sprintStartWords: 0,
-        audioCtx: null
+        lastMilestonePages: 0
       };
 
 
@@ -1661,11 +1686,6 @@
         panePreview: $('pane-preview'),
         paneAnalytics: $('pane-analytics'),
         paneHealth: $('pane-health'),
-        btnJoyFocus: $('btn-joy-focus'),
-        btnJoyTypewriter: $('btn-joy-typewriter'),
-        btnJoySound: $('btn-joy-sound'),
-        btnJoySprint: $('btn-joy-sprint'),
-        sprintLabel: $('sprint-label'),
         btnJoyGoal: $('btn-joy-goal'),
         goalBarFill: $('goal-bar-fill'),
         goalLabel: $('goal-label'),
@@ -3113,17 +3133,11 @@
 
         // Sync Writing Flow controls & Joy Bar pills
         if ($('set-syntax-highlight')) $('set-syntax-highlight').checked = !!s.syntaxHighlight;
-        if ($('set-focus-mode')) $('set-focus-mode').checked = !!s.focusMode;
-        if ($('set-typewriter-scroll')) $('set-typewriter-scroll').checked = !!s.typewriterScroll;
         if ($('set-autocomplete')) $('set-autocomplete').checked = !!s.autocomplete;
         if ($('set-autopair')) $('set-autopair').checked = !!s.autoPair;
-        if ($('set-sound-fx')) $('set-sound-fx').checked = !!s.soundFx;
         if ($('set-celebrations')) $('set-celebrations').checked = !!s.celebrations;
         if ($('set-word-goal')) $('set-word-goal').value = Number(s.wordGoal) || 500;
         if ($('val-word-goal')) $('val-word-goal').textContent = Number(s.wordGoal) || 500;
-        if (els.btnJoyFocus) els.btnJoyFocus.classList.toggle('active', !!s.focusMode);
-        if (els.btnJoyTypewriter) els.btnJoyTypewriter.classList.toggle('active', !!s.typewriterScroll);
-        if (els.btnJoySound) els.btnJoySound.classList.toggle('active', !!s.soundFx);
 
         // Sync Settings form inputs
         $('set-theme').value = s.theme;
@@ -3211,11 +3225,6 @@
         const topPx = padTop + idx * lh - els.editor.scrollTop;
         els.lineHighlight.style.transform = `translate3d(0, ${topPx}px, 0)`;
         els.statusCursor.textContent = `Ln ${lineIndex + 1}, Col ${col}`;
-
-        if (state.settings.focusMode && state.lastFocusLine !== idx) {
-          state.lastFocusLine = idx;
-          renderSyntaxHighlight(true, idx);
-        }
       }
 
       function syncEditorScroll() {
@@ -3257,19 +3266,13 @@
       const SY_CHAR_RE = /^@?[A-Z0-9][A-Z0-9\s.'-]*(\s*\([^)]+\))*\s*\^?$/;
 
       // Fast single-pass Fountain syntax highlighter for live editor backdrop
-      function renderSyntaxHighlight(force = false, focusLineIdx = null) {
+      function renderSyntaxHighlight(force = false) {
         if (!state.settings.syntaxHighlight) return;
         if (state.view === 'analytics' || state.view === 'health' || state.view === 'preview') return;
 
         const val = els.editor.value;
-        const focusMode = !!state.settings.focusMode;
-        const activeIdx = focusMode
-          ? (focusLineIdx !== null ? focusLineIdx : getCursorLineIndex().lineIndex)
-          : -1;
-
-        if (!force && !focusMode && val === state.lastHighlightedVal) return;
+        if (!force && val === state.lastHighlightedVal) return;
         state.lastHighlightedVal = val;
-        state.lastFocusLine = activeIdx;
 
         if (!val) {
           els.backdrop.innerHTML = '';
@@ -3362,11 +3365,7 @@
             }
           }
 
-          if (focusMode && activeIdx >= 0 && Math.abs(i - activeIdx) > 1) {
-            out[i] = `<span class="${cls} sy-dim">${html}</span>`;
-          } else {
-            out[i] = cls === 'sy-act' && !html ? '' : `<span class="${cls}">${html}</span>`;
-          }
+          out[i] = cls === 'sy-act' && !html ? '' : `<span class="${cls}">${html}</span>`;
         }
 
         // Trailing newline matches textarea scroll height 1:1
@@ -3408,6 +3407,10 @@
       }
 
       function scrollToLine(lineIndex, { focusEditor = true, setSelection = true } = {}) {
+        // Ensure editor is visible when jumping from Analytics / PDF Preview / Health
+        if (state.view !== 'editor' && state.view !== 'split') {
+          setView('editor');
+        }
         const lines = els.editor.value.split('\n');
         const clamped = Math.max(0, Math.min(lineIndex, lines.length - 1));
         const lh = getLineHeightPx();
@@ -5673,6 +5676,404 @@
         container.appendChild(svg);
       }
 
+      // 15. Cinema Rhythm Barcode (full screenplay visual fingerprint)
+      function renderMovieBarcodeChart() {
+        const p = state.parsed;
+        const container = $('chart-movie-barcode');
+        if (!p || !p.pages.length) {
+          renderEmptyChart(container);
+          return;
+        }
+        const lines = [];
+        p.pages.forEach((pg, pgIdx) => {
+          pg.forEach((pl, li) => {
+            if (pl.type === 'blank') return;
+            lines.push({ ...pl, pageNum: pgIdx + 1, pagePos: pgIdx + (li / p.profile.linesPerPage) });
+          });
+        });
+        if (!lines.length) {
+          renderEmptyChart(container);
+          return;
+        }
+
+        const w = Math.max(360, container.clientWidth || 720);
+        const h = 96;
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none', class: 'w-full h-full' });
+
+        const colorOf = (t) => {
+          if (t === 'slugline') return '#fb7185';
+          if (t === 'transition') return '#a78bfa';
+          if (t === 'dialogue' || t === 'character' || t === 'parenthetical' || t === 'dual') return '#38bdf8';
+          return '#f59e0b';
+        };
+        const labelOf = (t) => {
+          if (t === 'slugline') return 'Scene Heading';
+          if (t === 'transition') return 'Transition';
+          if (t === 'dialogue' || t === 'character' || t === 'parenthetical' || t === 'dual') return 'Dialogue';
+          return 'Action';
+        };
+
+        // Group adjacent stripes when script is very long so SVG stays snappy
+        const maxBars = Math.min(lines.length, 420);
+        const step = lines.length / maxBars;
+        const sliceW = w / maxBars;
+
+        for (let b = 0; b < maxBars; b++) {
+          const idx = Math.min(lines.length - 1, Math.floor(b * step));
+          const endIdx = Math.min(lines.length, Math.max(idx + 1, Math.floor((b + 1) * step)));
+          let rep = lines[idx];
+          for (let k = idx; k < endIdx; k++) {
+            if (lines[k].type === 'slugline') { rep = lines[k]; break; }
+            if (lines[k].type === 'transition' && rep.type !== 'slugline') rep = lines[k];
+          }
+          const isCut = rep.type === 'slugline';
+          const rect = createSvgEl('rect', {
+            x: b * sliceW,
+            y: isCut ? 0 : 8,
+            width: Math.max(1, sliceW + 0.3),
+            height: isCut ? h : h - 16,
+            fill: colorOf(rep.type),
+            opacity: isCut ? 0.95 : 0.85,
+            class: 'cursor-pointer hover:opacity-100'
+          });
+          const sc = rep.sceneIndex >= 0 ? p.scenes[rep.sceneIndex] : null;
+          rect.addEventListener('mouseenter', (e) => showTooltip(e, `
+            <div class="font-semibold">${sc ? `Sc ${sc.sceneNumLabel}: ${escapeHtml(getSceneDisplayName(sc))}` : 'Script Start'}</div>
+            <div class="text-secondary font-mono">${labelOf(rep.type)} · Pg ${rep.pageNum} (${formatDuration(rep.pagePos * 60)})</div>
+            <div class="text-muted text-[11px]">Click to jump to line ${(rep.lineIndex ?? 0) + 1}</div>
+          `));
+          rect.addEventListener('mousemove', moveTooltip);
+          rect.addEventListener('mouseleave', hideTooltip);
+          rect.addEventListener('click', () => scrollToLine(rep.lineIndex ?? 0));
+          svg.appendChild(rect);
+        }
+
+        container.innerHTML = '';
+        container.appendChild(svg);
+      }
+
+      // 16. Script DNA Radar (6-axis profile)
+      function renderScriptRadarChart() {
+        const p = state.parsed;
+        const container = $('chart-script-radar');
+        if (!p || !p.scenes.length) {
+          renderEmptyChart(container);
+          return;
+        }
+        const actDial = Math.max(0.01, p.totalActionSeconds + p.totalDialogueSeconds);
+        const actionPct = Math.round((p.totalActionSeconds / actDial) * 100);
+        const dialoguePct = 100 - actionPct;
+        const avgPace = p.pulse && p.pulse.length
+          ? Math.round(p.pulse.reduce((a, b) => a + b.score, 0) / p.pulse.length)
+          : 0;
+        const nightScenes = p.scenes.filter(s => s.tod === 'NIGHT' || s.tod === 'DUSK').length;
+        const nightPct = Math.round((nightScenes / Math.max(1, p.scenes.length)) * 100);
+        const castSpread = Math.min(100, Math.round((p.characters.length / Math.max(1, Math.min(12, p.scenes.length + 2))) * 65));
+        const locVariety = Math.min(100, Math.round((p.locations.length / Math.max(1, p.scenes.length)) * 100));
+
+        const axes = [
+          { label: 'Action', value: actionPct, note: `${formatDuration(p.totalActionSeconds)} action time` },
+          { label: 'Dialogue', value: dialoguePct, note: `${formatDuration(p.totalDialogueSeconds)} dialogue time` },
+          { label: 'Pace', value: avgPace, note: `Avg Script Pulse score: ${avgPace}/100` },
+          { label: 'Cast', value: castSpread, note: `${p.characters.length} speaking role${p.characters.length === 1 ? '' : 's'}` },
+          { label: 'Locations', value: locVariety, note: `${p.locations.length} unique across ${p.scenes.length} scenes` },
+          { label: 'Night Mood', value: nightPct, note: `${nightScenes} NIGHT/DUSK scenes` }
+        ];
+
+        const w = Math.max(280, container.clientWidth || 360);
+        const h = 260;
+        const cx = w / 2;
+        const cy = h / 2 + 2;
+        const maxR = Math.min(w, h) * 0.34;
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-full' });
+
+        // Concentric hex rings
+        [0.25, 0.5, 0.75, 1].forEach((f) => {
+          const pts = axes.map((_, i) => {
+            const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
+            return `${cx + maxR * f * Math.cos(a)},${cy + maxR * f * Math.sin(a)}`;
+          }).join(' ');
+          svg.appendChild(createSvgEl('polygon', { points: pts, fill: 'none', stroke: 'var(--border-subtle)', 'stroke-width': 1 }));
+        });
+
+        // Axis spokes & labels
+        axes.forEach((ax, i) => {
+          const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
+          const x = cx + maxR * Math.cos(a);
+          const y = cy + maxR * Math.sin(a);
+          svg.appendChild(createSvgEl('line', { x1: cx, y1: cy, x2: x, y2: y, stroke: 'var(--border-subtle)', 'stroke-width': 1 }));
+          const lx = cx + (maxR + 22) * Math.cos(a);
+          const ly = cy + (maxR + 20) * Math.sin(a) + 4;
+          const anchor = Math.abs(Math.cos(a)) < 0.2 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
+          const t = createSvgEl('text', { x: lx, y: ly, 'text-anchor': anchor, fill: 'var(--text-secondary)', 'font-size': 10.5, 'font-weight': '600' });
+          t.textContent = `${ax.label} ${ax.value}%`;
+          svg.appendChild(t);
+        });
+
+        // Accent DNA polygon
+        const dataPts = axes.map((ax, i) => {
+          const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
+          const rv = (Math.max(4, ax.value) / 100) * maxR;
+          return `${cx + rv * Math.cos(a)},${cy + rv * Math.sin(a)}`;
+        }).join(' ');
+        svg.appendChild(createSvgEl('polygon', {
+          points: dataPts,
+          fill: 'var(--accent-soft)',
+          stroke: 'var(--accent)',
+          'stroke-width': 2.2,
+          'stroke-linejoin': 'round'
+        }));
+
+        // Interactive vertex dots
+        axes.forEach((ax, i) => {
+          const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
+          const rv = (Math.max(4, ax.value) / 100) * maxR;
+          const dot = createSvgEl('circle', {
+            cx: cx + rv * Math.cos(a),
+            cy: cy + rv * Math.sin(a),
+            r: 5,
+            fill: 'var(--accent)',
+            stroke: 'var(--bg-card)',
+            'stroke-width': 2,
+            class: 'cursor-pointer'
+          });
+          dot.addEventListener('mouseenter', (e) => showTooltip(e, `<div class="font-semibold">${ax.label}: ${ax.value}%</div><div class="text-secondary text-[11px]">${escapeHtml(ax.note)}</div>`));
+          dot.addEventListener('mousemove', moveTooltip);
+          dot.addEventListener('mouseleave', hideTooltip);
+          svg.appendChild(dot);
+        });
+
+        container.innerHTML = '';
+        container.appendChild(svg);
+      }
+
+      // 17. Script Flavor & Scene Mix Card
+      function renderFlavorStatsCard() {
+        const p = state.parsed;
+        const container = $('chart-flavor-stats');
+        if (!p || !p.scenes.length) {
+          container.innerHTML = `<div class="text-xs text-muted text-center py-8">Write a screenplay to reveal its flavor stats.</div>`;
+          return;
+        }
+        const raw = els.editor.value || '';
+        const excl = (raw.match(/!/g) || []).length;
+        const quest = (raw.match(/\?/g) || []).length;
+        const interr = (raw.match(/--|—/g) || []).length;
+        const ellip = (raw.match(/\.\.\.|…/g) || []).length;
+        const parens = (raw.match(/^\s*\([^)]+\)\s*$/gm) || []).length;
+        const avgSpeech = p.speeches.length
+          ? (p.speeches.reduce((a, s) => a + s.words, 0) / p.speeches.length).toFixed(1)
+          : '0.0';
+
+        let actOnly = 0, dialOnly = 0, mixed = 0;
+        p.scenes.forEach((sc) => {
+          if (sc.dialogueWords > 0 && sc.actionWords === 0) dialOnly++;
+          else if (sc.dialogueWords === 0) actOnly++;
+          else mixed++;
+        });
+        const scTot = Math.max(1, p.scenes.length);
+
+        const chips = [
+          { label: 'Exclamations (!)', val: excl, color: '#fb7185' },
+          { label: 'Questions (?)', val: quest, color: '#38bdf8' },
+          { label: 'Interruptions (—)', val: interr, color: '#fbbf24' },
+          { label: 'Ellipses (...)', val: ellip, color: '#a78bfa' },
+          { label: 'Parentheticals', val: parens, color: '#34d399' },
+          { label: 'Avg Words/Speech', val: avgSpeech, color: 'var(--accent)' }
+        ];
+
+        container.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${chips.map(ch => `
+              <div class="surface-elevated border border-subtle rounded-xl px-3 py-2.5">
+                <div class="text-[10.5px] text-muted truncate">${ch.label}</div>
+                <div class="text-lg font-bold font-mono mt-0.5" style="color:${ch.color}">${ch.val}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="surface-elevated border border-subtle rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-secondary">Scene Composition Mix</span>
+              <span class="font-mono text-muted">${p.scenes.length} total</span>
+            </div>
+            <div class="w-full h-3 rounded-full overflow-hidden flex bg-black/25">
+              <div class="h-full bg-amber-400" style="width:${(actOnly / scTot) * 100}%" title="Action-Only: ${actOnly}"></div>
+              <div class="h-full bg-emerald-400" style="width:${(mixed / scTot) * 100}%" title="Mixed: ${mixed}"></div>
+              <div class="h-full bg-sky-400" style="width:${(dialOnly / scTot) * 100}%" title="Dialogue-Only: ${dialOnly}"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-secondary">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Action-Only: ${actOnly}</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Mixed: ${mixed}</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Dialogue-Only: ${dialOnly}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // 18. Character Lifespan Timeline (First-to-Last Scene Arc)
+      function renderCharLifespanChart() {
+        const p = state.parsed;
+        const container = $('chart-char-lifespan');
+        if (!p || !p.characters.length || !p.scenes.length) {
+          renderEmptyChart(container);
+          return;
+        }
+        const top = p.characters.slice(0, 12);
+        const totalSc = p.scenes.length;
+        const rowH = 26;
+        const leftPad = 122;
+        const rightPad = 24;
+        const topPad = 24;
+        const botPad = 20;
+        const w = Math.max(460, container.clientWidth || 720);
+        const h = topPad + top.length * rowH + botPad;
+        const iw = w - leftPad - rightPad;
+        const xFor = (scIdx) => leftPad + (totalSc === 1 ? iw / 2 : (scIdx / (totalSc - 1)) * iw);
+
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-auto' });
+
+        // Scene tick lines
+        const ticks = Math.min(8, totalSc);
+        for (let t = 0; t < ticks; t++) {
+          const idx = ticks === 1 ? 0 : Math.round((t / (ticks - 1)) * (totalSc - 1));
+          const tx = xFor(idx);
+          svg.appendChild(createSvgEl('line', { x1: tx, y1: topPad - 6, x2: tx, y2: h - botPad, stroke: 'var(--border-subtle)', 'stroke-dasharray': '2,3' }));
+          const lbl = createSvgEl('text', { x: tx, y: topPad - 10, 'text-anchor': 'middle', fill: 'var(--text-muted)', 'font-size': 9.5, 'font-family': 'JetBrains Mono, monospace' });
+          lbl.textContent = `Sc ${p.scenes[idx].sceneNumLabel}`;
+          svg.appendChild(lbl);
+        }
+
+        top.forEach((c, rIdx) => {
+          const cy = topPad + rIdx * rowH + rowH / 2;
+          const scArr = Array.from(c.scenes).sort((a, b) => a - b);
+          if (!scArr.length) return;
+          const color = PALETTE[rIdx % PALETTE.length];
+
+          const nameLbl = createSvgEl('text', { x: leftPad - 10, y: cy + 3.5, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': 10.5, 'font-weight': '600' });
+          nameLbl.textContent = c.name.length > 14 ? c.name.slice(0, 13) + '…' : c.name;
+          svg.appendChild(nameLbl);
+
+          const x1 = xFor(scArr[0]);
+          const x2 = xFor(scArr[scArr.length - 1]);
+          svg.appendChild(createSvgEl('line', { x1, y1: cy, x2: Math.max(x1, x2), y2: cy, stroke: color, 'stroke-width': 3, opacity: 0.4, 'stroke-linecap': 'round' }));
+
+          scArr.forEach((sIdx) => {
+            const sc = p.scenes[sIdx];
+            if (!sc) return;
+            const words = sc.charWords[c.name] || 0;
+            const dot = createSvgEl('circle', {
+              cx: xFor(sIdx),
+              cy,
+              r: Math.min(7, 3.8 + Math.sqrt(words) * 0.25),
+              fill: color,
+              stroke: 'var(--bg-card)',
+              'stroke-width': 1.2,
+              class: 'cursor-pointer'
+            });
+            dot.addEventListener('mouseenter', (e) => showTooltip(e, `
+              <div class="font-semibold">${escapeHtml(c.name)}</div>
+              <div class="text-secondary font-mono">Sc ${sc.sceneNumLabel}: ${escapeHtml(getSceneDisplayName(sc))}</div>
+              <div class="text-muted text-[11px] font-mono">${words} words · Span: Sc ${p.scenes[scArr[0]].sceneNumLabel}→${p.scenes[scArr[scArr.length - 1]].sceneNumLabel}</div>
+            `));
+            dot.addEventListener('mousemove', moveTooltip);
+            dot.addEventListener('mouseleave', hideTooltip);
+            dot.addEventListener('click', () => scrollToLine(sc.lineIndex));
+            svg.appendChild(dot);
+          });
+        });
+
+        container.innerHTML = '';
+        container.appendChild(svg);
+      }
+
+      // 19. Cast Spotlight by Scene (Stacked Dialogue Words)
+      function renderCastSpotlightChart() {
+        const p = state.parsed;
+        const container = $('chart-cast-spotlight');
+        if (!p || !p.scenes.length || !p.characters.length) {
+          renderEmptyChart(container);
+          return;
+        }
+        const topChars = p.characters.slice(0, 6).map((c, idx) => ({ name: c.name, color: PALETTE[idx % PALETTE.length] }));
+        const topNames = new Set(topChars.map(c => c.name));
+
+        const rows = p.scenes.map((sc) => {
+          const segs = topChars.map(tc => ({ name: tc.name, color: tc.color, val: sc.charWords[tc.name] || 0 }));
+          let other = 0;
+          for (const [k, v] of Object.entries(sc.charWords || {})) {
+            if (!topNames.has(k)) other += v;
+          }
+          if (other > 0) segs.push({ name: 'Others', color: '#64748b', val: other });
+          const total = segs.reduce((a, b) => a + b.val, 0);
+          return { sc, segs, total };
+        });
+        const maxTotal = Math.max(1, ...rows.map(r => r.total));
+
+        const w = Math.max(360, container.clientWidth || 720);
+        const h = 250;
+        const pad = { t: 28, r: 14, b: 26, l: 40 };
+        const iw = w - pad.l - pad.r;
+        const ih = h - pad.t - pad.b;
+        const step = iw / Math.max(1, rows.length);
+        const barW = Math.max(3, step - 2);
+
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-full' });
+
+        // Top inline legend
+        let legX = pad.l;
+        const legItems = [...topChars, { name: 'Others', color: '#64748b' }];
+        legItems.forEach((it) => {
+          if (legX > w - 70) return;
+          svg.appendChild(createSvgEl('rect', { x: legX, y: 6, width: 8, height: 8, rx: 2, fill: it.color }));
+          const t = createSvgEl('text', { x: legX + 12, y: 13.5, fill: 'var(--text-secondary)', 'font-size': 10 });
+          const short = it.name.length > 10 ? it.name.slice(0, 9) + '…' : it.name;
+          t.textContent = short;
+          svg.appendChild(t);
+          legX += Math.max(54, short.length * 6.4 + 22);
+        });
+
+        // Grid ticks
+        [0.25, 0.5, 0.75, 1].forEach((f) => {
+          const y = pad.t + ih * (1 - f);
+          svg.appendChild(createSvgEl('line', { x1: pad.l, y1: y, x2: w - pad.r, y2: y, stroke: 'var(--border-subtle)', 'stroke-width': 1 }));
+          const t = createSvgEl('text', { x: pad.l - 6, y: y + 3, 'text-anchor': 'end', fill: 'var(--text-muted)', 'font-size': 9.5, 'font-family': 'JetBrains Mono, monospace' });
+          t.textContent = Math.round(maxTotal * f);
+          svg.appendChild(t);
+        });
+
+        rows.forEach((row, i) => {
+          const x = pad.l + i * step + 1;
+          let yCur = pad.t + ih;
+          const g = createSvgEl('g', { class: 'cursor-pointer hover:opacity-85' });
+          row.segs.forEach((seg) => {
+            if (seg.val <= 0) return;
+            const sh = (seg.val / maxTotal) * ih;
+            yCur -= sh;
+            g.appendChild(createSvgEl('rect', { x, y: yCur, width: barW, height: Math.max(1, sh), fill: seg.color }));
+          });
+          if (row.total === 0) {
+            g.appendChild(createSvgEl('rect', { x, y: pad.t + ih - 2, width: barW, height: 2, fill: 'var(--border-strong)', opacity: 0.5 }));
+          }
+          const hit = createSvgEl('rect', { x, y: pad.t, width: barW, height: ih, fill: 'transparent' });
+          g.appendChild(hit);
+
+          const breakdown = row.segs.filter(s => s.val > 0).sort((a, b) => b.val - a.val).slice(0, 5)
+            .map(s => `<div class="font-mono text-[11px]" style="color:${s.color}">${escapeHtml(s.name)}: ${s.val}w</div>`).join('');
+          g.addEventListener('mouseenter', (e) => showTooltip(e, `
+            <div class="font-semibold">Sc ${row.sc.sceneNumLabel}: ${escapeHtml(getSceneDisplayName(row.sc))}</div>
+            <div class="text-secondary font-mono">${row.total} dialogue words</div>
+            ${breakdown}
+          `));
+          g.addEventListener('mousemove', moveTooltip);
+          g.addEventListener('mouseleave', hideTooltip);
+          g.addEventListener('click', () => scrollToLine(row.sc.lineIndex));
+          svg.appendChild(g);
+        });
+
+        container.innerHTML = '';
+        container.appendChild(svg);
+      }
+
       function renderAllAnalytics() {
         renderFactsPanel();
         renderNetworkChart();
@@ -5691,6 +6092,11 @@
         renderSettingCharts();
         renderCharMatrix();
         renderCoappearanceHeatmap();
+        renderMovieBarcodeChart();
+        renderScriptRadarChart();
+        renderFlavorStatsCard();
+        renderCharLifespanChart();
+        renderCastSpotlightChart();
       }
 
       // =========================================================================
@@ -6779,28 +7185,6 @@ FADE OUT.`;
         return true;
       }
 
-      // Synthesized mechanical key click via Web Audio API (zero external files)
-      function playKeyClick(isEnter = false) {
-        if (!state.settings.soundFx) return;
-        try {
-          if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const ctx = state.audioCtx;
-          if (ctx.state === 'suspended') ctx.resume();
-          const now = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = isEnter ? 'triangle' : 'square';
-          osc.frequency.setValueAtTime(isEnter ? 210 : 620 + Math.random() * 140, now);
-          osc.frequency.exponentialRampToValueAtTime(isEnter ? 90 : 140, now + (isEnter ? 0.045 : 0.018));
-          gain.gain.setValueAtTime(isEnter ? 0.045 : 0.018, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + (isEnter ? 0.055 : 0.022));
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + (isEnter ? 0.06 : 0.025));
-        } catch (_) {}
-      }
-
       // Lightweight celebration confetti (respects prefers-reduced-motion)
       function launchConfetti() {
         if (!state.settings.celebrations) return;
@@ -6872,54 +7256,6 @@ FADE OUT.`;
           }
           state.lastMilestonePages = Math.max(state.lastMilestonePages, whole);
         }
-      }
-
-      function updateSprintDisplay() {
-        if (!state.sprintTimer) {
-          els.sprintLabel.textContent = 'Sprint';
-          els.btnJoySprint.classList.remove('active');
-          return;
-        }
-        const remSec = Math.max(0, Math.ceil((state.sprintEndMs - Date.now()) / 1000));
-        const mm = Math.floor(remSec / 60);
-        const ss = String(remSec % 60).padStart(2, '0');
-        els.sprintLabel.textContent = `${mm}:${ss}`;
-        els.btnJoySprint.classList.add('active');
-        if (remSec <= 0) {
-          const written = Math.max(0, (state.parsed?.totalWords || countWords(els.editor.value)) - state.sprintStartWords);
-          stopSprint();
-          launchConfetti();
-          showToast(`Sprint complete! +${written} words in ${state.sprintDurationMin}m`);
-        }
-      }
-
-      function stopSprint() {
-        if (state.sprintTimer) {
-          clearInterval(state.sprintTimer);
-          state.sprintTimer = null;
-        }
-        updateSprintDisplay();
-      }
-
-      function cycleSprint() {
-        const durations = [5, 10, 15, 25];
-        if (!state.sprintTimer) {
-          state.sprintDurationMin = durations[0];
-        } else {
-          const idx = durations.indexOf(state.sprintDurationMin);
-          if (idx === durations.length - 1) {
-            stopSprint();
-            showToast('Writing sprint canceled');
-            return;
-          }
-          state.sprintDurationMin = durations[idx + 1];
-        }
-        if (state.sprintTimer) clearInterval(state.sprintTimer);
-        state.sprintEndMs = Date.now() + state.sprintDurationMin * 60000;
-        state.sprintStartWords = state.parsed?.totalWords || countWords(els.editor.value);
-        state.sprintTimer = setInterval(updateSprintDisplay, 500);
-        updateSprintDisplay();
-        showToast(`${state.sprintDurationMin}-minute writing sprint started!`);
       }
 
       // =========================================================================
@@ -7079,16 +7415,6 @@ FADE OUT.`;
           updateActiveLineHighlight();
           updateAutocomplete();
 
-          if (state.settings.typewriterScroll) {
-            const { lineIndex } = getCursorLineIndex();
-            const targetY = 16 + lineIndex * getLineHeightPx();
-            const desired = Math.max(0, targetY - els.editor.clientHeight * 0.45);
-            if (Math.abs(els.editor.scrollTop - desired) > getLineHeightPx()) {
-              els.editor.scrollTop = desired;
-              syncEditorScroll();
-            }
-          }
-
           schedulePersist();
           const len = val.length;
           const delay = state.view === 'split'
@@ -7136,7 +7462,6 @@ FADE OUT.`;
             if (e.key === 'Tab' || e.key === 'Enter') {
               e.preventDefault();
               applyAutocomplete(state.acIndex);
-              playKeyClick(true);
               return;
             }
             if (e.key === 'Escape') {
@@ -7144,11 +7469,6 @@ FADE OUT.`;
               hideAutocomplete();
               return;
             }
-          }
-
-          // Subtle mechanical key click SFX
-          if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')) {
-            playKeyClick(e.key === 'Enter');
           }
 
           // Auto-pair (), *, and [[]]
@@ -7407,11 +7727,8 @@ FADE OUT.`;
         bindSetting('set-line-numbers', 'showLineNumbers', 'checked');
         bindSetting('set-active-line', 'highlightActiveLine', 'checked');
         bindSetting('set-syntax-highlight', 'syntaxHighlight', 'checked');
-        bindSetting('set-focus-mode', 'focusMode', 'checked');
-        bindSetting('set-typewriter-scroll', 'typewriterScroll', 'checked');
         bindSetting('set-autocomplete', 'autocomplete', 'checked');
         bindSetting('set-autopair', 'autoPair', 'checked');
-        bindSetting('set-sound-fx', 'soundFx', 'checked');
         bindSetting('set-celebrations', 'celebrations', 'checked');
         bindSetting('set-word-goal', 'wordGoal', 'number');
         $('set-word-goal').addEventListener('input', () => {
@@ -7419,7 +7736,7 @@ FADE OUT.`;
           updateGoalDisplay();
         });
 
-        // Joy Bar quick snippets & controls
+        // Joy Bar quick snippets & goal control
         $('joy-bar').querySelectorAll('[data-snippet]').forEach(btn => {
           btn.addEventListener('click', () => {
             const raw = btn.dataset.snippet.replace(/\\n/g, '\n');
@@ -7428,29 +7745,8 @@ FADE OUT.`;
             const en = els.editor.selectionEnd;
             const caret = s + raw.length + offset;
             insertTextAtRange(s, en, raw, caret, caret);
-            playKeyClick(false);
           });
         });
-        els.btnJoyFocus.addEventListener('click', () => {
-          state.settings.focusMode = !state.settings.focusMode;
-          applySettingsToDOM();
-          persistNow();
-          showToast(state.settings.focusMode ? 'Focus Mode on' : 'Focus Mode off');
-        });
-        els.btnJoyTypewriter.addEventListener('click', () => {
-          state.settings.typewriterScroll = !state.settings.typewriterScroll;
-          applySettingsToDOM();
-          persistNow();
-          showToast(state.settings.typewriterScroll ? 'Center scroll on' : 'Center scroll off');
-        });
-        els.btnJoySound.addEventListener('click', () => {
-          state.settings.soundFx = !state.settings.soundFx;
-          applySettingsToDOM();
-          persistNow();
-          if (state.settings.soundFx) playKeyClick(false);
-          showToast(state.settings.soundFx ? 'Typewriter clicks on' : 'Typewriter clicks off');
-        });
-        els.btnJoySprint.addEventListener('click', cycleSprint);
         els.btnJoyGoal.addEventListener('click', () => {
           const goals = [250, 500, 1000, 1500, 2000];
           const cur = Number(state.settings.wordGoal) || 500;
