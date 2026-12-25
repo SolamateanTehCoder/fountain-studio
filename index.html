@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fountain Studio — Screenplay Editor &amp; Analytics</title>
+  <title>Fountain Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1511,7 +1511,7 @@
         '#60a5fa', '#f472b6', '#2dd4bf', '#facc15', '#818cf8'
       ];
 
-      // Common typo dictionary (intentionally excludes "ill" which uses context rule)
+      // Common typo dictionary (excludes context-sensitive words like "ill", "id", "its", "your", "their")
       const TYPO_MAP = {
         teh: 'the', adn: 'and', recieve: 'receive', recieves: 'receives', seperate: 'separate',
         definately: 'definitely', definitly: 'definitely', occured: 'occurred', untill: 'until',
@@ -1530,11 +1530,11 @@
         goverment: 'government', grammer: 'grammar', greatful: 'grateful', gaurd: 'guard',
         happend: 'happened', harrass: 'harass', heighth: 'height', humourous: 'humorous',
         idiosyncracy: 'idiosyncrasy', imediately: 'immediately', incidently: 'incidentally',
-        independant: 'independent', indispensible: 'indispensable', inoculate: 'inoculate',
+        independant: 'independent', indispensible: 'indispensable',
         inteligence: 'intelligence', intresting: 'interesting', irresistable: 'irresistible',
         knowlege: 'knowledge', liesure: 'leisure', liason: 'liaison', libary: 'library',
         lisence: 'license', maintainance: 'maintenance', manuever: 'maneuver', medeval: 'medieval',
-        memento: 'memento', millenium: 'millennium', minature: 'miniature', mischievious: 'mischievous',
+        millenium: 'millennium', minature: 'miniature', mischievious: 'mischievous',
         mispell: 'misspell', neccessary: 'necessary', neice: 'niece', noticable: 'noticeable',
         ocasion: 'occasion', occassion: 'occasion', occurance: 'occurrence', ommision: 'omission',
         orignal: 'original', outragous: 'outrageous', parliment: 'parliament', passtime: 'pastime',
@@ -1545,8 +1545,8 @@
         promiss: 'promise', pronounciation: 'pronunciation', publically: 'publicly', quarentine: 'quarantine',
         questionaire: 'questionnaire', readible: 'readable', realy: 'really', recomend: 'recommend',
         refered: 'referred', referance: 'reference', relevent: 'relevant', religeous: 'religious',
-        remembrance: 'remembrance', repitition: 'repetition', restaraunt: 'restaurant', rythm: 'rhythm',
-        rediculous: 'ridiculous', sacrilegious: 'sacrilegious', saftey: 'safety', sargent: 'sergeant',
+        rememberance: 'remembrance', repitition: 'repetition', restaraunt: 'restaurant', rythm: 'rhythm',
+        rediculous: 'ridiculous', sacreligious: 'sacrilegious', saftey: 'safety', sargent: 'sergeant',
         scedule: 'schedule', sissors: 'scissors', secratary: 'secretary', seige: 'siege',
         sence: 'sense', sentance: 'sentence', shinning: 'shining', similiar: 'similar',
         sincerly: 'sincerely', speach: 'speech', strenght: 'strength', succesful: 'successful',
@@ -1554,13 +1554,60 @@
         therefor: 'therefore', threshhold: 'threshold', tommorow: 'tomorrow', tounge: 'tongue',
         truely: 'truly', unforseen: 'unforeseen', unfortunatly: 'unfortunately', vacum: 'vacuum',
         vehical: 'vehicle', visious: 'vicious', wether: 'whether', wich: 'which',
-        writting: 'writing', dont: "don't", cant: "can't", wont: "won't", didnt: "didn't",
-        doesnt: "doesn't", isnt: "isn't", arent: "aren't", wasnt: "wasn't", werent: "werent",
+        writting: 'writing',
+        // Common transpositions & everyday typos
+        abotu: 'about', agaisnt: 'against', almsot: 'almost', alraedy: 'already', alwyas: 'always',
+        anoter: 'another', answr: 'answer', anythign: 'anything', arounde: 'around', becasue: 'because',
+        befroe: 'before', behnd: 'behind', betwen: 'between', biulding: 'building', breaht: 'breath',
+        breathign: 'breathing', brigde: 'bridge', camer: 'camera', certian: 'certain', chnage: 'change',
+        cloes: 'close', cofee: 'coffee', comign: 'coming', conitnue: 'continue', continous: 'continuous',
+        continuos: 'continuous', corrider: 'corridor', coudl: 'could', darknes: 'darkness',
+        deicde: 'decide', diffrent: 'different', doens: "doesn't", dorr: 'door', enogh: 'enough',
+        evey: 'every', evry: 'every', evryone: 'everyone', evrything: 'everything', eveing: 'evening',
+        exaclty: 'exactly', excitment: 'excitement', famliy: 'family', fianlly: 'finally',
+        firned: 'friend', firt: 'first', floo: 'floor', forgt: 'forgot', foudn: 'found',
+        futher: 'further', geting: 'getting', goign: 'going', goodby: 'goodbye', grabed: 'grabbed',
+        halway: 'hallway', happendd: 'happened', helo: 'hello', herslef: 'herself', himslef: 'himself',
+        hisself: 'himself', howevr: 'however', inot: 'into', jsut: 'just', kichen: 'kitchen',
+        kitcen: 'kitchen', konw: 'know', langauge: 'language', lates: 'latest', litle: 'little',
+        ligth: 'light', loks: 'looks', mayby: 'maybe', mesage: 'message', minite: 'minute',
+        minites: 'minutes', momment: 'moment', monring: 'morning', mornign: 'morning', mvoe: 'move',
+        nedd: 'need', niether: 'neither', nigth: 'night', nothign: 'nothing', nothng: 'nothing',
+        nuimber: 'number', ofice: 'office', offcie: 'office', opne: 'open', outisde: 'outside',
+        owrd: 'word', peopel: 'people', perhpas: 'perhaps', phoen: 'phone', picutre: 'picture',
+        plase: 'please', plce: 'place', posible: 'possible', probaby: 'probably', quikly: 'quickly',
+        quietely: 'quietly', relly: 'really', rember: 'remember', resturant: 'restaurant',
+        rigth: 'right', rooom: 'room', runing: 'running', saem: 'same', secnd: 'second',
+        secnds: 'seconds', sentnece: 'sentence', shouold: 'should', shoudl: 'should', shurgs: 'shrugs',
+        sidwalk: 'sidewalk', silhoutte: 'silhouette', slwoly: 'slowly', smiel: 'smile',
+        somehwere: 'somewhere', someon: 'someone', somthing: 'something', soudn: 'sound',
+        soudns: 'sounds', speakign: 'speaking', staes: 'stares', stil: 'still', stoped: 'stopped',
+        stori: 'story', straes: 'stares', stret: 'street', sudenly: 'suddenly', suer: 'sure',
+        tabel: 'table', tehre: 'there', thign: 'thing', thigns: 'things', thnik: 'think',
+        thogh: 'though', thougth: 'thought', throught: 'through', tihs: 'this', togehter: 'together',
+        tonigth: 'tonight', towrad: 'toward', truns: 'turns', undre: 'under', unknwon: 'unknown',
+        usally: 'usually', voiec: 'voice', waht: 'what', wakls: 'walks', warehose: 'warehouse',
+        watcing: 'watching', watting: 'waiting', wehn: 'when', whipser: 'whisper', whisperss: 'whispers',
+        whlie: 'while', whre: 'where', widnow: 'window', wiht: 'with', wihtout: 'without',
+        wlaks: 'walks', woudl: 'would', wtih: 'with', wuold: 'would', yuo: 'you', yuor: 'your',
+        // Common screenplay / slugline typos
+        afternon: 'afternoon', afternoonn: 'afternoon', aparmtent: 'apartment', appartment: 'apartment',
+        apartmnt: 'apartment', bathrom: 'bathroom', bedrom: 'bedroom', bulding: 'building',
+        contiuous: 'continuous', contnuous: 'continuous', daen: 'dawn', extrior: 'exterior',
+        garag: 'garage', hallwy: 'hallway', hostpital: 'hospital', intrior: 'interior',
+        livign: 'living', locaton: 'location', loung: 'lounge', mnight: 'midnight',
+        nigt: 'night', offce: 'office', parkign: 'parking', restarant: 'restaurant',
+        stairwel: 'stairwell', warehous: 'warehouse',
+        // Missing apostrophes in unambiguous contractions
+        dont: "don't", cant: "can't", wont: "won't", didnt: "didn't",
+        doesnt: "doesn't", isnt: "isn't", arent: "aren't", wasnt: "wasn't", werent: "weren't",
         shouldnt: "shouldn't", couldnt: "couldn't", wouldnt: "wouldn't", havent: "haven't",
         hasnt: "hasn't", hadnt: "hadn't", theyre: "they're", youre: "you're", ive: "I've",
-        im: "I'm", thats: "that's", whats: "what's", whos: "who's"
+        im: "I'm", thats: "that's", whats: "what's", whos: "who's", youll: "you'll",
+        youve: "you've", theyll: "they'll", theyve: "they've", theyd: "they'd",
+        hes: "he's", shes: "she's", wheres: "where's", heres: "here's", theres: "there's",
+        couldve: "could've", shouldve: "should've", wouldve: "would've", aint: "ain't"
       };
-      TYPO_MAP.werent = "weren't";
 
       // =========================================================================
       // STATE & DOM REFERENCES
@@ -2009,6 +2056,7 @@
 
       function getSceneContextBeforeLine(allLines, curLineIdx) {
         let lastSpeaker = null;
+        let lastScriptSpeaker = null;
         let inDial = false;
         let prevWasMeta = false;
         for (let i = 0; i < curLineIdx; i++) {
@@ -2035,11 +2083,13 @@
             continue;
           }
           if (!inDial && isCharacterCue(line, prevBlank, nextLine)) {
-            lastSpeaker = cleanCharacterName(trimmed);
+            const spk = cleanCharacterName(trimmed);
+            lastSpeaker = spk;
+            lastScriptSpeaker = spk;
             inDial = true;
           }
         }
-        return { lastSpeaker };
+        return { lastSpeaker, lastScriptSpeaker };
       }
 
       function stripNotesAndBoneyard(rawText) {
@@ -2127,6 +2177,7 @@
         let prevTod = 'DAY';
         let inDialogue = false;
         let currentSpeaker = null;
+        let lastScriptSpeaker = null;
         let currentSpeechWords = 0;
         let speechHasDialogue = false;
         let prevWasMeta = false;
@@ -2268,6 +2319,7 @@
             };
             scenes.push(currentScene);
             outlineItems.push({ type: 'scene', scene: currentScene, lineIndex: i });
+            collectProofIssues(rawLine, i, 'slugline', proofIssues);
             elements.push({
               type: 'slugline',
               text: parsedSlug.displaySlug.toUpperCase(),
@@ -2325,15 +2377,16 @@
             const hasContd = CONTD_REGEX.test(trimmed);
 
             if (currentScene) {
-              const needsContd = currentScene.lastSpeaker === cleanName;
-              if (needsContd && !hasContd) {
+              const sameSceneRepeat = currentScene.lastSpeaker === cleanName;
+              const crossSceneRepeat = !currentScene.lastSpeaker && lastScriptSpeaker === cleanName;
+              if (sameSceneRepeat && !hasContd) {
                 contdIssues.push({
                   type: 'missing',
                   lineIndex: i,
                   character: cleanName,
                   rawLine: rawLine
                 });
-              } else if (!needsContd && hasContd) {
+              } else if (!sameSceneRepeat && !crossSceneRepeat && hasContd) {
                 contdIssues.push({
                   type: 'redundant',
                   lineIndex: i,
@@ -2347,6 +2400,7 @@
               currentScene.charLines[cleanName] = currentScene.charLines[cleanName] || 0;
               currentScene.charDialLines[cleanName] = currentScene.charDialLines[cleanName] || 0;
             }
+            lastScriptSpeaker = cleanName;
 
             currentSpeaker = cleanName;
             inDialogue = true;
@@ -3004,17 +3058,137 @@
         return state.exceptions.includes(tokenKey.toLowerCase());
       }
 
+      function escapeRegex(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function matchCase(source, target) {
+        if (source === source.toUpperCase() && source.length > 1) return target.toUpperCase();
+        if (source[0] === source[0].toUpperCase() && source[0] !== source[0].toLowerCase()) {
+          return target[0].toUpperCase() + target.slice(1);
+        }
+        return target;
+      }
+
+      const GRAMMAR_RULES = [
+        // Modal + "of" instead of "have"
+        {
+          id: 'modal-of',
+          re: /\b(should|could|would|must|might|oughta)\s+of\b/i,
+          fix: (m) => `${m[1]} have`,
+          msg: (m) => `Did you mean "${m[1]} have" instead of "${m[0]}"?`,
+          skipSlug: true
+        },
+        // "your" vs "you're"
+        {
+          id: 'your-youre',
+          re: /\b(your)\s+(welcome|right|wrong|late|safe|dead|fired|crazy|kidding|joking|lying|going|gonna|making|being|looking|getting|doing|saying|talking|leaving|coming|sitting|standing|holding|wearing|not|here|there|ready|sure|fine|good|okay|ok|next|free|mine|alone|awesome|amazing|smart|funny|sweet|weird|tired|hungry|drunk|early|scared|sorry|lucky)\b/i,
+          fix: (m) => `${matchCase(m[1], "you're")} ${m[2]}`,
+          msg: (m) => `Did you mean "you're ${m[2]}"?`,
+          skipSlug: true
+        },
+        {
+          id: 'youre-your',
+          re: /\b(you're)\s+(name|turn|fault|mother|father|mom|dad|wife|husband|brother|sister|friend|friends|job|life|eyes|face|head|hand|hands|phone|car|house|room|voice|mind|heart|bag|coat|jacket|keys|wallet|glass|seat|idea|shot|choice|problem|story|boss|team|dog|cat)\b/i,
+          fix: (m) => `${matchCase(m[1], 'your')} ${m[2]}`,
+          msg: (m) => `Did you mean "your ${m[2]}"?`,
+          skipSlug: true
+        },
+        // "its" vs "it's"
+        {
+          id: 'its-contraction',
+          re: /\b(its)\s+(a|an|not|just|been|going|gonna|getting|raining|snowing|time|okay|ok|fine|over|late|early|dark|cold|hot|true|false|hard|easy|good|bad|weird|quiet|empty|locked|broken|dead|gone|here|there|done|happening|all|too|very|really|still|always|never|only|about|almost)\b/i,
+          fix: (m) => `${matchCase(m[1], "it's")} ${m[2]}`,
+          msg: (m) => `Did you mean "it's ${m[2]}"?`,
+          skipSlug: true
+        },
+        // "there" / "their" / "they're"
+        {
+          id: 'their-there',
+          re: /\b(their)\s+(is|are|was|were|has|have|will|can|could|would|should|goes|seems|looks)\b/i,
+          fix: (m) => `${matchCase(m[1], 'there')} ${m[2]}`,
+          msg: (m) => `Did you mean "there ${m[2]}"?`,
+          skipSlug: true
+        },
+        {
+          id: 'their-theyre',
+          re: /\b(their)\s+(going|gonna|coming|looking|waiting|running|talking|trying|being|getting|doing|making|leaving|sitting|standing|here|there|not|dead|gone|ready|late|early|right|wrong|fine|good|safe|crazy|lying|back)\b/i,
+          fix: (m) => `${matchCase(m[1], "they're")} ${m[2]}`,
+          msg: (m) => `Did you mean "they're ${m[2]}"?`,
+          skipSlug: true
+        },
+        {
+          id: 'theyre-their',
+          re: /\b(they're)\s+(own|eyes|hands|faces|lives|guns|heads|cars|bags|phones|names|jobs|minds|voices|hearts|friends|clothes|weapons|doors)\b/i,
+          fix: (m) => `${matchCase(m[1], 'their')} ${m[2]}`,
+          msg: (m) => `Did you mean "their ${m[2]}"?`,
+          skipSlug: true
+        },
+        // "then" vs "than" in comparisons
+        {
+          id: 'comp-then',
+          re: /\b(more|less|better|worse|bigger|smaller|faster|slower|older|younger|higher|lower|sooner|later|rather|other|closer|farther|further|stronger|weaker|harder|easier)\s+(then)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'than')}`,
+          msg: (m) => `Did you mean "${m[1]} than"?`,
+          skipSlug: true
+        },
+        // "loose" instead of "lose"
+        {
+          id: 'loose-lose',
+          re: /\b(to|don't|cant|can't|wont|won't|will|would|could|might|never|gonna|always|you|we|they)\s+(loose)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'lose')}`,
+          msg: (m) => `Did you mean "${m[1]} lose"?`,
+          skipSlug: true
+        },
+        // "a" vs "an" (clear vowel/consonant cases)
+        {
+          id: 'a-before-vowel',
+          re: /\b(a)\s+(apple|orange|office|alley|apartment|elevator|empty|old|open|hour|honest|angry|awful|awkward|umbrella|ugly|unusual|idea|exit|island|engine|echo|enemy|agent|actor|actress|answer|argument|accident|envelope|explosion|eyebrow)\b/i,
+          fix: (m) => `${matchCase(m[1], 'an')} ${m[2]}`,
+          msg: (m) => `Did you mean "an ${m[2]}"?`,
+          skipSlug: true
+        },
+        {
+          id: 'an-before-cons',
+          re: /\b(an)\s+(car|man|woman|boy|girl|room|dog|cat|big|small|new|desk|door|table|street|phone|gun|house|chair|box|bag|cup|glass|book|key|pen|note|plan|job|guy|kid|cop|boss|bar|bed|bus|van|hat|map)\b/i,
+          fix: (m) => `${matchCase(m[1], 'a')} ${m[2]}`,
+          msg: (m) => `Did you mean "a ${m[2]}"?`,
+          skipSlug: true
+        },
+        // Context-aware "id" contraction ("id like", "id rather")
+        {
+          id: 'id-contraction',
+          re: /(?:^|[.!?,;:\-]\s+)(id)\s+(be|love|like|have|do|go|say|rather|never|still|better|hate|kill|die|bet|swear|hope|guess|think|want|need|tell|ask)\b/i,
+          fix: (m) => `${m[0].replace(new RegExp(`\\b${escapeRegex(m[1])}\\b`), "I'd")}`,
+          msg: () => `Did you mean "I'd"?`,
+          skipSlug: true
+        },
+        // Context-aware "ill" contraction ("ill be", "wait, ill get")
+        {
+          id: 'ill-contraction',
+          re: /(?:^|[.!?,;:\-]\s+)(ill)\s+(be|get|go|do|have|make|take|see|tell|give|come|call|find|try|show|help|wait|stay|leave|bring|keep|let|put|send|check|meet|talk|grab|handle|fix)\b/i,
+          fix: (m) => `${m[0].replace(new RegExp(`\\b${escapeRegex(m[1])}\\b`), "I'll")}`,
+          msg: () => `Did you mean "I'll"?`,
+          skipSlug: true
+        }
+      ];
+
       function collectProofIssues(rawLine, lineIndex, context, out) {
-        if (out.length >= 120) return;
+        if (out.length >= 200) return;
         const trimmed = rawLine.trim();
         if (!trimmed) return;
+        const isSlug = context === 'slugline';
+
+        const pushIssue = (issue) => {
+          if (out.length >= 200) return;
+          out.push({ ...issue, contextType: context });
+        };
 
         // 1. Double spaces inside sentence
-        const dblSpace = rawLine.match(/\S  +\S/);
-        if (dblSpace) {
+        if (/\S  +\S/.test(rawLine)) {
           const key = `dblspace:${lineIndex}`;
-          if (!isExcepted('__all_dblspace__') && !isExcepted(key)) {
-            out.push({
+          if (!isExcepted('__all_dblspace__') && !isExcepted(key) && !isExcepted('double-space')) {
+            pushIssue({
               id: key,
               exceptionKey: 'double-space',
               lineIndex,
@@ -3033,7 +3207,7 @@
         if (openP !== closeP) {
           const key = `paren:${trimmed.slice(0, 20)}`;
           if (!isExcepted(key)) {
-            out.push({
+            pushIssue({
               id: `paren:${lineIndex}`,
               exceptionKey: key,
               lineIndex,
@@ -3051,7 +3225,8 @@
         if (repMatch) {
           const phrase = repMatch[0];
           if (!isExcepted(phrase)) {
-            out.push({
+            const safeW = escapeRegex(repMatch[1]);
+            pushIssue({
               id: `rep:${lineIndex}:${phrase}`,
               exceptionKey: phrase,
               lineIndex,
@@ -3059,54 +3234,129 @@
               suggestion: repMatch[1],
               message: `Repeated word "${repMatch[1]}"`,
               context: trimmed.slice(0, 60),
-              replaceFn: (line) => line.replace(new RegExp(`\\b${repMatch[1]}\\s+${repMatch[1]}\\b`, 'i'), repMatch[1])
+              replaceFn: (line) => line.replace(new RegExp(`\\b${safeW}\\s+${safeW}\\b`, 'i'), repMatch[1])
             });
           }
         }
 
-        // 4. Standalone lowercase "i"
-        const lowerI = trimmed.match(/(^|[\s"'(\[])i(?=[\s.,!?;:'")\]]|$)/);
-        if (lowerI && !isExcepted('standalone-i')) {
-          out.push({
-            id: `lowerI:${lineIndex}`,
-            exceptionKey: 'standalone-i',
+        // 4. Space before punctuation (e.g. "word ," / "word ?")
+        if (!isSlug) {
+          const spPunct = trimmed.match(/([A-Za-z0-9])\s+([,!?;:])(?=\s|$)/);
+          if (spPunct && !isExcepted('space-before-punct')) {
+            pushIssue({
+              id: `sppunct:${lineIndex}`,
+              exceptionKey: 'space-before-punct',
+              lineIndex,
+              word: spPunct[0],
+              suggestion: spPunct[1] + spPunct[2],
+              message: `Extra space before "${spPunct[2]}"`,
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(/([A-Za-z0-9])\s+([,!?;:])(?=\s|$)/, '$1$2')
+            });
+          }
+        }
+
+        // 5. Missing space after comma / sentence punctuation (ignoring abbreviations & decimals)
+        if (!isSlug) {
+          const missSp = trimmed.match(/([A-Za-z]{2,})([,;:])([A-Za-z]{2,})/);
+          if (missSp && !/https?:/i.test(trimmed) && !isExcepted('missing-space-punct')) {
+            const orig = missSp[0];
+            const sug = `${missSp[1]}${missSp[2]} ${missSp[3]}`;
+            pushIssue({
+              id: `misssp:${lineIndex}:${orig}`,
+              exceptionKey: 'missing-space-punct',
+              lineIndex,
+              word: orig,
+              suggestion: sug,
+              message: `Missing space after "${missSp[2]}"`,
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(orig, sug)
+            });
+          }
+        }
+
+        // 6. Standalone lowercase "i" and lowercase "i'm / i'll / i've / i'd"
+        if (!isSlug) {
+          const lowerI = trimmed.match(/(^|[\s"'(\[])i(?=[\s.,!?;:")\]]|$)/);
+          if (lowerI && !isExcepted('standalone-i')) {
+            pushIssue({
+              id: `lowerI:${lineIndex}`,
+              exceptionKey: 'standalone-i',
+              lineIndex,
+              word: 'i',
+              suggestion: 'I',
+              message: 'Lowercase standalone pronoun "i"',
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(/(^|[\s"'(\[])i(?=[\s.,!?;:")\]]|$)/, '$1I')
+            });
+          }
+          const lowerIC = trimmed.match(/\bi('(m|ll|ve|d))\b/);
+          if (lowerIC && !isExcepted('lowercase-i-contraction')) {
+            const orig = lowerIC[0];
+            const sug = `I${lowerIC[1]}`;
+            pushIssue({
+              id: `lowerIC:${lineIndex}:${orig}`,
+              exceptionKey: 'lowercase-i-contraction',
+              lineIndex,
+              word: orig,
+              suggestion: sug,
+              message: `Capitalize "${orig}" → "${sug}"`,
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(new RegExp(`\\b${escapeRegex(orig)}\\b`), sug)
+            });
+          }
+        }
+
+        // 7. Context-aware grammar & homophone rules
+        for (const rule of GRAMMAR_RULES) {
+          if (isSlug && rule.skipSlug) continue;
+          const m = trimmed.match(rule.re);
+          if (m && !isExcepted(rule.id)) {
+            const target = m[0];
+            const sug = rule.fix(m);
+            if (target.toLowerCase() === sug.toLowerCase()) continue;
+            pushIssue({
+              id: `${rule.id}:${lineIndex}`,
+              exceptionKey: rule.id,
+              lineIndex,
+              word: target.trim(),
+              suggestion: sug.replace(/^[.!?,;:\-\s]+/, '').trim(),
+              message: rule.msg(m),
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(rule.re, sug)
+            });
+          }
+        }
+
+        // 8. Slugline-specific period check (missing period after INT / EXT)
+        if (isSlug && /^(INT|EXT)\s+/i.test(trimmed) && !isExcepted('slug-period')) {
+          const prefix = trimmed.match(/^(INT|EXT)\s+/i)[1];
+          pushIssue({
+            id: `slugperiod:${lineIndex}`,
+            exceptionKey: 'slug-period',
             lineIndex,
-            word: 'i',
-            suggestion: 'I',
-            message: 'Lowercase standalone pronoun "i"',
+            word: prefix,
+            suggestion: `${prefix}.`,
+            message: `Slugline prefix "${prefix}" is missing a period ("${prefix}.")`,
             context: trimmed.slice(0, 60),
-            replaceFn: (line) => line.replace(/(^|[\s"'(\[])i(?=[\s.,!?;:'")\]]|$)/, '$1I')
+            replaceFn: (line) => line.replace(/^(\s*)(INT|EXT)(\s+)/i, '$1$2.$3')
           });
         }
 
-        // 5. Context-aware "ill" check (only flag clause-initial contractions like "ill be", "wait, ill get")
-        const illMatch = trimmed.match(/(?:^|[.!?,;:\-]\s+)(ill)\s+(be|get|go|do|have|make|take|see|tell|give|come|call|find|try|show|help|wait|stay|leave|bring|keep|let|put|send|check|meet|talk|grab|handle|fix)\b/i);
-        if (illMatch && !isExcepted('ill-contraction')) {
-          const orig = illMatch[1];
-          const fixed = orig[0] === 'I' ? "I'll" : "I'll";
-          out.push({
-            id: `ill:${lineIndex}`,
-            exceptionKey: 'ill-contraction',
-            lineIndex,
-            word: `${orig} ${illMatch[2]}`,
-            suggestion: `${fixed} ${illMatch[2]}`,
-            message: `Did you mean "${fixed}"?`,
-            context: trimmed.slice(0, 60),
-            replaceFn: (line) => line.replace(new RegExp(`\\b${orig}(\\s+${illMatch[2]})\\b`, 'i'), `${fixed}$1`)
-          });
-        }
-
-        // 6. Typo dictionary scan
+        // 9. Typo dictionary scan (up to 3 distinct typos per line)
         const wordRegex = /\b([A-Za-z]{2,})\b/g;
         let m;
-        while ((m = wordRegex.exec(trimmed)) !== null) {
+        let lineTypos = 0;
+        const seenTypos = new Set();
+        while ((m = wordRegex.exec(trimmed)) !== null && lineTypos < 3) {
           const w = m[1];
           const lower = w.toLowerCase();
-          if (TYPO_MAP[lower] && !isExcepted(lower)) {
-            let sug = TYPO_MAP[lower];
-            if (w === w.toUpperCase() && w.length > 1) sug = sug.toUpperCase();
-            else if (w[0] === w[0].toUpperCase()) sug = sug[0].toUpperCase() + sug.slice(1);
-            out.push({
+          if (TYPO_MAP[lower] && !seenTypos.has(lower) && !isExcepted(lower)) {
+            seenTypos.add(lower);
+            lineTypos++;
+            const sug = matchCase(w, TYPO_MAP[lower]);
+            if (sug.toLowerCase() === lower) continue;
+            pushIssue({
               id: `typo:${lineIndex}:${lower}`,
               exceptionKey: lower,
               lineIndex,
@@ -3114,9 +3364,8 @@
               suggestion: sug,
               message: `Possible spelling/contraction: "${w}" → "${sug}"`,
               context: trimmed.slice(0, 60),
-              replaceFn: (line) => line.replace(new RegExp(`\\b${w}\\b`), sug)
+              replaceFn: (line) => line.replace(new RegExp(`\\b${escapeRegex(w)}\\b`), sug)
             });
-            break; // One typo per line at a time to keep list clean
           }
         }
       }
@@ -3779,20 +4028,40 @@
           els.assistProofList.innerHTML = `<div class="text-muted text-[11px] py-1">No spelling or grammar issues found.</div>`;
         } else {
           p.proofIssues.forEach((iss) => {
+            const ctx = iss.contextType || 'action';
+            const isSlug = ctx === 'slugline';
+            const isDial = ctx === 'dialogue';
+            const cardBorder = isSlug ? 'border-l-4 border-l-rose-500 border-rose-500/30' : 'border-subtle';
+            const ctxBadge = isSlug
+              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">Slugline</span>`
+              : isDial
+                ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-500/15 text-sky-400 border border-sky-500/30">Dialogue</span>`
+                : `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium surface-elevated text-secondary">Action</span>`;
+            const promptText = isSlug
+              ? 'Check slugline — likely mistake!'
+              : isDial
+                ? 'Was this intentional? (dialogue)'
+                : 'Was this intentional?';
+            const promptCls = isSlug ? 'text-rose-400 font-semibold' : 'text-muted';
+            const lnCls = isSlug ? 'text-rose-400' : 'text-amber-400';
+
             const card = document.createElement('div');
-            card.className = 'surface-card border border-subtle hover-accent-border rounded-xl p-2.5 cursor-pointer space-y-2 transition';
+            card.className = `surface-card border ${cardBorder} hover-accent-border rounded-xl p-2.5 cursor-pointer space-y-2 transition`;
             card.innerHTML = `
               <div>
-                <div class="flex items-center justify-between text-[11px]">
-                  <span class="font-semibold text-amber-400">Ln ${iss.lineIndex + 1}</span>
-                  <span class="text-muted">Was this intentional?</span>
+                <div class="flex items-center justify-between gap-1.5 text-[11px]">
+                  <span class="flex items-center gap-1.5">
+                    <span class="font-semibold ${lnCls}">Ln ${iss.lineIndex + 1}</span>
+                    ${ctxBadge}
+                  </span>
                 </div>
+                <div class="text-[10.5px] ${promptCls} mt-1">${promptText}</div>
                 <div class="text-primary mt-0.5">${escapeHtml(iss.message)}</div>
                 <div class="text-[11px] font-mono text-muted truncate mt-0.5">"${escapeHtml(iss.context)}"</div>
               </div>
               <div class="flex items-center gap-1.5">
                 ${iss.replaceFn ? `<button class="proof-fix-btn flex-1 py-1 rounded-md text-[11px] font-semibold accent-bg hover:opacity-90">Fix → ${escapeHtml(iss.suggestion)}</button>` : ''}
-                <button class="proof-int-btn flex-1 py-1 rounded-md text-[11px] surface-elevated border border-subtle hover-accent-border text-secondary">Intentional</button>
+                <button class="proof-int-btn flex-1 py-1 rounded-md text-[11px] surface-elevated border border-subtle hover-accent-border text-secondary">${isSlug ? 'Keep as-is' : 'Intentional'}</button>
               </div>
             `;
             card.addEventListener('click', () => scrollToLine(iss.lineIndex));
@@ -7645,12 +7914,13 @@ FADE OUT.`;
               const curLineIdx = val.slice(0, lineStart).split('\n').length - 1;
               const prevBlank = curLineIdx === 0 || allLines[curLineIdx - 1].trim() === '';
               if (isCharacterCue(curLine, prevBlank, 'placeholder')) {
-                const { lastSpeaker } = getSceneContextBeforeLine(allLines, curLineIdx);
+                const { lastSpeaker, lastScriptSpeaker } = getSceneContextBeforeLine(allLines, curLineIdx);
                 const cleanName = cleanCharacterName(curLine);
                 const hasContd = CONTD_REGEX.test(curLine);
-                const needsContd = lastSpeaker === cleanName;
+                const sameSceneRepeat = lastSpeaker === cleanName;
+                const crossSceneRepeat = !lastSpeaker && lastScriptSpeaker === cleanName;
 
-                if (needsContd && !hasContd) {
+                if (sameSceneRepeat && !hasContd) {
                   e.preventDefault();
                   const hasDual = /\^\s*$/.test(curLine);
                   const base = curLine.replace(/\^\s*$/, '').trimEnd();
@@ -7660,7 +7930,7 @@ FADE OUT.`;
                   const newPos = lineStart + updated.length + 1;
                   els.editor.setSelectionRange(newPos, newPos);
                   updateActiveLineHighlight();
-                } else if (!needsContd && hasContd) {
+                } else if (!sameSceneRepeat && !crossSceneRepeat && hasContd) {
                   e.preventDefault();
                   const updated = curLine.replace(/\s*\(\s*CONT['’]?D\s*\)/gi, '').replace(/\s{2,}/g, ' ').trimEnd();
                   const nextVal = val.slice(0, lineStart) + updated + '\n' + val.slice(actualEnd);
