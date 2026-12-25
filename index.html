@@ -327,14 +327,18 @@
       color: var(--accent);
     }
 
-    /* Floating chart tooltip */
+    /* Floating chart tooltip (GPU-composited, zero layout reflow) */
     #chart-tooltip {
       position: fixed;
+      top: 0;
+      left: 0;
       z-index: 100;
       pointer-events: none;
       opacity: 0;
-      transform: translateY(4px);
-      transition: opacity 0.1s ease, transform 0.1s ease;
+      transform: translate3d(-9999px, -9999px, 0);
+      transition: opacity 0.08s ease;
+      will-change: transform, opacity;
+      contain: layout style;
       max-width: 280px;
       background-color: var(--bg-card);
       border: 1px solid var(--border-strong);
@@ -343,7 +347,6 @@
     }
     #chart-tooltip.visible {
       opacity: 1;
-      transform: translateY(0);
     }
 
     /* Custom range sliders */
@@ -1593,8 +1596,18 @@
         healthTimer: null,
         // Performance caches & dirty flags
         cachedLineHeight: 24,
+        cachedStageHeight: 600,
         lastGutterCount: 0,
         lastHighlightedVal: null,
+        lastCursorKey: '',
+        synChunkHtml: [],
+        synChunkEls: [],
+        synRafId: null,
+        cursorRafId: null,
+        acRafId: null,
+        saveDirty: false,
+        winW: window.innerWidth,
+        winH: window.innerHeight,
         dirtyPreview: true,
         dirtyAnalytics: true,
         dirtyHealth: true,
@@ -1757,16 +1770,24 @@
           localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
           localStorage.setItem(STORAGE_KEYS.EXCEPTIONS, JSON.stringify(state.exceptions));
           setCookie(STORAGE_KEYS.ACTIVE_ID, state.activeScriptId || '');
+          state.saveDirty = false;
           els.saveIndicator.textContent = 'Saved';
         } catch (_) {
+          state.saveDirty = false;
           els.saveIndicator.textContent = 'Storage full';
         }
       }
 
       function schedulePersist() {
-        els.saveIndicator.textContent = 'Saving...';
+        if (!state.saveDirty) {
+          state.saveDirty = true;
+          els.saveIndicator.textContent = 'Saving...';
+        }
         clearTimeout(state.saveTimer);
-        state.saveTimer = setTimeout(persistNow, 300);
+        state.saveTimer = setTimeout(() => {
+          if (window.requestIdleCallback) window.requestIdleCallback(persistNow, { timeout: 1000 });
+          else persistNow();
+        }, 650);
       }
 
       // =========================================================================
@@ -3217,14 +3238,26 @@
         return { lineIndex, col: pos - lastNL };
       }
 
-      function updateActiveLineHighlight(overrideLineIdx = null) {
+      function updateActiveLineHighlight(overrideLineIdx = null, force = false) {
         const lh = getLineHeightPx();
         const padTop = 16;
         const { lineIndex, col } = getCursorLineIndex();
         const idx = overrideLineIdx !== null ? overrideLineIdx : lineIndex;
-        const topPx = padTop + idx * lh - els.editor.scrollTop;
+        const st = els.editor.scrollTop;
+        const key = `${idx}:${col}:${Math.round(st)}`;
+        if (!force && key === state.lastCursorKey) return;
+        state.lastCursorKey = key;
+        const topPx = padTop + idx * lh - st;
         els.lineHighlight.style.transform = `translate3d(0, ${topPx}px, 0)`;
         els.statusCursor.textContent = `Ln ${lineIndex + 1}, Col ${col}`;
+      }
+
+      function scheduleActiveLineHighlight() {
+        if (state.cursorRafId) return;
+        state.cursorRafId = requestAnimationFrame(() => {
+          state.cursorRafId = null;
+          updateActiveLineHighlight();
+        });
       }
 
       function syncEditorScroll() {
@@ -3242,20 +3275,27 @@
         });
       }
 
+      // Pre-compiled regexes for inline emphasis
+      const INLINE_EM3_RE = /\*\*\*([^\n*]+?)\*\*\*/g;
+      const INLINE_EM2_RE = /\*\*([^\n*]+?)\*\*/g;
+      const INLINE_EM1_RE = /(^|[^\\])\*([^\n*]+?)\*/g;
+      const INLINE_UL_RE = /(^|[^\\])_([^\n_]+?)_/g;
+      const INLINE_NOTE_RE = /(\[\[[^\]]*\]\])/g;
+
       // Fast inline emphasis formatter for syntax backdrop & inspector
       function formatInlineFountain(rawText) {
         let s = escapeHtml(rawText);
         if (s.indexOf('*') !== -1) {
           s = s
-            .replace(/\*\*\*([^\n*]+?)\*\*\*/g, '<span class="sy-strong sy-em">***$1***</span>')
-            .replace(/\*\*([^\n*]+?)\*\*/g, '<span class="sy-strong">**$1**</span>')
-            .replace(/(^|[^\\])\*([^\n*]+?)\*/g, '$1<span class="sy-em">*$2*</span>');
+            .replace(INLINE_EM3_RE, '<span class="sy-strong sy-em">***$1***</span>')
+            .replace(INLINE_EM2_RE, '<span class="sy-strong">**$1**</span>')
+            .replace(INLINE_EM1_RE, '$1<span class="sy-em">*$2*</span>');
         }
         if (s.indexOf('_') !== -1) {
-          s = s.replace(/(^|[^\\])_([^\n_]+?)_/g, '$1<span class="sy-ul">_$2_</span>');
+          s = s.replace(INLINE_UL_RE, '$1<span class="sy-ul">_$2_</span>');
         }
         if (s.indexOf('[[') !== -1) {
-          s = s.replace(/(\[\[[^\]]*\]\])/g, '<span class="sy-note">$1</span>');
+          s = s.replace(INLINE_NOTE_RE, '<span class="sy-note">$1</span>');
         }
         return s;
       }
@@ -3264,8 +3304,20 @@
       const SY_SLUG_RE = /^(INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.|EXT\.|EST\.?)\s+/i;
       const SY_TRANS_RE = /^[A-Z0-9\s]+TO:$/;
       const SY_CHAR_RE = /^@?[A-Z0-9][A-Z0-9\s.'-]*(\s*\([^)]+\))*\s*\^?$/;
+      const SY_PB_RE = /^={3,}$/;
+      const SYN_CHUNK_SIZE = 64;
 
-      // Fast single-pass Fountain syntax highlighter for live editor backdrop
+      function scheduleSyntaxHighlight() {
+        if (!state.settings.syntaxHighlight) return;
+        if (state.view === 'analytics' || state.view === 'health' || state.view === 'preview') return;
+        if (state.synRafId) return;
+        state.synRafId = requestAnimationFrame(() => {
+          state.synRafId = null;
+          renderSyntaxHighlight(false);
+        });
+      }
+
+      // Fast chunked Fountain syntax highlighter — only patches dirty 64-line chunks!
       function renderSyntaxHighlight(force = false) {
         if (!state.settings.syntaxHighlight) return;
         if (state.view === 'analytics' || state.view === 'health' || state.view === 'preview') return;
@@ -3275,6 +3327,8 @@
         state.lastHighlightedVal = val;
 
         if (!val) {
+          state.synChunkHtml = [];
+          state.synChunkEls = [];
           els.backdrop.innerHTML = '';
           return;
         }
@@ -3311,7 +3365,7 @@
           } else if (trimmed === '') {
             inDialogue = false;
             html = '';
-          } else if (/^={3,}$/.test(trimmed)) {
+          } else if (trimmed[0] === '=' && SY_PB_RE.test(trimmed)) {
             inDialogue = false;
             cls = 'sy-pb';
             html = escapeHtml(raw);
@@ -3323,7 +3377,7 @@
             inDialogue = false;
             cls = 'sy-syn';
             html = escapeHtml(raw);
-          } else if (trimmed.startsWith('[[') && trimmed.endsWith(']]')) {
+          } else if (trimmed[0] === '[' && trimmed.startsWith('[[') && trimmed.endsWith(']]')) {
             cls = 'sy-note';
             html = escapeHtml(raw);
           } else if (trimmed[0] === '>' && trimmed.endsWith('<') && trimmed.length > 2) {
@@ -3368,8 +3422,50 @@
           out[i] = cls === 'sy-act' && !html ? '' : `<span class="${cls}">${html}</span>`;
         }
 
-        // Trailing newline matches textarea scroll height 1:1
-        els.backdrop.innerHTML = out.join('\n') + '\n';
+        // Patch only chunks whose rendered HTML changed (avoids tearing down whole DOM!)
+        const numChunks = Math.ceil(n / SYN_CHUNK_SIZE);
+        if (force || state.synChunkEls.length === 0) {
+          const frag = document.createDocumentFragment();
+          state.synChunkHtml = new Array(numChunks);
+          state.synChunkEls = new Array(numChunks);
+          for (let c = 0; c < numChunks; c++) {
+            const start = c * SYN_CHUNK_SIZE;
+            const end = Math.min(n, start + SYN_CHUNK_SIZE);
+            const chunkStr = out.slice(start, end).join('\n') + '\n';
+            const span = document.createElement('span');
+            span.innerHTML = chunkStr;
+            state.synChunkHtml[c] = chunkStr;
+            state.synChunkEls[c] = span;
+            frag.appendChild(span);
+          }
+          els.backdrop.innerHTML = '';
+          els.backdrop.appendChild(frag);
+        } else {
+          // Grow chunks if script grew
+          while (state.synChunkEls.length < numChunks) {
+            const span = document.createElement('span');
+            els.backdrop.appendChild(span);
+            state.synChunkEls.push(span);
+            state.synChunkHtml.push('');
+          }
+          // Shrink chunks if script shrank
+          while (state.synChunkEls.length > numChunks) {
+            const old = state.synChunkEls.pop();
+            state.synChunkHtml.pop();
+            if (old && old.remove) old.remove();
+          }
+          // Update ONLY dirty chunks
+          for (let c = 0; c < numChunks; c++) {
+            const start = c * SYN_CHUNK_SIZE;
+            const end = Math.min(n, start + SYN_CHUNK_SIZE);
+            const chunkStr = out.slice(start, end).join('\n') + '\n';
+            if (chunkStr !== state.synChunkHtml[c]) {
+              state.synChunkHtml[c] = chunkStr;
+              state.synChunkEls[c].innerHTML = chunkStr;
+            }
+          }
+        }
+
         els.backdrop.scrollTop = els.editor.scrollTop;
         els.backdrop.scrollLeft = els.editor.scrollLeft;
       }
@@ -4056,27 +4152,53 @@
       }
 
       // =========================================================================
-      // SVG TOOLTIP & HELPERS
+      // SVG TOOLTIP & HELPERS (GPU transform + rAF, zero layout thrashing)
       // =========================================================================
+      const tooltipState = { html: '', w: 200, h: 60, x: 0, y: 0, rafId: null, visible: false };
+
+      function flushTooltipPos() {
+        tooltipState.rafId = null;
+        if (!tooltipState.visible) return;
+        const pad = 14;
+        let x = tooltipState.x + pad;
+        let y = tooltipState.y + pad;
+        const maxW = state.winW || window.innerWidth;
+        const maxH = state.winH || window.innerHeight;
+        if (x + tooltipState.w > maxW - 10) x = tooltipState.x - tooltipState.w - pad;
+        if (y + tooltipState.h > maxH - 10) y = tooltipState.y - tooltipState.h - pad;
+        els.tooltip.style.transform = `translate3d(${Math.max(8, x)}px, ${Math.max(8, y)}px, 0)`;
+      }
+
       function showTooltip(e, html) {
-        els.tooltip.innerHTML = html;
-        els.tooltip.classList.add('visible');
-        moveTooltip(e);
+        if (html !== tooltipState.html) {
+          tooltipState.html = html;
+          els.tooltip.innerHTML = html;
+          // Measure once per content change (never on mousemove!)
+          tooltipState.w = els.tooltip.offsetWidth || 200;
+          tooltipState.h = els.tooltip.offsetHeight || 60;
+        }
+        if (!tooltipState.visible) {
+          tooltipState.visible = true;
+          els.tooltip.classList.add('visible');
+        }
+        tooltipState.x = e.clientX;
+        tooltipState.y = e.clientY;
+        if (!tooltipState.rafId) tooltipState.rafId = requestAnimationFrame(flushTooltipPos);
       }
 
       function moveTooltip(e) {
-        const pad = 14;
-        const rect = els.tooltip.getBoundingClientRect();
-        let x = e.clientX + pad;
-        let y = e.clientY + pad;
-        if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - pad;
-        if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
-        els.tooltip.style.left = Math.max(8, x) + 'px';
-        els.tooltip.style.top = Math.max(8, y) + 'px';
+        tooltipState.x = e.clientX;
+        tooltipState.y = e.clientY;
+        if (!tooltipState.rafId) tooltipState.rafId = requestAnimationFrame(flushTooltipPos);
       }
 
       function hideTooltip() {
+        tooltipState.visible = false;
         els.tooltip.classList.remove('visible');
+        if (tooltipState.rafId) {
+          cancelAnimationFrame(tooltipState.rafId);
+          tooltipState.rafId = null;
+        }
       }
 
       function createSvgEl(tag, attrs = {}) {
@@ -7107,6 +7229,15 @@ FADE OUT.`;
         els.autocomplete.classList.add('hidden');
       }
 
+      function scheduleAutocomplete() {
+        if (!state.settings.autocomplete) return;
+        if (state.acRafId) return;
+        state.acRafId = requestAnimationFrame(() => {
+          state.acRafId = null;
+          updateAutocomplete();
+        });
+      }
+
       function updateAutocomplete() {
         if (!state.settings.autocomplete || els.editor.selectionStart !== els.editor.selectionEnd) {
           hideAutocomplete();
@@ -7170,7 +7301,8 @@ FADE OUT.`;
         ).join('');
 
         const { lineIndex } = getCursorLineIndex();
-        const top = Math.min(els.editorStage.clientHeight - 180, Math.max(12, 16 + (lineIndex + 1) * getLineHeightPx() - els.editor.scrollTop + 4));
+        const stageH = state.cachedStageHeight || 600;
+        const top = Math.min(stageH - 180, Math.max(12, 16 + (lineIndex + 1) * getLineHeightPx() - els.editor.scrollTop + 4));
         els.autocomplete.style.top = `${top}px`;
         els.autocomplete.style.left = `28px`;
         els.autocomplete.classList.remove('hidden');
@@ -7402,7 +7534,7 @@ FADE OUT.`;
       // EVENT BINDINGS
       // =========================================================================
       function bindEvents() {
-        // Editor input & scroll sync (optimized with adaptive debounce & rAF)
+        // Editor input & scroll sync (rAF-batched chunked highlight + adaptive debounce)
         els.editor.addEventListener('input', () => {
           const val = els.editor.value;
           const active = getActiveScript();
@@ -7411,15 +7543,15 @@ FADE OUT.`;
             active.updatedAt = Date.now();
           }
           updateLineGutter();
-          renderSyntaxHighlight();
-          updateActiveLineHighlight();
-          updateAutocomplete();
+          scheduleSyntaxHighlight();
+          scheduleActiveLineHighlight();
+          scheduleAutocomplete();
 
           schedulePersist();
           const len = val.length;
           const delay = state.view === 'split'
-            ? (len > 40000 ? 360 : 240)
-            : (len > 60000 ? 300 : (len > 20000 ? 200 : 140));
+            ? (len > 40000 ? 450 : 300)
+            : (len > 60000 ? 420 : (len > 20000 ? 280 : 200));
           clearTimeout(state.parseTimer);
           state.parseTimer = setTimeout(runFullParseAndRender, delay);
         });
@@ -7427,7 +7559,7 @@ FADE OUT.`;
         els.editor.addEventListener('scroll', syncEditorScroll, { passive: true });
 
         ['click', 'keyup', 'select'].forEach(ev => {
-          els.editor.addEventListener(ev, () => updateActiveLineHighlight());
+          els.editor.addEventListener(ev, scheduleActiveLineHighlight);
         });
 
         els.editor.addEventListener('blur', () => {
@@ -7954,11 +8086,14 @@ FADE OUT.`;
           if (e.target === els.detailModal) els.detailModal.classList.add('hidden');
         });
 
-        // Responsive redraw on resize
+        // Responsive redraw & cached viewport dimensions on resize
         let resizeT = null;
         window.addEventListener('resize', () => {
+          state.winW = window.innerWidth;
+          state.winH = window.innerHeight;
           clearTimeout(resizeT);
           resizeT = setTimeout(() => {
+            if (els.editorStage) state.cachedStageHeight = els.editorStage.clientHeight || 600;
             if (state.view === 'analytics' || state.view === 'split') renderAllAnalytics();
           }, 150);
         });
@@ -7978,6 +8113,9 @@ FADE OUT.`;
         els.editor.value = active ? active.content : '';
         state.sessionStartScriptId = active ? active.id : null;
         state.sessionStartWords = countWords(els.editor.value);
+        state.winW = window.innerWidth;
+        state.winH = window.innerHeight;
+        state.cachedStageHeight = els.editorStage ? (els.editorStage.clientHeight || 600) : 600;
         renderScriptsDropdown();
         updateLineGutter(true);
         renderSyntaxHighlight(true);
