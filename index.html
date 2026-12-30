@@ -142,14 +142,24 @@
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-    /* Editor & Gutter exact 1:1 line sync */
+    /* Editor & Gutter exact 1:1 line sync (Notepad++/CodeMirror-grade shaping) */
     .editor-font {
       font-family: var(--editor-font);
       font-size: var(--editor-size);
       line-height: var(--line-height);
       tab-size: 4;
       letter-spacing: 0px;
+      word-spacing: 0px;
       font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+      font-kerning: none;
+      text-rendering: geometricPrecision;
+      -webkit-font-smoothing: antialiased;
+      direction: ltr;
+      text-align: left;
+      overflow-wrap: normal;
+      word-break: normal;
+      white-space: pre;
     }
 
     #editor-backdrop {
@@ -159,8 +169,11 @@
       padding: var(--editor-pad-top) 24px 160px 16px;
       white-space: pre;
       overflow: hidden;
+      scrollbar-gutter: stable;
       pointer-events: none;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
       color: var(--syn-action);
       background: transparent;
       border: 0;
@@ -174,7 +187,11 @@
       overflow-wrap: normal;
       overflow-x: auto;
       overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+      -webkit-user-drag: none;
       padding: var(--editor-pad-top) 24px 160px 16px;
+      margin: 0;
       resize: none;
       outline: none;
       background: transparent;
@@ -182,16 +199,23 @@
       caret-color: var(--accent);
       border: 0;
       box-sizing: border-box;
+      z-index: 10;
     }
 
+    /* Keep selection text transparent when backdrop is active so Windows/macOS
+       subpixel rendering NEVER ghosts double text on top of colored tokens */
     #editor-textarea.syntax-active {
       color: transparent;
       -webkit-text-fill-color: transparent;
     }
     #editor-textarea.syntax-active::selection {
       background: var(--accent-mid);
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+    #editor-textarea:not(.syntax-active)::selection {
+      background: var(--accent-mid);
       color: var(--text-primary);
-      -webkit-text-fill-color: var(--text-primary);
     }
 
     /* Fountain Syntax Tokens */
@@ -572,13 +596,6 @@
             <span class="text-secondary">Browser Spellcheck</span>
             <input id="toggle-spellcheck" type="checkbox" class="w-4 h-4 rounded" />
           </label>
-          <div class="pt-1.5 border-t border-subtle space-y-1.5">
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="btn-deep-check" class="flex-1 py-1.5 rounded-lg accent-bg text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 transition">Deep Check (Grammarly-style)</button>
-              <button type="button" id="btn-deep-clear" class="hidden px-2 py-1.5 rounded-lg surface-elevated border border-subtle text-[11px] text-secondary hover:text-primary transition" title="Clear LanguageTool results">Clear</button>
-            </div>
-            <div id="deep-check-status" class="text-[10px] text-muted leading-snug">Uses free LanguageTool NLP API on click only (private by default).</div>
-          </div>
         </div>
 
         <!-- CONT'D Section -->
@@ -1202,6 +1219,17 @@
           </div>
           <div id="chart-cast-spotlight" class="h-[250px] w-full"></div>
         </div>
+
+        <!-- 20. Slugline Character Names & He/She Pronouns -->
+        <div class="surface-card border border-subtle rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold">Slugline Names &amp; Pronouns (He / She)</h2>
+              <p class="text-xs text-muted">Character names and he/him/his or she/her/hers references detected inside scene headings. Click any item to jump.</p>
+            </div>
+          </div>
+          <div id="chart-slug-mentions" class="w-full"></div>
+        </div>
       </section>
 
       <!-- HEALTH CHECKER PANE (Fountain Script Health Checker) -->
@@ -1672,9 +1700,6 @@
         hcFilterSev: 'all',
         hcFilterCat: 'all',
         hcDismissed: new Set(),
-        // Deep Check (opt-in LanguageTool) state
-        deepProofIssues: [],
-        deepCheckBusy: false,
         // Writing Joy state
         acItems: [],
         acIndex: 0,
@@ -1792,21 +1817,48 @@
         return state.scripts.find(s => s.id === state.activeScriptId) || state.scripts[0];
       }
 
+      function syncStateToActiveScript() {
+        const active = getActiveScript();
+        if (!active) return;
+        active.settings = { ...DEFAULT_SETTINGS, ...state.settings };
+        active.exceptions = Array.isArray(state.exceptions) ? [...state.exceptions] : [];
+      }
+
+      function applyActiveScriptPrefs() {
+        const active = getActiveScript();
+        if (!active) return;
+        if (!active.settings || typeof active.settings !== 'object') {
+          active.settings = { ...DEFAULT_SETTINGS };
+        } else {
+          active.settings = { ...DEFAULT_SETTINGS, ...active.settings };
+        }
+        if (!Array.isArray(active.exceptions)) {
+          active.exceptions = [];
+        }
+        state.settings = { ...active.settings };
+        state.exceptions = [...active.exceptions];
+      }
+
       function loadFromStorage() {
         try {
-          const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || 'null');
-          if (savedSettings && typeof savedSettings === 'object') {
-            state.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
-          }
-          const savedEx = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXCEPTIONS) || '[]');
-          if (Array.isArray(savedEx)) state.exceptions = savedEx;
+          const legacySettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || 'null');
+          const legacyEx = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXCEPTIONS) || '[]');
+          const baseSettings = (legacySettings && typeof legacySettings === 'object')
+            ? { ...DEFAULT_SETTINGS, ...legacySettings }
+            : { ...DEFAULT_SETTINGS };
+          const baseEx = Array.isArray(legacyEx) ? legacyEx : [];
 
           const savedScripts = JSON.parse(localStorage.getItem(STORAGE_KEYS.SCRIPTS) || 'null');
           if (Array.isArray(savedScripts) && savedScripts.length > 0) {
-            state.scripts = savedScripts;
+            state.scripts = savedScripts.map((scr) => ({
+              ...scr,
+              customSceneNames: (scr.customSceneNames && typeof scr.customSceneNames === 'object') ? scr.customSceneNames : {},
+              settings: (scr.settings && typeof scr.settings === 'object') ? { ...DEFAULT_SETTINGS, ...scr.settings } : { ...baseSettings },
+              exceptions: Array.isArray(scr.exceptions) ? [...scr.exceptions] : [...baseEx]
+            }));
           } else {
             // Start with a completely empty editor — no sample script or placeholder text
-            state.scripts = [createNewScriptObj('Untitled Script', '')];
+            state.scripts = [createNewScriptObj('Untitled Script', '', { ...baseSettings }, [...baseEx])];
           }
           const activeId = localStorage.getItem(STORAGE_KEYS.ACTIVE_ID) || getCookie(STORAGE_KEYS.ACTIVE_ID);
           if (activeId && state.scripts.some(s => s.id === activeId)) {
@@ -1814,18 +1866,19 @@
           } else {
             state.activeScriptId = state.scripts[0].id;
           }
+          applyActiveScriptPrefs();
         } catch (_) {
           state.scripts = [createNewScriptObj('Untitled Script', '')];
           state.activeScriptId = state.scripts[0].id;
+          applyActiveScriptPrefs();
         }
       }
 
       function persistNow() {
         try {
+          syncStateToActiveScript();
           localStorage.setItem(STORAGE_KEYS.SCRIPTS, JSON.stringify(state.scripts));
           localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, state.activeScriptId || '');
-          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
-          localStorage.setItem(STORAGE_KEYS.EXCEPTIONS, JSON.stringify(state.exceptions));
           setCookie(STORAGE_KEYS.ACTIVE_ID, state.activeScriptId || '');
           state.saveDirty = false;
           els.saveIndicator.textContent = 'Saved';
@@ -1870,12 +1923,14 @@
         return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
       }
 
-      function createNewScriptObj(name = 'Untitled Script', content = '') {
+      function createNewScriptObj(name = 'Untitled Script', content = '', settings = null, exceptions = null) {
         return {
           id: 'scr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
           name,
           content,
           customSceneNames: {},
+          settings: settings ? { ...DEFAULT_SETTINGS, ...settings } : { ...DEFAULT_SETTINGS },
+          exceptions: Array.isArray(exceptions) ? [...exceptions] : [],
           updatedAt: Date.now()
         };
       }
@@ -2320,10 +2375,13 @@
               dialogueSeconds: 0,
               estimatedSeconds: 0,
               characters: new Set(),
+              physicalChars: new Set(),
+              voChars: new Set(),
               charWords: {},
               charLines: {},
               charDialLines: {},
               lastSpeaker: null,
+              slugMentions: { names: [], pronouns: [] },
               startPage: 1,
               endPage: 1
             };
@@ -2383,6 +2441,7 @@
           // Character Cue
           if (!inDialogue && isCharacterCue(line, prevBlank, nextLine)) {
             const isDual = /\^\s*$/.test(trimmed);
+            const isVO = /\(\s*V\.?\s*O\.?\s*\)/i.test(trimmed);
             const cleanName = cleanCharacterName(trimmed);
             const hasContd = CONTD_REGEX.test(trimmed);
 
@@ -2406,6 +2465,8 @@
               }
               currentScene.lastSpeaker = cleanName;
               currentScene.characters.add(cleanName);
+              if (isVO) currentScene.voChars.add(cleanName);
+              else currentScene.physicalChars.add(cleanName);
               currentScene.charWords[cleanName] = currentScene.charWords[cleanName] || 0;
               currentScene.charLines[cleanName] = currentScene.charLines[cleanName] || 0;
               currentScene.charDialLines[cleanName] = currentScene.charDialLines[cleanName] || 0;
@@ -2785,23 +2846,138 @@
           return c;
         }).sort((a, b) => b.dialogueSeconds - a.dialogueSeconds || b.words - a.words);
 
-        // Co-occurrence edges for Who Talks With Whom
+        // Co-occurrence edges for Who Talks With Whom (V.O. aware)
+        // Rule:
+        // - Characters with >= 1 non-(V.O.) line in a scene are physically present and talk to each other.
+        // - (V.O.)-only characters are NOT linked to physical-only characters.
+        // - Two characters who both have (V.O.) lines in a scene are linked via a V.O. conversation edge.
         const edgeMap = {};
+        const recordEdge = (a, b, sc, kind) => {
+          const s = a < b ? a : b;
+          const t = a < b ? b : a;
+          const key = `${s}|||${t}`;
+          if (!edgeMap[key]) {
+            edgeMap[key] = {
+              source: s,
+              target: t,
+              sharedScenes: 0,
+              physicalSharedScenes: 0,
+              voSharedScenes: 0,
+              sceneNums: [],
+              _seenScenes: new Set(),
+              _seenPhys: new Set(),
+              _seenVo: new Set(),
+              combinedWords: 0
+            };
+          }
+          const e = edgeMap[key];
+          if (!e._seenScenes.has(sc.number)) {
+            e._seenScenes.add(sc.number);
+            e.sharedScenes += 1;
+            e.sceneNums.push(sc.number);
+            e.combinedWords += (sc.charWords[s] || 0) + (sc.charWords[t] || 0);
+          }
+          if (kind === 'physical' && !e._seenPhys.has(sc.number)) {
+            e._seenPhys.add(sc.number);
+            e.physicalSharedScenes += 1;
+          } else if (kind === 'vo' && !e._seenVo.has(sc.number)) {
+            e._seenVo.add(sc.number);
+            e.voSharedScenes += 1;
+          }
+        };
+
         for (const sc of scenes) {
-          const cast = Array.from(sc.characters).sort();
-          for (let a = 0; a < cast.length; a++) {
-            for (let b = a + 1; b < cast.length; b++) {
-              const key = `${cast[a]}|||${cast[b]}`;
-              if (!edgeMap[key]) {
-                edgeMap[key] = { source: cast[a], target: cast[b], sharedScenes: 0, sceneNums: [], combinedWords: 0 };
-              }
-              edgeMap[key].sharedScenes += 1;
-              edgeMap[key].sceneNums.push(sc.number);
-              edgeMap[key].combinedWords += (sc.charWords[cast[a]] || 0) + (sc.charWords[cast[b]] || 0);
+          const physCast = Array.from(sc.physicalChars || sc.characters).sort();
+          for (let a = 0; a < physCast.length; a++) {
+            for (let b = a + 1; b < physCast.length; b++) {
+              recordEdge(physCast[a], physCast[b], sc, 'physical');
+            }
+          }
+          const voCast = Array.from(sc.voChars || []).sort();
+          for (let a = 0; a < voCast.length; a++) {
+            for (let b = a + 1; b < voCast.length; b++) {
+              recordEdge(voCast[a], voCast[b], sc, 'vo');
             }
           }
         }
-        const edges = Object.values(edgeMap).sort((a, b) => b.sharedScenes - a.sharedScenes);
+        const edges = Object.values(edgeMap).map((e) => {
+          e.isVoOnly = e.physicalSharedScenes === 0 && e.voSharedScenes > 0;
+          delete e._seenScenes;
+          delete e._seenPhys;
+          delete e._seenVo;
+          return e;
+        }).sort((a, b) => b.sharedScenes - a.sharedScenes);
+
+        // Detect character names & he/him/his/she/her/hers pronouns inside SLUGLINES
+        const charAliases = [];
+        const seenAliases = new Set();
+        characters.forEach((c) => {
+          const full = c.name.trim().toUpperCase();
+          if (full.length >= 2 && !seenAliases.has(full)) {
+            seenAliases.add(full);
+            charAliases.push({ canonical: full, pattern: full });
+          }
+          const stripped = full.replace(/^(?:DET|DR|MR|MRS|MS|SGT|LT|CAPT|PROF|OFFICER)\.?\s+/, '').trim();
+          if (stripped.length >= 3 && stripped !== full && !seenAliases.has(stripped)) {
+            seenAliases.add(stripped);
+            charAliases.push({ canonical: full, pattern: stripped });
+          }
+          const firstToken = stripped.split(/\s+/)[0] || '';
+          if (firstToken.length >= 3 && !/^(THE|MAN|WOMAN|BOY|GIRL|GUY|KID|COP|OLD|YOUNG|VOICE|NARRATOR|DRIVER|WAITER|DOCTOR|GUARD|NURSE|CLERK|BOSS)$/.test(firstToken) && !seenAliases.has(firstToken)) {
+            seenAliases.add(firstToken);
+            charAliases.push({ canonical: full, pattern: firstToken });
+          }
+        });
+        charAliases.sort((a, b) => b.pattern.length - a.pattern.length);
+        const compiledAliases = charAliases.map(a => ({
+          canonical: a.canonical,
+          re: new RegExp(`\\b${escapeRegex(a.pattern)}(?:'S|’S)?\\b`, 'i')
+        }));
+
+        const slugNameMap = {};
+        const pronounCounts = { he: 0, him: 0, his: 0, she: 0, her: 0, hers: 0 };
+        const slugMentionScenes = [];
+        let totalSlugNames = 0;
+        let totalSlugPronouns = 0;
+        const pronounRe = /\b(he|him|his|she|her|hers)\b/gi;
+
+        for (const sc of scenes) {
+          const scanText = String(sc.location || sc.displaySlug || '').toUpperCase();
+          const foundNames = [];
+          const foundNameSet = new Set();
+          for (const al of compiledAliases) {
+            if (!foundNameSet.has(al.canonical) && al.re.test(scanText)) {
+              foundNameSet.add(al.canonical);
+              foundNames.push(al.canonical);
+              totalSlugNames += 1;
+              if (!slugNameMap[al.canonical]) slugNameMap[al.canonical] = { name: al.canonical, count: 0, scenes: [] };
+              slugNameMap[al.canonical].count += 1;
+              slugNameMap[al.canonical].scenes.push(sc);
+            }
+          }
+          const foundPronouns = [];
+          let pm;
+          pronounRe.lastIndex = 0;
+          while ((pm = pronounRe.exec(scanText)) !== null) {
+            const pWord = pm[1].toLowerCase();
+            foundPronouns.push(pWord.toUpperCase());
+            pronounCounts[pWord] = (pronounCounts[pWord] || 0) + 1;
+            totalSlugPronouns += 1;
+          }
+          sc.slugMentions = { names: foundNames, pronouns: foundPronouns };
+          if (foundNames.length || foundPronouns.length) {
+            slugMentionScenes.push(sc);
+          }
+        }
+        const slugMentions = {
+          totalNames: totalSlugNames,
+          totalPronouns: totalSlugPronouns,
+          names: Object.values(slugNameMap).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+          pronounCounts,
+          heTotal: pronounCounts.he + pronounCounts.him + pronounCounts.his,
+          sheTotal: pronounCounts.she + pronounCounts.her + pronounCounts.hers,
+          scenes: slugMentionScenes
+        };
 
         // Location aggregation (Zero "OTHER" grouping!)
         const locMap = {};
@@ -3064,6 +3240,7 @@
           totalWords,
           characters,
           edges,
+          slugMentions,
           locations,
           locationColorMap,
           speeches,
@@ -3232,6 +3409,205 @@
           re: /(?:^|[.!?,;:\-]\s+)(ill)\s+(be|get|go|do|have|make|take|see|tell|give|come|call|find|try|show|help|wait|stay|leave|bring|keep|let|put|send|check|meet|talk|grab|handle|fix)\b/i,
           fix: (m) => `${m[0].replace(new RegExp(`\\b${escapeRegex(m[1])}\\b`), "I'll")}`,
           msg: () => `Did you mean "I'll"?`,
+          skipSlug: true
+        },
+        // Subject-verb agreement
+        {
+          id: 'sv-dont-doesnt',
+          re: /\b(he|she|it|that|this|everyone|everybody|someone|somebody|nobody|nothing|everything)\s+(don't|dont)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], "doesn't")}`,
+          msg: (m) => `Subject-verb agreement: "${m[1]} doesn't"`,
+          skipSlug: true
+        },
+        {
+          id: 'sv-plural-was',
+          re: /\b(they|we|you)\s+(was)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'were')}`,
+          msg: (m) => `Subject-verb agreement: "${m[1]} were"`,
+          skipSlug: true
+        },
+        {
+          id: 'sv-i-is-are',
+          re: /\b(I)\s+(is|are)\b/,
+          fix: (m) => `${m[1]} am`,
+          msg: () => 'Subject-verb agreement: "I am"',
+          skipSlug: true
+        },
+        {
+          id: 'sv-he-are',
+          re: /\b(he|she|it)\s+(are)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'is')}`,
+          msg: (m) => `Subject-verb agreement: "${m[1]} is"`,
+          skipSlug: true
+        },
+        // Irregular past tense after "didn't" / "did not"
+        {
+          id: 'didnt-past',
+          re: /\b(didn't|did not)\s+(went|saw|came|ran|took|gave|told|made|knew|ate|drank|spoke|wrote|broke|chose|drove|fell|found|got|heard|left|lost|met|paid|said|sent|slept|stole|thought|won|wore)\b/i,
+          fix: (m) => {
+            const base = {
+              went:'go', saw:'see', came:'come', ran:'run', took:'take', gave:'give', told:'tell',
+              made:'make', knew:'know', ate:'eat', drank:'drink', spoke:'speak', wrote:'write',
+              broke:'break', chose:'choose', drove:'drive', fell:'fall', found:'find', got:'get',
+              heard:'hear', left:'leave', lost:'lose', met:'meet', paid:'pay', said:'say', sent:'send',
+              slept:'sleep', stole:'steal', thought:'think', won:'win', wore:'wear'
+            }[m[2].toLowerCase()] || m[2];
+            return `${m[1]} ${matchCase(m[2], base)}`;
+          },
+          msg: (m) => `Use base verb after "${m[1]}"`,
+          skipSlug: true
+        },
+        // "to" vs "too"
+        {
+          id: 'to-too-adj',
+          re: new RegExp(`\\b(to)\\s+(much|many|late|early|big|small|fast|slow|hot|cold|dark|loud|quiet|far|close|hard|easy|good|bad|old|young|long|short|tired|busy|scared|weak|strong)\\b${PRED_END}`, 'i'),
+          fix: (m) => `${matchCase(m[1], 'too')} ${m[2]}`,
+          msg: (m) => `Did you mean "too ${m[2]}"?`,
+          skipSlug: true
+        },
+        // "quiet" vs "quite"
+        {
+          id: 'quite-quiet',
+          re: /\b(be|stay|keep|too|so|dead|very|real|all)\s+(quite)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'quiet')}`,
+          msg: (m) => `Did you mean "${m[1]} quiet"?`,
+          skipSlug: true
+        },
+        // "breath" vs "breathe"
+        {
+          id: 'breath-breathe',
+          re: /\b(to|can't|cant|cannot|don't|dont|just|let me|barely|need to|try to)\s+(breath)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'breathe')}`,
+          msg: (m) => `Did you mean "${m[1]} breathe" (verb)?`,
+          skipSlug: true
+        },
+        // "fewer" vs "less" for countable nouns
+        {
+          id: 'less-fewer',
+          re: /\b(less)\s+(people|things|times|words|lines|scenes|minutes|seconds|hours|days|years|dollars|choices|options|problems|questions|mistakes|cars|guns|bullets|shots|guys|kids)\b/i,
+          fix: (m) => `${matchCase(m[1], 'fewer')} ${m[2]}`,
+          msg: (m) => `Consider "fewer ${m[2]}" for countable nouns`,
+          skipSlug: true
+        },
+        // "suppose to" / "use to"
+        {
+          id: 'suppose-to',
+          re: /\b(suppose|use)\s+to\b/i,
+          fix: (m) => `${m[1]}d to`,
+          msg: (m) => `Did you mean "${m[1]}d to"?`,
+          skipSlug: true
+        },
+        // Common idiom & usage errors
+        {
+          id: 'intensive-purposes',
+          re: /\bfor all intensive purposes\b/i,
+          fix: () => 'for all intents and purposes',
+          msg: () => 'Did you mean "for all intents and purposes"?',
+          skipSlug: true
+        },
+        {
+          id: 'one-in-the-same',
+          re: /\bone in the same\b/i,
+          fix: () => 'one and the same',
+          msg: () => 'Did you mean "one and the same"?',
+          skipSlug: true
+        },
+        {
+          id: 'escape-goat',
+          re: /\bescape goat\b/i,
+          fix: () => 'scapegoat',
+          msg: () => 'Did you mean "scapegoat"?',
+          skipSlug: true
+        },
+        {
+          id: 'mute-point',
+          re: /\bmute point\b/i,
+          fix: () => 'moot point',
+          msg: () => 'Did you mean "moot point"?',
+          skipSlug: true
+        },
+        {
+          id: 'irregardless',
+          re: /\birregardless\b/i,
+          fix: (m) => matchCase(m[0], 'regardless'),
+          msg: () => 'Use "regardless" instead of "irregardless"',
+          skipSlug: true
+        },
+        {
+          id: 'could-care-less',
+          re: /\b(could)\s+care less\b/i,
+          fix: (m) => `${matchCase(m[1], "couldn't")} care less`,
+          msg: () => 'Did you mean "couldn\'t care less"?',
+          skipSlug: true
+        },
+        // Double comparatives
+        {
+          id: 'double-comp',
+          re: /\b(more)\s+(better|worse|faster|slower|bigger|smaller|easier|harder|older|younger|stronger|weaker|smarter|higher|lower)\b/i,
+          fix: (m) => m[2],
+          msg: (m) => `Redundant "${m[1]}" — just use "${m[2]}"`,
+          skipSlug: true
+        },
+        // Classic wordiness / redundancy
+        {
+          id: 'redundancy',
+          re: /\b(return back|repeat again|revert back|past history|end result|unexpected surprise|advance warning|free gift|close proximity)\b/i,
+          fix: (m) => {
+            const map = {
+              'return back':'return', 'repeat again':'repeat', 'revert back':'revert',
+              'past history':'history', 'end result':'result', 'unexpected surprise':'surprise',
+              'advance warning':'warning', 'free gift':'gift', 'close proximity':'proximity'
+            };
+            return matchCase(m[0], map[m[0].toLowerCase()] || m[0]);
+          },
+          msg: (m) => `Possible redundancy: "${m[0]}"`,
+          skipSlug: true
+        },
+        // Misplaced trailing apostrophes in contractions (e.g. "dont'", "cant'")
+        {
+          id: 'bad-apostrophe',
+          re: /\b(dont|cant|wont|didnt|doesnt|isnt|arent|wasnt|werent|shouldnt|couldnt|wouldnt|havent|hasnt|hadnt)'(?=\s|$|[.,!?])/i,
+          fix: (m) => {
+            const map = {
+              dont:"don't", cant:"can't", wont:"won't", didnt:"didn't", doesnt:"doesn't",
+              isnt:"isn't", arent:"aren't", wasnt:"wasn't", werent:"weren't", shouldnt:"shouldn't",
+              couldnt:"couldn't", wouldnt:"wouldn't", havent:"haven't", hasnt:"hasn't", hadnt:"hadn't"
+            };
+            return matchCase(m[1], map[m[1].toLowerCase()] || m[0]);
+          },
+          msg: (m) => `Misplaced apostrophe in "${m[0]}"`,
+          skipSlug: true
+        },
+        // "passed" vs "past"
+        {
+          id: 'past-passed',
+          re: /\b(walks|walked|runs|ran|drives|drove|moves|moved|steps|stepped|flies|flew|slides|slid|slips|slipped|brushes|brushed)\s+(passed)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'past')}`,
+          msg: (m) => `Did you mean "${m[1]} past"?`,
+          skipSlug: true
+        },
+        // "weather" vs "whether"
+        {
+          id: 'weather-whether',
+          re: /\b(weather)\s+(or not|you|he|she|we|they|it|I)\b/i,
+          fix: (m) => `${matchCase(m[1], 'whether')} ${m[2]}`,
+          msg: (m) => `Did you mean "whether ${m[2]}"?`,
+          skipSlug: true
+        },
+        // "advise" vs "advice"
+        {
+          id: 'advise-advice',
+          re: /\b(my|your|his|her|their|our|good|bad|some|a piece of)\s+(advise)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'advice')}`,
+          msg: (m) => `Did you mean "${m[1]} advice" (noun)?`,
+          skipSlug: true
+        },
+        // "accept" vs "except"
+        {
+          id: 'accept-except',
+          re: /\b(everyone|everybody|everything|anyone|anybody|anything|all|nothing|nobody)\s+(accept)\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'except')}`,
+          msg: (m) => `Did you mean "${m[1]} except"?`,
           skipSlug: true
         }
       ];
@@ -3595,113 +3971,6 @@
         }
       }
 
-      // Opt-in LanguageTool NLP Deep Check (Grammarly / Google Docs-level grammar)
-      async function runDeepGrammarCheck() {
-        const raw = els.editor.value;
-        const statusEl = $('deep-check-status');
-        const btn = $('btn-deep-check');
-        const clearBtn = $('btn-deep-clear');
-        if (!raw.trim()) {
-          showToast('Write some text before running Deep Check');
-          return;
-        }
-        if (state.deepCheckBusy) return;
-        state.deepCheckBusy = true;
-        if (btn) btn.disabled = true;
-        if (statusEl) statusEl.textContent = 'Checking with LanguageTool NLP…';
-
-        // Strip notes/boneyards while preserving exact character offsets & line numbers
-        const { cleanLines } = stripNotesAndBoneyard(raw);
-        const rawLines = raw.split('\n');
-        const cleanText = cleanLines.join('\n').slice(0, 20000);
-        if (raw.length > 20000) {
-          showToast('Checking first 20,000 characters (LanguageTool free limit)');
-        }
-
-        // Precompute line start offsets for O(log n) mapping
-        const lineStarts = [0];
-        for (let i = 0; i < cleanText.length; i++) {
-          if (cleanText.charCodeAt(i) === 10) lineStarts.push(i + 1);
-        }
-        const offsetToLine = (off) => {
-          let lo = 0, hi = lineStarts.length - 1;
-          while (lo < hi) {
-            const mid = (lo + hi + 1) >> 1;
-            if (lineStarts[mid] <= off) lo = mid;
-            else hi = mid - 1;
-          }
-          return lo;
-        };
-
-        try {
-          const body = new URLSearchParams({ text: cleanText, language: 'en-US' });
-          const res = await fetch('https://api.languagetool.org/v2/check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: body.toString()
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-
-          // Map scene headings / dialogue / action context per line from parsed scenes
-          const p = state.parsed;
-          const slugLineSet = new Set(p ? p.scenes.map(s => s.lineIndex) : []);
-          const dialLineSet = new Set();
-          if (p && p.pages) {
-            p.pages.forEach(pg => pg.forEach(pl => {
-              if (pl.type === 'dialogue' && pl.lineIndex >= 0) dialLineSet.add(pl.lineIndex);
-            }));
-          }
-
-          const mapped = [];
-          (data.matches || []).forEach((mt, idx) => {
-            if (mapped.length >= 150) return;
-            const ruleId = mt.rule?.id || `lt-${idx}`;
-            // Skip pure whitespace/screenplay formatting rules that fight Fountain syntax
-            if (ruleId === 'WHITESPACE_RULE' || ruleId === 'UPPERCASE_SENTENCE_START' && slugLineSet.has(offsetToLine(mt.offset))) return;
-            const lineIndex = offsetToLine(mt.offset);
-            const colStart = mt.offset - lineStarts[lineIndex];
-            const srcLine = rawLines[lineIndex] || '';
-            const word = cleanText.slice(mt.offset, mt.offset + mt.length);
-            const isSlug = slugLineSet.has(lineIndex);
-            const ctxType = isSlug ? 'slugline' : (dialLineSet.has(lineIndex) ? 'dialogue' : 'action');
-            // Skip character cue ALL-CAPS false positives
-            if (!isSlug && !dialLineSet.has(lineIndex) && srcLine.trim() === srcLine.trim().toUpperCase() && /^[A-Z\s.'()-]+$/.test(srcLine.trim())) return;
-
-            const occKey = makeOccKey(lineIndex, `lt:${ruleId}`, word);
-            if (isExcepted(occKey)) return;
-            const rep = mt.replacements && mt.replacements[0] ? mt.replacements[0].value : null;
-            mapped.push({
-              id: `lt:${lineIndex}:${mt.offset}:${ruleId}`,
-              ruleId: `lt:${ruleId}`,
-              exceptionKey: occKey,
-              source: 'languagetool',
-              contextType: ctxType,
-              lineIndex,
-              word,
-              suggestion: rep || 'Review',
-              message: mt.message || 'Grammar/spelling suggestion',
-              context: srcLine.trim().slice(0, 60),
-              replaceFn: rep !== null
-                ? (line) => line.slice(0, colStart) + rep + line.slice(colStart + mt.length)
-                : null
-            });
-          });
-
-          state.deepProofIssues = mapped;
-          if (clearBtn) clearBtn.classList.toggle('hidden', mapped.length === 0);
-          if (statusEl) statusEl.textContent = `Deep Check found ${mapped.length} NLP suggestion${mapped.length === 1 ? '' : 's'}.`;
-          renderAssistPanel();
-          showToast(`Deep Check complete: ${mapped.length} finding${mapped.length === 1 ? '' : 's'}`);
-        } catch (err) {
-          if (statusEl) statusEl.textContent = 'Deep Check unavailable (offline or rate-limited). Local checker active.';
-          showToast('Could not reach LanguageTool API — using built-in checker');
-        } finally {
-          state.deepCheckBusy = false;
-          if (btn) btn.disabled = false;
-        }
-      }
-
       // =========================================================================
       // SETTINGS APPLICATION (REAL-TIME)
       // =========================================================================
@@ -3842,16 +4111,17 @@
       }
 
       function syncEditorScroll() {
+        // Sync backdrop & gutter synchronously so dragging to auto-scroll never drifts 1 frame
+        const st = els.editor.scrollTop;
+        const sl = els.editor.scrollLeft;
+        els.gutter.scrollTop = st;
+        els.backdrop.scrollTop = st;
+        els.backdrop.scrollLeft = sl;
         if (state.scrollRafId) return;
         state.scrollRafId = requestAnimationFrame(() => {
           state.scrollRafId = null;
-          const st = els.editor.scrollTop;
-          const sl = els.editor.scrollLeft;
-          els.gutter.scrollTop = st;
-          els.backdrop.scrollTop = st;
-          els.backdrop.scrollLeft = sl;
           const { lineIndex } = getCursorLineIndex();
-          const topPx = 16 + lineIndex * getLineHeightPx() - st;
+          const topPx = 16 + lineIndex * getLineHeightPx() - els.editor.scrollTop;
           els.lineHighlight.style.transform = `translate3d(0, ${topPx}px, 0)`;
         });
       }
@@ -4177,7 +4447,7 @@
               e.stopPropagation();
               const orig = state.scripts.find(x => x.id === dupId);
               if (orig) {
-                const copy = createNewScriptObj(orig.name + ' (Copy)', orig.content);
+                const copy = createNewScriptObj(orig.name + ' (Copy)', orig.content, orig.settings, orig.exceptions);
                 copy.customSceneNames = { ...orig.customSceneNames };
                 state.scripts.unshift(copy);
                 switchActiveScript(copy.id);
@@ -4211,20 +4481,21 @@
       }
 
       function switchActiveScript(id) {
+        // Save current script's prefs before switching away
+        syncStateToActiveScript();
         state.activeScriptId = id;
         const sc = getActiveScript();
+        applyActiveScriptPrefs();
         els.editor.value = sc ? sc.content : '';
         state.lastHighlightedVal = null;
         state.lastGutterCount = 0;
         state.hcDismissed = new Set();
-        state.deepProofIssues = [];
-        if ($('btn-deep-clear')) $('btn-deep-clear').classList.add('hidden');
-        if ($('deep-check-status')) $('deep-check-status').textContent = 'Uses free LanguageTool NLP API on click only (private by default).';
         state.sessionStartScriptId = id;
         state.sessionStartWords = countWords(els.editor.value);
         state.goalCelebrated = false;
         state.healthCelebrated = false;
         state.lastMilestonePages = 0;
+        applySettingsToDOM();
         updateLineGutter(true);
         renderSyntaxHighlight(true);
         runFullParseAndRender();
@@ -4356,15 +4627,8 @@
           });
         }
 
-        // 2. Spelling & Grammar Issues (local context-aware + optional LanguageTool NLP)
-        const activeDeep = (state.deepProofIssues || []).filter(i => !isExcepted(i.exceptionKey));
+        // 2. Spelling & Grammar Issues (built-in context-aware checker, per-script exceptions)
         const combinedProof = [...p.proofIssues];
-        activeDeep.forEach(di => {
-          const dup = combinedProof.some(li => li.lineIndex === di.lineIndex && (li.word || '').toLowerCase() === (di.word || '').toLowerCase());
-          if (!dup) combinedProof.push(di);
-        });
-        combinedProof.sort((a, b) => a.lineIndex - b.lineIndex);
-
         els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}`;
         els.assistBadge.textContent = p.contdIssues.length + combinedProof.length;
         els.assistBadge.classList.toggle('hidden', p.contdIssues.length + combinedProof.length === 0);
@@ -4376,16 +4640,12 @@
             const ctx = iss.contextType || 'action';
             const isSlug = ctx === 'slugline';
             const isDial = ctx === 'dialogue';
-            const isLt = iss.source === 'languagetool';
             const cardBorder = isSlug ? 'border-l-4 border-l-rose-500 border-rose-500/30' : 'border-subtle';
             const ctxBadge = isSlug
               ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">Slugline</span>`
               : isDial
                 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-500/15 text-sky-400 border border-sky-500/30">Dialogue</span>`
                 : `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium surface-elevated text-secondary">Action</span>`;
-            const srcBadge = isLt
-              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-violet-500/15 text-violet-400 border border-violet-500/30">NLP</span>`
-              : '';
             const promptText = isSlug
               ? 'Check slugline — likely mistake!'
               : isDial
@@ -4402,7 +4662,6 @@
                   <span class="flex items-center gap-1.5">
                     <span class="font-semibold ${lnCls}">Ln ${iss.lineIndex + 1}</span>
                     ${ctxBadge}
-                    ${srcBadge}
                   </span>
                 </div>
                 <div class="text-[10.5px] ${promptCls} mt-1">${promptText}</div>
@@ -4422,8 +4681,6 @@
                 const lines = els.editor.value.split('\n');
                 if (lines[iss.lineIndex] !== undefined) {
                   lines[iss.lineIndex] = iss.replaceFn(lines[iss.lineIndex]);
-                  // Remove applied deep issue so stale offset can't re-apply
-                  if (isLt) state.deepProofIssues = state.deepProofIssues.filter(x => x.id !== iss.id);
                   setEditorContent(lines.join('\n'));
                   showToast(`Fixed line ${iss.lineIndex + 1}`);
                 }
@@ -5149,14 +5406,21 @@
           const path = createSvgEl('path', {
             d,
             fill: 'none',
-            stroke: isLinked ? 'var(--accent)' : 'var(--border-strong)',
+            stroke: isLinked ? (e.isVoOnly ? '#c084fc' : 'var(--accent)') : 'var(--border-strong)',
             'stroke-width': sw,
-            'stroke-opacity': isLinked ? (activeChar ? 0.85 : 0.42) : 0.08,
+            'stroke-opacity': isLinked ? (activeChar ? 0.85 : 0.48) : 0.08,
+            'stroke-dasharray': e.isVoOnly ? '5,4' : 'none',
             class: 'transition-all duration-150 cursor-pointer'
           });
+          const modeLabel = e.isVoOnly
+            ? `V.O. only (${e.voSharedScenes} scene${e.voSharedScenes === 1 ? '' : 's'})`
+            : e.voSharedScenes > 0
+              ? `Physical: ${e.physicalSharedScenes} · V.O.: ${e.voSharedScenes}`
+              : `Physical: ${e.physicalSharedScenes}`;
           path.addEventListener('mouseenter', (ev) => showTooltip(ev, `
             <div class="font-semibold">${escapeHtml(e.source)} ↔ ${escapeHtml(e.target)}</div>
             <div class="text-secondary font-mono">${e.sharedScenes} shared scene${e.sharedScenes === 1 ? '' : 's'} · ${e.combinedWords} words</div>
+            <div class="text-muted text-[11px] font-mono">${modeLabel}</div>
           `));
           path.addEventListener('mousemove', moveTooltip);
           path.addEventListener('mouseleave', hideTooltip);
@@ -6216,11 +6480,21 @@
           cells.className = 'flex-1 flex gap-[2px] h-4';
           p.scenes.forEach((sc) => {
             const present = sc.characters.has(c.name);
+            const isPhys = sc.physicalChars ? sc.physicalChars.has(c.name) : present;
+            const isVo = sc.voChars ? sc.voChars.has(c.name) : false;
+            const voOnly = isVo && !isPhys;
             const cell = document.createElement('div');
             cell.className = 'flex-1 rounded-[2px] cursor-pointer transition-opacity hover:opacity-80';
-            cell.style.backgroundColor = present ? PALETTE[ci % PALETTE.length] : 'var(--bg-elevated)';
-            cell.style.opacity = present ? '0.9' : '0.45';
-            cell.addEventListener('mouseenter', (e) => showTooltip(e, `<div class="font-semibold">${escapeHtml(c.name)} · Scene ${sc.sceneNumLabel}</div><div class="text-secondary font-mono">${present ? `${sc.charWords[c.name] || 0} words spoken` : 'Not speaking'}</div>`));
+            if (voOnly) {
+              cell.style.backgroundColor = 'transparent';
+              cell.style.border = `1.5px dashed ${PALETTE[ci % PALETTE.length]}`;
+              cell.style.opacity = '0.9';
+            } else {
+              cell.style.backgroundColor = present ? PALETTE[ci % PALETTE.length] : 'var(--bg-elevated)';
+              cell.style.opacity = present ? '0.9' : '0.45';
+            }
+            const status = !present ? 'Not speaking' : (voOnly ? `${sc.charWords[c.name] || 0}w · V.O. only` : (isVo ? `${sc.charWords[c.name] || 0}w · Physical + V.O.` : `${sc.charWords[c.name] || 0} words spoken`));
+            cell.addEventListener('mouseenter', (e) => showTooltip(e, `<div class="font-semibold">${escapeHtml(c.name)} · Scene ${sc.sceneNumLabel}</div><div class="text-secondary font-mono">${status}</div>`));
             cell.addEventListener('mousemove', moveTooltip);
             cell.addEventListener('mouseleave', hideTooltip);
             cell.addEventListener('click', () => scrollToLine(sc.lineIndex));
@@ -6367,9 +6641,13 @@
                 showTooltip(ev, `<div class="font-semibold">${escapeHtml(chars[r])}</div><div class="text-muted text-[11px]">Self-intersection</div>`);
               } else {
                 const scList = edge && edge.sceneNums.length ? `Scenes: ${edge.sceneNums.slice(0, 10).join(', ')}${edge.sceneNums.length > 10 ? '…' : ''}` : 'No shared scenes';
+                const modeLine = edge
+                  ? (edge.isVoOnly ? `V.O. only (${edge.voSharedScenes})` : (edge.voSharedScenes > 0 ? `Physical: ${edge.physicalSharedScenes} · V.O.: ${edge.voSharedScenes}` : `Physical: ${edge.physicalSharedScenes}`))
+                  : '';
                 showTooltip(ev, `
                   <div class="font-semibold">${escapeHtml(chars[r])} ↔ ${escapeHtml(chars[c])}</div>
                   <div class="font-mono accent-text">${val} shared scene${val === 1 ? '' : 's'}</div>
+                  ${modeLine ? `<div class="text-secondary text-[11px] font-mono">${modeLine}</div>` : ''}
                   <div class="text-muted text-[11px]">${scList}</div>
                 `);
               }
@@ -6817,6 +7095,82 @@
         container.appendChild(svg);
       }
 
+      // 20. Slugline Names & He/She Pronouns Mentions
+      function renderSlugMentionsChart() {
+        const p = state.parsed;
+        const container = $('chart-slug-mentions');
+        if (!container) return;
+        const sm = p && p.slugMentions;
+        if (!p || !p.scenes.length || !sm || (sm.totalNames === 0 && sm.totalPronouns === 0)) {
+          container.innerHTML = `<div class="text-xs text-muted py-6 text-center">No character names or he/him/his/she/her/hers pronouns detected inside sluglines yet. (e.g. <code class="font-mono">INT. SARAH'S BEDROOM - NIGHT</code> or <code class="font-mono">EXT. HIS CAR - DAY</code>)</div>`;
+          return;
+        }
+        const pTot = Math.max(1, sm.heTotal + sm.sheTotal);
+        const pc = sm.pronounCounts;
+        const namesHtml = sm.names.length
+          ? sm.names.slice(0, 12).map((n, i) => `
+              <button type="button" data-slug-jump="${n.scenes[0].lineIndex}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg surface-elevated border border-subtle hover-accent-border text-xs font-mono transition cursor-pointer">
+                <span class="w-2 h-2 rounded-full" style="background:${PALETTE[i % PALETTE.length]}"></span>
+                <span class="font-semibold text-primary">${escapeHtml(n.name)}</span>
+                <span class="text-muted">${n.count}×</span>
+              </button>`).join('')
+          : `<span class="text-xs text-muted">None</span>`;
+
+        const scenesHtml = sm.scenes.slice(0, 14).map((sc) => {
+          const tags = [
+            ...sc.slugMentions.names.map(n => `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 font-mono text-[10px]">${escapeHtml(n)}</span>`),
+            ...sc.slugMentions.pronouns.map(pw => `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-mono text-[10px]">${pw}</span>`)
+          ].join(' ');
+          return `
+            <button type="button" data-slug-jump="${sc.lineIndex}" class="w-full text-left px-3 py-2 rounded-lg surface-elevated border border-subtle hover-accent-border flex flex-wrap items-center justify-between gap-2 text-xs transition cursor-pointer">
+              <span class="font-mono text-primary truncate"><span class="text-muted mr-2">Sc ${escapeHtml(sc.sceneNumLabel)}</span>${escapeHtml(sc.displaySlug)}</span>
+              <span class="flex flex-wrap items-center gap-1">${tags}</span>
+            </button>`;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            <div class="surface-elevated border border-subtle rounded-xl p-3">
+              <div class="text-[11px] text-muted">Name Mentions in Sluglines</div>
+              <div class="text-2xl font-bold font-mono text-sky-400 mt-1">${sm.totalNames}</div>
+              <div class="text-[10.5px] text-muted">${sm.names.length} unique character${sm.names.length === 1 ? '' : 's'}</div>
+            </div>
+            <div class="surface-elevated border border-subtle rounded-xl p-3">
+              <div class="text-[11px] text-muted">He / Him / His</div>
+              <div class="text-2xl font-bold font-mono text-amber-400 mt-1">${sm.heTotal}</div>
+              <div class="text-[10.5px] text-muted font-mono">he:${pc.he} · him:${pc.him} · his:${pc.his}</div>
+            </div>
+            <div class="surface-elevated border border-subtle rounded-xl p-3">
+              <div class="text-[11px] text-muted">She / Her / Hers</div>
+              <div class="text-2xl font-bold font-mono text-pink-400 mt-1">${sm.sheTotal}</div>
+              <div class="text-[10.5px] text-muted font-mono">she:${pc.she} · her:${pc.her} · hers:${pc.hers}</div>
+            </div>
+          </div>
+          ${sm.totalPronouns > 0 ? `
+          <div class="mb-4 space-y-1">
+            <div class="flex justify-between text-[11px] font-mono text-secondary">
+              <span>He/Him/His: ${Math.round((sm.heTotal / pTot) * 100)}%</span>
+              <span>She/Her/Hers: ${Math.round((sm.sheTotal / pTot) * 100)}%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-black/25">
+              <div class="h-full bg-amber-400" style="width:${(sm.heTotal / pTot) * 100}%"></div>
+              <div class="h-full bg-pink-400" style="width:${(sm.sheTotal / pTot) * 100}%"></div>
+            </div>
+          </div>` : ''}
+          <div class="mb-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">Referenced Characters</div>
+            <div class="flex flex-wrap gap-1.5">${namesHtml}</div>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">Flagged Sluglines (${sm.scenes.length})</div>
+            <div class="space-y-1.5 max-h-56 overflow-y-auto">${scenesHtml}</div>
+          </div>
+        `;
+        container.querySelectorAll('[data-slug-jump]').forEach(btn => {
+          btn.addEventListener('click', () => scrollToLine(Number(btn.dataset.slugJump)));
+        });
+      }
+
       function renderAllAnalytics() {
         renderFactsPanel();
         renderNetworkChart();
@@ -6840,6 +7194,7 @@
         renderFlavorStatsCard();
         renderCharLifespanChart();
         renderCastSpotlightChart();
+        renderSlugMentionsChart();
       }
 
       // =========================================================================
@@ -8463,17 +8818,30 @@ FADE OUT.`;
           }
         });
 
-        // Drag & Drop .fountain files
+        // Drag & Drop .fountain files ONLY (never hijack internal text-selection drags!)
+        const isFileDrag = (e) => {
+          const types = e.dataTransfer && e.dataTransfer.types;
+          if (!types) return false;
+          for (let i = 0; i < types.length; i++) {
+            if (types[i] === 'Files') return true;
+          }
+          return false;
+        };
         window.addEventListener('dragover', (e) => {
+          if (!isFileDrag(e)) return;
           e.preventDefault();
           els.dropOverlay.classList.add('active');
         });
         els.dropOverlay.addEventListener('dragleave', () => els.dropOverlay.classList.remove('active'));
         window.addEventListener('drop', (e) => {
+          if (!isFileDrag(e)) return;
           e.preventDefault();
           els.dropOverlay.classList.remove('active');
           if (e.dataTransfer.files && e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]);
         });
+        // Prevent accidental ghost-drag from gutter/backdrop chrome
+        els.gutter.addEventListener('dragstart', (e) => e.preventDefault());
+        els.backdrop.addEventListener('dragstart', (e) => e.preventDefault());
 
         // Outline filter
         els.outlineFilter.addEventListener('input', renderOutline);
@@ -8496,14 +8864,7 @@ FADE OUT.`;
           state.exceptions = [];
           persistNow();
           runFullParseAndRender();
-          showToast('Cleared remembered exceptions');
-        });
-        $('btn-deep-check').addEventListener('click', runDeepGrammarCheck);
-        $('btn-deep-clear').addEventListener('click', () => {
-          state.deepProofIssues = [];
-          $('btn-deep-clear').classList.add('hidden');
-          $('deep-check-status').textContent = 'Uses free LanguageTool NLP API on click only (private by default).';
-          renderAssistPanel();
+          showToast('Cleared exceptions for this script');
         });
 
         // Preview zoom
