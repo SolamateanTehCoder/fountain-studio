@@ -7570,12 +7570,12 @@ FADE OUT.`;
           ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-black/25'
           : `px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono ${clsMap[statusTone] || clsMap.emerald}`;
         badge.textContent = score;
-        if (score === 100 && state.health.metrics.totalScenes >= 2 && !state.healthCelebrated) {
+        // Celebrate 100/100 only once per script session, and only when viewing Health
+        // (never interrupt typing when score dips mid-line and bounces back to 100)
+        if (state.view === 'health' && score === 100 && state.health.metrics.totalScenes >= 2 && !state.healthCelebrated) {
           state.healthCelebrated = true;
           launchConfetti();
           showToast('100/100 Production Ready! Clean screenplay!');
-        } else if (score < 100) {
-          state.healthCelebrated = false;
         }
       }
 
@@ -8249,6 +8249,49 @@ FADE OUT.`;
               e.preventDefault();
               els.editor.setSelectionRange(s + 1, s + 1);
               return;
+            }
+          }
+
+          // Keep auto-closed ), ], and * on the current line when pressing Enter right before them
+          if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const s = els.editor.selectionStart;
+            const en = els.editor.selectionEnd;
+            if (s === en) {
+              const val = els.editor.value;
+              const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+              const lineEnd = val.indexOf('\n', s);
+              const actualEnd = lineEnd === -1 ? val.length : lineEnd;
+              const before = val.slice(lineStart, s);
+              const after = val.slice(s, actualEnd);
+              const closeMatch = after.match(/^([)*\]]+)\s*$/);
+              if (closeMatch) {
+                const closers = closeMatch[1];
+                const beforeClean = before.replace(/\\[*()[\]]/g, '');
+                let unclosedParen = 0;
+                let unclosedBracket = 0;
+                let starCount = 0;
+                for (let ci = 0; ci < beforeClean.length; ci++) {
+                  const ch = beforeClean[ci];
+                  if (ch === '(') unclosedParen++;
+                  else if (ch === ')' && unclosedParen > 0) unclosedParen--;
+                  else if (ch === '[') unclosedBracket++;
+                  else if (ch === ']' && unclosedBracket > 0) unclosedBracket--;
+                  else if (ch === '*') starCount++;
+                }
+                const afterParens = (closers.match(/\)/g) || []).length;
+                const afterBrackets = (closers.match(/\]/g) || []).length;
+                const afterStars = (closers.match(/\*/g) || []).length;
+                const validParen = afterParens === 0 || unclosedParen >= afterParens;
+                const validBracket = afterBrackets === 0 || unclosedBracket >= afterBrackets;
+                const validStar = afterStars === 0 || (starCount > 0 && (starCount % 2) === (afterStars % 2));
+                if (validParen && validBracket && validStar) {
+                  e.preventDefault();
+                  insertTextAtRange(actualEnd, actualEnd, '\n', actualEnd + 1, actualEnd + 1);
+                  scheduleSyntaxHighlight();
+                  scheduleActiveLineHighlight();
+                  return;
+                }
+              }
             }
           }
 
