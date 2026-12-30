@@ -6,6 +6,8 @@
   <title>Fountain Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="vendor/typo.js"></script>
+  <script src="vendor/en-us-dict.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet" />
@@ -1230,6 +1232,54 @@
           </div>
           <div id="chart-slug-mentions" class="w-full"></div>
         </div>
+
+        <!-- 21. Bechdel Test & Reverse Bechdel Test -->
+        <div class="surface-card border border-subtle rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Bechdel Test &amp; Reverse Bechdel Test</h2>
+              <p class="text-xs text-muted">Uses V.O.-aware conversations &amp; auto-detected character genders (click any character pill below to override per script).</p>
+            </div>
+            <div id="bechdel-overall-badges" class="flex flex-wrap items-center gap-2 text-[11px] font-bold"></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="surface-elevated border border-subtle rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold text-primary">Bechdel Test (Women)</h3>
+                <span id="bechdel-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold border"></span>
+              </div>
+              <div id="bechdel-checks" class="space-y-1 text-[11px]"></div>
+              <div id="chart-bechdel-pie" class="h-[200px] w-full"></div>
+            </div>
+            <div class="surface-elevated border border-subtle rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold text-primary">Reverse Bechdel Test (Men)</h3>
+                <span id="rev-bechdel-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold border"></span>
+              </div>
+              <div id="rev-bechdel-checks" class="space-y-1 text-[11px]"></div>
+              <div id="chart-rev-bechdel-pie" class="h-[200px] w-full"></div>
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1 border-t border-subtle">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold uppercase tracking-wider text-muted">Cast Gender Assignments (Click to cycle F / M / ?)</span>
+              <span id="bechdel-cast-summary" class="font-mono text-secondary"></span>
+            </div>
+            <div id="bechdel-gender-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 22. Characters Ordered by Action Lines -->
+        <div class="surface-card border border-subtle rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold">Characters by Action Lines</h2>
+              <p class="text-xs text-muted">Speaking characters ordered by how many action lines feature their name. Click a row to jump to their first action line.</p>
+            </div>
+            <span id="char-action-lines-meta" class="text-[11px] font-mono text-secondary"></span>
+          </div>
+          <div id="chart-char-action-lines" class="w-full space-y-1.5"></div>
+        </div>
       </section>
 
       <!-- HEALTH CHECKER PANE (Fountain Script Health Checker) -->
@@ -1854,7 +1904,8 @@
               ...scr,
               customSceneNames: (scr.customSceneNames && typeof scr.customSceneNames === 'object') ? scr.customSceneNames : {},
               settings: (scr.settings && typeof scr.settings === 'object') ? { ...DEFAULT_SETTINGS, ...scr.settings } : { ...baseSettings },
-              exceptions: Array.isArray(scr.exceptions) ? [...scr.exceptions] : [...baseEx]
+              exceptions: Array.isArray(scr.exceptions) ? [...scr.exceptions] : [...baseEx],
+              characterGenders: (scr.characterGenders && typeof scr.characterGenders === 'object') ? { ...scr.characterGenders } : {}
             }));
           } else {
             // Start with a completely empty editor — no sample script or placeholder text
@@ -1923,7 +1974,7 @@
         return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
       }
 
-      function createNewScriptObj(name = 'Untitled Script', content = '', settings = null, exceptions = null) {
+      function createNewScriptObj(name = 'Untitled Script', content = '', settings = null, exceptions = null, characterGenders = null) {
         return {
           id: 'scr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
           name,
@@ -1931,6 +1982,7 @@
           customSceneNames: {},
           settings: settings ? { ...DEFAULT_SETTINGS, ...settings } : { ...DEFAULT_SETTINGS },
           exceptions: Array.isArray(exceptions) ? [...exceptions] : [],
+          characterGenders: (characterGenders && typeof characterGenders === 'object') ? { ...characterGenders } : {},
           updatedAt: Date.now()
         };
       }
@@ -2259,6 +2311,27 @@
           currentSpeechWords = 0;
         };
 
+        // Pre-scan speaking character cues so Hunspell never flags cast names (in dialogue, action, or sluglines)
+        const knownTokens = new Set();
+        let prePrevMeta = false;
+        for (let i = bodyStartLine; i < cleanLines.length; i++) {
+          const pl = cleanLines[i];
+          const pt = pl.trim();
+          if (!pt) { prePrevMeta = false; continue; }
+          if (/^#{1,6}\s*/.test(pt) || (pt.startsWith('=') && !pt.startsWith('==='))) { prePrevMeta = true; continue; }
+          const pPrevBlank = i === bodyStartLine || cleanLines[i - 1].trim() === '' || prePrevMeta;
+          prePrevMeta = false;
+          const pNext = i + 1 < cleanLines.length ? cleanLines[i + 1] : '';
+          if (pPrevBlank && isCharacterCue(pl, true, pNext)) {
+            const cn = cleanCharacterName(pt);
+            cn.split(/[^A-Za-z']+/).forEach((tok) => {
+              const low = tok.replace(/^'+|'+$/g, '').toLowerCase();
+              if (low.length >= 2) knownTokens.add(low);
+            });
+          }
+        }
+        const proofMetaBase = { knownTokens };
+
         // Track dialogue blocks for Dual Dialogue (^)
         let lastDialogueBlockStartIdx = -1;
 
@@ -2387,7 +2460,7 @@
             };
             scenes.push(currentScene);
             outlineItems.push({ type: 'scene', scene: currentScene, lineIndex: i });
-            collectProofIssues(rawLine, i, 'slugline', proofIssues);
+            collectProofIssues(rawLine, i, 'slugline', proofIssues, proofMetaBase);
             elements.push({
               type: 'slugline',
               text: parsedSlug.displaySlug.toUpperCase(),
@@ -2526,6 +2599,7 @@
             const prevLine = i > bodyStartLine ? cleanLines[i - 1] : '';
             const nextLineRaw = i + 1 < cleanLines.length ? cleanLines[i + 1] : '';
             collectProofIssues(rawLine, i, 'dialogue', proofIssues, {
+              knownTokens,
               prevLine,
               nextLine: nextLineRaw,
               isSpeechStart: !speechHasDialogue
@@ -2552,6 +2626,7 @@
           const prevLine = i > bodyStartLine ? cleanLines[i - 1] : '';
           const nextLineRaw = i + 1 < cleanLines.length ? cleanLines[i + 1] : '';
           collectProofIssues(rawLine, i, 'action', proofIssues, {
+            knownTokens,
             prevLine,
             nextLine: nextLineRaw,
             isParagraphStart: prevBlank || lastElementType !== 'action'
@@ -2979,6 +3054,57 @@
           scenes: slugMentionScenes
         };
 
+        // Count action lines per character (reusing compiledAliases, deduped per line)
+        const charActionMap = {};
+        characters.forEach((c) => {
+          charActionMap[c.name] = {
+            name: c.name,
+            actionLines: 0,
+            actionWords: 0,
+            sceneSet: new Set(),
+            firstLine: -1,
+            samples: []
+          };
+        });
+        let totalActionLineCount = 0;
+        let attributedActionLines = 0;
+        for (const el of elements) {
+          if (el.type !== 'action' || !el.text) continue;
+          totalActionLineCount += 1;
+          const actUpper = String(el.text).toUpperCase();
+          const seenOnLine = new Set();
+          let matchedAny = false;
+          for (const al of compiledAliases) {
+            if (!seenOnLine.has(al.canonical) && al.re.test(actUpper)) {
+              seenOnLine.add(al.canonical);
+              matchedAny = true;
+              const entry = charActionMap[al.canonical];
+              if (!entry) continue;
+              entry.actionLines += 1;
+              entry.actionWords += countWords(el.text);
+              if (el.sceneIndex >= 0) entry.sceneSet.add(el.sceneIndex);
+              if (entry.firstLine < 0) entry.firstLine = el.lineIndex;
+              if (entry.samples.length < 2) {
+                const sn = String(el.text).trim();
+                entry.samples.push(sn.length > 90 ? sn.slice(0, 87) + '…' : sn);
+              }
+            }
+          }
+          if (matchedAny) attributedActionLines += 1;
+        }
+        const charActionLines = {
+          totalActionLines: totalActionLineCount,
+          attributedActionLines,
+          items: Object.values(charActionMap).map((e) => ({
+            name: e.name,
+            actionLines: e.actionLines,
+            actionWords: e.actionWords,
+            scenes: e.sceneSet.size,
+            firstLine: e.firstLine,
+            samples: e.samples
+          })).sort((a, b) => b.actionLines - a.actionLines || b.actionWords - a.actionWords || a.name.localeCompare(b.name))
+        };
+
         // Location aggregation (Zero "OTHER" grouping!)
         const locMap = {};
         for (const sc of scenes) {
@@ -3241,6 +3367,7 @@
           characters,
           edges,
           slugMentions,
+          charActionLines,
           locations,
           locationColorMap,
           speeches,
@@ -3944,15 +4071,21 @@
           });
         }
 
-        // 12. Typo dictionary scan (up to 3 distinct typos per line)
-        const wordRegex = /\b([A-Za-z]{2,})\b/g;
+        // 12. Typo dictionary + Open-Source Hunspell en_US (SCOWL 100k+ words) scan
+        const wordRegex = /\b([A-Za-z][A-Za-z'-]*[A-Za-z]|[A-Za-z]{2,})\b/g;
         let m;
         let lineTypos = 0;
         const seenTypos = new Set();
+        const knownTokens = meta.knownTokens || null;
         while ((m = wordRegex.exec(trimmed)) !== null && lineTypos < 3) {
-          const w = m[1];
+          const rawW = m[1];
+          // Strip possessive 's for dictionary lookup
+          const w = rawW.replace(/['’]s$/i, '');
+          if (w.length < 2) continue;
           const lower = w.toLowerCase();
-          if (TYPO_MAP[lower] && !seenTypos.has(lower) && !isExcepted(lower)) {
+          if (seenTypos.has(lower) || isExcepted(lower)) continue;
+
+          if (TYPO_MAP[lower]) {
             seenTypos.add(lower);
             lineTypos++;
             const sug = matchCase(w, TYPO_MAP[lower]);
@@ -3967,8 +4100,159 @@
               context: trimmed.slice(0, 60),
               replaceFn: (line) => line.replace(new RegExp(`\\b${escapeRegex(w)}\\b`), sug)
             });
+            continue;
+          }
+
+          // Real Hunspell en_US spellcheck (skips acronyms, character names, locations, URLs)
+          if (hunspellReady && hunspellDict && !isSlug) {
+            if (w.includes('-') || w.includes("'")) {
+              if (hunspellDict.check(w) || hunspellDict.check(lower)) continue;
+              if (w.includes('-')) {
+                const partsOk = w.split('-').every(pt => !pt || pt.length < 2 || hunspellDict.check(pt) || hunspellDict.check(pt.toLowerCase()));
+                if (partsOk) continue;
+              }
+            }
+            // Skip pure ALL-CAPS acronyms (e.g., FBI, CIA, SUV, HUD, POV, SFX) and known cast/locations
+            if (w.length <= 5 && w === w.toUpperCase() && !/[aeiou]/i.test(w)) continue;
+            if (w.length <= 4 && w === w.toUpperCase()) continue;
+            if (knownTokens && knownTokens.has(lower)) continue;
+            if (hunspellDict.check(w) || hunspellDict.check(lower)) continue;
+
+            seenTypos.add(lower);
+            lineTypos++;
+            const sugs = suggestSpellingFast(w, 3);
+            const topSug = sugs.length ? matchCase(w, sugs[0]) : null;
+            pushIssue({
+              id: `hs:${lineIndex}:${lower}`,
+              ruleId: `spell-${lower}`,
+              lineIndex,
+              word: w,
+              suggestion: topSug || 'Review',
+              message: topSug
+                ? `Spelling: "${w}" → "${topSug}"${sugs.length > 1 ? ` (or ${sugs.slice(1).map(x => matchCase(w, x)).join(', ')})` : ''}`
+                : `Unrecognized spelling: "${w}"`,
+              context: trimmed.slice(0, 60),
+              replaceFn: topSug ? (line) => line.replace(new RegExp(`\\b${escapeRegex(w)}\\b`), topSug) : null
+            });
+          } else if (hunspellReady && hunspellDict && isSlug) {
+            // In sluglines, only flag non-acronym words >= 4 chars not matching location abbreviations
+            if (w.length < 4 || (knownTokens && knownTokens.has(lower))) continue;
+            if (/^(INT|EXT|EST|CONT|CONT'D|POV|MOS|ECU|CU|MCU|MS|WS|LS|V\.O\.|O\.S\.)$/i.test(w)) continue;
+            if (hunspellDict.check(w) || hunspellDict.check(lower)) continue;
+            seenTypos.add(lower);
+            lineTypos++;
+            const sugs = suggestSpellingFast(w, 3);
+            const topSug = sugs.length ? matchCase(w, sugs[0]) : null;
+            if (!topSug) continue;
+            pushIssue({
+              id: `hs:${lineIndex}:${lower}`,
+              ruleId: `spell-${lower}`,
+              lineIndex,
+              word: w,
+              suggestion: topSug,
+              message: `Slugline spelling: "${w}" → "${topSug}"`,
+              context: trimmed.slice(0, 60),
+              replaceFn: (line) => line.replace(new RegExp(`\\b${escapeRegex(w)}\\b`), topSug)
+            });
           }
         }
+      }
+
+      // =========================================================================
+      // OPEN-SOURCE HUNSPELL en_US SPELLCHECKER (SCOWL + Typo.js + Freq Ranking)
+      // =========================================================================
+      let hunspellDict = null;
+      let hunspellReady = false;
+      const spellFreqMap = new Map();
+      const spellSuggestCache = new Map();
+      const SPELL_ALPHA = 'abcdefghijklmnopqrstuvwxyz';
+
+      function initHunspellSpellcheck() {
+        if (hunspellReady || typeof Typo !== 'function' || !window.FS_EN_AFF || !window.FS_EN_DIC) return;
+        try {
+          hunspellDict = new Typo('en_US', window.FS_EN_AFF, window.FS_EN_DIC);
+          if (window.FS_EN_FREQ) {
+            const list = window.FS_EN_FREQ.split(' ');
+            for (let i = 0; i < list.length; i++) {
+              if (list[i] && !spellFreqMap.has(list[i])) spellFreqMap.set(list[i], i);
+            }
+          }
+          hunspellReady = true;
+          runFullParseAndRender();
+        } catch (_) {
+          hunspellReady = false;
+        }
+      }
+
+      function suggestSpellingFast(word, max = 3) {
+        if (!hunspellReady || !hunspellDict) return [];
+        const lower = String(word || '').toLowerCase();
+        if (spellSuggestCache.has(lower)) return spellSuggestCache.get(lower);
+
+        const cands = new Set();
+        const n = lower.length;
+        const addIfValid = (c) => {
+          if (c && c !== lower && c.length >= 2 && hunspellDict.check(c)) cands.add(c);
+        };
+
+        // Pass 1: edit-distance 1 (deletes, transposes, replaces, inserts) — ~1ms
+        for (let i = 0; i < n; i++) addIfValid(lower.slice(0, i) + lower.slice(i + 1));
+        for (let i = 0; i < n - 1; i++) addIfValid(lower.slice(0, i) + lower[i + 1] + lower[i] + lower.slice(i + 2));
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < 26; j++) {
+            addIfValid(lower.slice(0, i) + SPELL_ALPHA[j] + lower.slice(i + 1));
+          }
+        }
+        for (let i = 0; i <= n; i++) {
+          for (let j = 0; j < 26; j++) {
+            addIfValid(lower.slice(0, i) + SPELL_ALPHA[j] + lower.slice(i));
+          }
+        }
+
+        // Pass 2 (only if no edit-1 hit): fast deduplicate-repeat & delete+transpose edit-2
+        if (cands.size === 0 && n >= 5 && n <= 16) {
+          const dedup = lower.replace(/(.)\1+/g, '$1');
+          if (dedup !== lower) addIfValid(dedup);
+          const dels = [];
+          for (let i = 0; i < n; i++) {
+            const ch = lower[i];
+            const d1 = lower.slice(0, i) + lower.slice(i + 1);
+            dels.push(d1);
+            for (let j = 0; j < d1.length - 1; j++) {
+              addIfValid(d1.slice(0, j) + d1[j + 1] + d1[j] + d1.slice(j + 2));
+            }
+            // Displaced-letter move (e.g. "slitghly" -> "slightly")
+            for (let k = 0; k <= d1.length; k++) {
+              if (k !== i) addIfValid(d1.slice(0, k) + ch + d1.slice(k));
+            }
+          }
+          // Single-char replace on deduplicated form catches "automatticaly" -> "automatically"
+          for (let i = 0; i < dels.length && cands.size < 6; i++) {
+            const d1 = dels[i];
+            for (let k = 0; k < d1.length; k++) {
+              addIfValid(d1.slice(0, k) + d1.slice(k + 1));
+            }
+            for (let k = 0; k < d1.length; k++) {
+              const dupCh = d1.slice(0, k) + d1[k] + d1.slice(k);
+              addIfValid(dupCh);
+            }
+          }
+          // Also try doubling a single char in dedup
+          for (let i = 0; i < dedup.length && cands.size < 6; i++) {
+            const dd = dedup.slice(0, i) + dedup[i] + dedup.slice(i);
+            addIfValid(dd);
+            for (let j = i + 2; j < dd.length; j++) {
+              addIfValid(dd.slice(0, j) + dd[j] + dd.slice(j));
+            }
+          }
+        }
+
+        const sorted = Array.from(cands)
+          .sort((a, b) => (spellFreqMap.get(a) ?? 999999) - (spellFreqMap.get(b) ?? 999999))
+          .slice(0, max);
+        if (spellSuggestCache.size > 1500) spellSuggestCache.clear();
+        spellSuggestCache.set(lower, sorted);
+        return sorted;
       }
 
       // =========================================================================
@@ -4447,7 +4731,7 @@
               e.stopPropagation();
               const orig = state.scripts.find(x => x.id === dupId);
               if (orig) {
-                const copy = createNewScriptObj(orig.name + ' (Copy)', orig.content, orig.settings, orig.exceptions);
+                const copy = createNewScriptObj(orig.name + ' (Copy)', orig.content, orig.settings, orig.exceptions, orig.characterGenders);
                 copy.customSceneNames = { ...orig.customSceneNames };
                 state.scripts.unshift(copy);
                 switchActiveScript(copy.id);
@@ -4629,7 +4913,7 @@
 
         // 2. Spelling & Grammar Issues (built-in context-aware checker, per-script exceptions)
         const combinedProof = [...p.proofIssues];
-        els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}`;
+        els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}${hunspellReady ? ' · en_US' : ''}`;
         els.assistBadge.textContent = p.contdIssues.length + combinedProof.length;
         els.assistBadge.classList.toggle('hidden', p.contdIssues.length + combinedProof.length === 0);
         els.assistProofList.innerHTML = '';
@@ -7171,6 +7455,332 @@
         });
       }
 
+      // 21. Bechdel Test & Reverse Bechdel Test (with Pie Charts + Per-Script Overrides)
+      const FEMALE_NAMES = new Set([
+        'SARAH','SARA','ALICE','ANNA','ANNE','AMY','ABBY','ABIGAIL','ALEXIS','AMANDA','AMELIA','ANDREA',
+        'ANGELA','ASHLEY','AUDREY','AVA','BARBARA','BELLA','BETH','BETTY','BRENDA','BRI','BROOKE','CARLA',
+        'CAROL','CAROLINE','CATHERINE','CATHY','CHARLOTTE','CHLOE','CLAIRE','CLARA','DAISY','DANA','DIANA',
+        'DIANE','DONNA','ELENA','ELIZABETH','ELLA','ELLEN','ELLIE','EMILY','EMMA','ERIKA','ERIN','EVA',
+        'EVELYN','FIONA','GRACE','HANNAH','HAZEL','HEATHER','HELEN','HOLLY','IRIS','ISABEL','ISABELLA',
+        'JANE','JANET','JEN','JENNA','JENNIFER','JESS','JESSICA','JILL','JOAN','JULIA','JULIE','KATE',
+        'KATHY','KATIE','KAYLA','KELLY','KIM','LAURA','LAUREN','LEAH','LILY','LINDA','LISA','LIZ','LUCY',
+        'LYDIA','MADISON','MAGGIE','MARIA','MARIE','MARY','MAYA','MEGAN','MELISSA','MIA','MICHELLE','MOLLY',
+        'NANCY','NATALIE','NICOLE','NINA','NORA','OLIVIA','PAIGE','PAM','PATRICIA','PAULA','PENNY','RACHEL',
+        'REBECCA','ROBIN','ROSA','ROSE','RUBY','RUTH','SALLY','SAMANTHA','SANDRA','SCARLETT','SHARON',
+        'SOFIA','SOPHIA','STACEY','STEPHANIE','SUE','SUSAN','TARA','TESSA','TINA','TRACY','VALERIE','VANESSA',
+        'VERA','VICTORIA','VIOLET','WENDY','ZOE'
+      ]);
+      const MALE_NAMES = new Set([
+        'AARON','ADAM','ALAN','ALBERT','ANDREW','ANDY','ANTHONY','ARTHUR','BEN','BENJAMIN','BILL','BILLY',
+        'BOB','BOBBY','BRAD','BRANDON','BRIAN','BRUCE','CALEB','CARL','CARLOS','CHARLES','CHAD','CHRIS',
+        'COLE','COLIN','CONNOR','CRAIG','DAN','DANIEL','DANNY','DAVE','DAVID','DEAN','DENNIS','DEREK',
+        'DONALD','DOUG','DYLAN','ED','EDDIE','EDWARD','ELIJAH','ERIC','ETHAN','EVAN','FRANK','FRED',
+        'GABE','GARY','GEORGE','GORDON','GRANT','GREG','GUY','HANK','HARRY','HENRY','HUGH','IAN','ISAAC',
+        'JACK','JACOB','JAKE','JAMES','JARED','JASON','JAY','JEFF','JEREMY','JERRY','JIM','JIMMY','JOE',
+        'JOEY','JOHN','JOHNNY','JON','JONATHAN','JOSE','JOSEPH','JOSH','JUAN','JUSTIN','KEITH','KEN',
+        'KEVIN','KYLE','LARRY','LEO','LIAM','LOGAN','LOUIS','LUKE','MARC','MARCUS','MARK','MARTIN','MATT',
+        'MATTHEW','MAX','MICHAEL','MIKE','NATE','NATHAN','NEIL','NICK','NOAH','OLIVER','OMAR','OSCAR',
+        'OWEN','PATRICK','PAUL','PETE','PETER','PHIL','PHILIP','RAY','RICHARD','RICK','ROB','ROBERT',
+        'ROGER','RON','ROSS','ROY','RYAN','SCOTT','SEAN','SETH','SHANE','SIMON','STAN','STEVE','STEVEN',
+        'TED','THOMAS','TIM','TOBY','TODD','TOM','TOMMY','TONY','TRAVIS','TREVOR','TYLER','VICTOR','VINCE',
+        'WALTER','WAYNE','WILL','WILLIAM','ZACH'
+      ]);
+      const FEMALE_TITLE_RE = /\b(?:MRS|MS|MISS|LADY|QUEEN|PRINCESS|MOM|MOTHER|MAMA|SIS|SISTER|AUNT|GRANDMA|DAUGHTER|GIRL|WOMAN|WIFE|GIRLFRIEND|WAITRESS|ACTRESS|MADAM|NUN)\b/i;
+      const MALE_TITLE_RE = /\b(?:MR|LORD|KING|PRINCE|DAD|FATHER|PAPA|BRO|BROTHER|UNCLE|GRANDPA|SON|BOY|MAN|GUY|HUSBAND|BOYFRIEND|WAITER|ACTOR|SIR)\b/i;
+      const MALE_TOPIC_RE = /\b(he|him|his|himself|he's|he'd|he'll|man|men|boy|boys|guy|guys|dude|husband|boyfriend|father|dad|brother|son|uncle|nephew|grandfather|grandpa|king|prince|mr|sir)\b/i;
+      const FEMALE_TOPIC_RE = /\b(she|her|hers|herself|she's|she'd|she'll|woman|women|girl|girls|lady|ladies|wife|girlfriend|mother|mom|sister|daughter|aunt|niece|grandmother|grandma|queen|princess|mrs|ms|miss|ma'am)\b/i;
+
+      function inferCharacterGender(name, rawText) {
+        const up = String(name || '').toUpperCase().trim();
+        if (FEMALE_TITLE_RE.test(up)) return 'F';
+        if (MALE_TITLE_RE.test(up)) return 'M';
+        const stripped = up.replace(/^(?:DET|DR|MR|MRS|MS|SGT|LT|CAPT|PROF|OFFICER)\.?\s+/, '').trim();
+        const first = stripped.split(/\s+/)[0] || '';
+        if (FEMALE_NAMES.has(first)) return 'F';
+        if (MALE_NAMES.has(first)) return 'M';
+        // Fallback: check action-line pronoun proximity right after character name
+        if (first.length >= 3 && rawText) {
+          const re = new RegExp(`\\b${escapeRegex(first)}\\b[^.!?\n]{0,60}\\b(he|his|him|she|her|hers)\\b`, 'gi');
+          let fHits = 0, mHits = 0, mm;
+          while ((mm = re.exec(rawText)) !== null) {
+            if (/^sh|^h(?:er)/i.test(mm[1])) fHits++;
+            else mHits++;
+          }
+          if (fHits > mHits) return 'F';
+          if (mHits > fHits) return 'M';
+        }
+        return '?';
+      }
+
+      function getCharacterGenderMap(p) {
+        const active = getActiveScript();
+        const overrides = (active && active.characterGenders) || {};
+        const raw = els.editor.value || '';
+        const map = {};
+        (p.characters || []).forEach((c) => {
+          map[c.name] = overrides[c.name] || inferCharacterGender(c.name, raw);
+        });
+        return map;
+      }
+
+      function runBechdelEvaluation(p, genderMap, targetGender) {
+        const otherGender = targetGender === 'F' ? 'M' : 'F';
+        const topicRe = targetGender === 'F' ? MALE_TOPIC_RE : FEMALE_TOPIC_RE;
+        const targetNames = (p.characters || []).filter(c => genderMap[c.name] === targetGender).map(c => c.name);
+        const otherNames = (p.characters || []).filter(c => genderMap[c.name] === otherGender).map(c => c.name);
+        const otherNameRes = otherNames.map(nm => {
+          const first = nm.replace(/^(?:DET|DR|MR|MRS|MS|SGT|LT|CAPT|PROF|OFFICER)\.?\s+/, '').trim().split(/\s+/)[0] || nm;
+          return new RegExp(`\\b${escapeRegex(first)}\\b`, 'i');
+        });
+
+        const hasTwoNamed = targetNames.length >= 2;
+        let anyTalkTogether = false;
+        const passScenes = [];
+        const talkAboutOtherScenes = [];
+        const otherScenes = [];
+
+        // Gather each scene's dialogue text per speaker group quickly from parsed pages
+        const sceneDialText = new Map();
+        (p.pages || []).forEach(pg => pg.forEach(pl => {
+          if (pl.sceneIndex < 0) return;
+          if (pl.type === 'dialogue' && pl.character && genderMap[pl.character] === targetGender) {
+            sceneDialText.set(pl.sceneIndex, (sceneDialText.get(pl.sceneIndex) || '') + ' ' + (pl.text || ''));
+          } else if (pl.type === 'dual') {
+            if (pl.left?.character && genderMap[pl.left.character] === targetGender) {
+              sceneDialText.set(pl.sceneIndex, (sceneDialText.get(pl.sceneIndex) || '') + ' ' + (pl.left.text || ''));
+            }
+            if (pl.right?.character && genderMap[pl.right.character] === targetGender) {
+              sceneDialText.set(pl.sceneIndex, (sceneDialText.get(pl.sceneIndex) || '') + ' ' + (pl.right.text || ''));
+            }
+          }
+        }));
+
+        (p.scenes || []).forEach((sc) => {
+          // Check if >=2 target-gender chars converse in this scene (physically OR both via V.O.)
+          const physTarget = Array.from(sc.physicalChars || sc.characters).filter(n => genderMap[n] === targetGender);
+          const voTarget = Array.from(sc.voChars || []).filter(n => genderMap[n] === targetGender);
+          const talks = physTarget.length >= 2 || voTarget.length >= 2;
+          if (!talks) {
+            otherScenes.push(sc);
+            return;
+          }
+          anyTalkTogether = true;
+          const txt = sceneDialText.get(sc.index) || '';
+          const mentionsOther = topicRe.test(txt) || otherNameRes.some(re => re.test(txt));
+          if (mentionsOther) talkAboutOtherScenes.push(sc);
+          else passScenes.push(sc);
+        });
+
+        return {
+          passed: hasTwoNamed && anyTalkTogether && passScenes.length > 0,
+          hasTwoNamed,
+          anyTalkTogether,
+          targetCount: targetNames.length,
+          passScenes,
+          talkAboutOtherScenes,
+          otherScenes
+        };
+      }
+
+      function renderMiniPie(container, items) {
+        if (!container) return;
+        const total = items.reduce((a, b) => a + b.value, 0);
+        if (total <= 0) {
+          container.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-muted">No scenes yet.</div>`;
+          return;
+        }
+        const w = Math.max(240, container.clientWidth || 300);
+        const h = 200;
+        const r = Math.min(w * 0.28, 72);
+        const cx = r + 14;
+        const cy = h / 2;
+        const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-full' });
+        let startA = -Math.PI / 2;
+        items.forEach((it) => {
+          if (it.value <= 0) return;
+          const slice = (it.value / total) * Math.PI * 2;
+          const endA = startA + slice;
+          const large = slice > Math.PI ? 1 : 0;
+          const x1 = cx + r * Math.cos(startA), y1 = cy + r * Math.sin(startA);
+          const x2 = cx + r * Math.cos(endA), y2 = cy + r * Math.sin(endA);
+          const d = slice >= Math.PI * 1.999
+            ? `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`
+            : `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
+          const path = createSvgEl('path', {
+            d, fill: it.color, stroke: 'var(--bg-elevated)', 'stroke-width': 1.5,
+            class: 'cursor-pointer hover:opacity-85 transition-opacity'
+          });
+          const pct = ((it.value / total) * 100).toFixed(1);
+          path.addEventListener('mouseenter', (e) => showTooltip(e, `<div class="font-semibold">${escapeHtml(it.label)}</div><div class="text-secondary font-mono">${it.value} scene${it.value === 1 ? '' : 's'} (${pct}%)</div>`));
+          path.addEventListener('mousemove', moveTooltip);
+          path.addEventListener('mouseleave', hideTooltip);
+          svg.appendChild(path);
+          if (slice > 0.42) {
+            const midA = startA + slice / 2;
+            const t = createSvgEl('text', { x: cx + r * 0.6 * Math.cos(midA), y: cy + r * 0.6 * Math.sin(midA) + 3.5, 'text-anchor': 'middle', fill: '#fff', 'font-size': 10, 'font-weight': '600', 'pointer-events': 'none' });
+            t.textContent = `${pct}%`;
+            svg.appendChild(t);
+          }
+          startA = endA;
+        });
+        const lx = cx + r + 16;
+        items.forEach((it, idx) => {
+          const y = cy - ((items.length - 1) * 14) + idx * 28;
+          const pct = ((it.value / total) * 100).toFixed(0);
+          svg.appendChild(createSvgEl('rect', { x: lx, y: y - 7, width: 9, height: 9, rx: 2, fill: it.color }));
+          const t1 = createSvgEl('text', { x: lx + 14, y: y + 1, fill: 'var(--text-primary)', 'font-size': 10.5, 'font-weight': '500' });
+          t1.textContent = it.label;
+          svg.appendChild(t1);
+          const t2 = createSvgEl('text', { x: lx + 14, y: y + 12.5, fill: 'var(--text-muted)', 'font-size': 9.5, 'font-family': 'JetBrains Mono, monospace' });
+          t2.textContent = `${it.value} sc · ${pct}%`;
+          svg.appendChild(t2);
+        });
+        container.innerHTML = '';
+        container.appendChild(svg);
+      }
+
+      function renderBechdelCard() {
+        const p = state.parsed;
+        const badges = $('bechdel-overall-badges');
+        if (!badges) return;
+        if (!p || !p.scenes.length) {
+          badges.innerHTML = '';
+          $('bechdel-checks').innerHTML = `<div class="text-muted">No scenes yet.</div>`;
+          $('rev-bechdel-checks').innerHTML = `<div class="text-muted">No scenes yet.</div>`;
+          $('chart-bechdel-pie').innerHTML = '';
+          $('chart-rev-bechdel-pie').innerHTML = '';
+          $('bechdel-gender-chips').innerHTML = `<span class="text-xs text-muted">No speaking characters yet.</span>`;
+          $('bechdel-cast-summary').textContent = '';
+          return;
+        }
+        const gMap = getCharacterGenderMap(p);
+        const bech = runBechdelEvaluation(p, gMap, 'F');
+        const rev = runBechdelEvaluation(p, gMap, 'M');
+
+        const pillHtml = (el, pass) => {
+          el.className = pass
+            ? 'px-2 py-0.5 rounded-full text-[10px] font-bold border bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : 'px-2 py-0.5 rounded-full text-[10px] font-bold border bg-rose-500/15 text-rose-400 border-rose-500/30';
+          el.textContent = pass ? 'PASS' : 'FAIL';
+        };
+        pillHtml($('bechdel-status-pill'), bech.passed);
+        pillHtml($('rev-bechdel-status-pill'), rev.passed);
+        badges.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full border ${bech.passed ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border-rose-500/30'}">Bechdel: ${bech.passed ? 'PASS' : 'FAIL'}</span>
+          <span class="px-2 py-0.5 rounded-full border ${rev.passed ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border-rose-500/30'}">Reverse: ${rev.passed ? 'PASS' : 'FAIL'}</span>
+        `;
+
+        const chk = (ok, label) => `<div class="flex items-center gap-1.5 ${ok ? 'text-emerald-400' : 'text-muted'}"><span>${ok ? '✓' : '✗'}</span><span>${label}</span></div>`;
+        $('bechdel-checks').innerHTML = [
+          chk(bech.hasTwoNamed, `At least 2 named women (${bech.targetCount} found)`),
+          chk(bech.anyTalkTogether, `Talk to each other in a scene (${bech.passScenes.length + bech.talkAboutOtherScenes.length} sc)`),
+          chk(bech.passScenes.length > 0, `About something other than a man (${bech.passScenes.length} sc)`)
+        ].join('');
+        $('rev-bechdel-checks').innerHTML = [
+          chk(rev.hasTwoNamed, `At least 2 named men (${rev.targetCount} found)`),
+          chk(rev.anyTalkTogether, `Talk to each other in a scene (${rev.passScenes.length + rev.talkAboutOtherScenes.length} sc)`),
+          chk(rev.passScenes.length > 0, `About something other than a woman (${rev.passScenes.length} sc)`)
+        ].join('');
+
+        renderMiniPie($('chart-bechdel-pie'), [
+          { label: 'Pass (No men)', value: bech.passScenes.length, color: '#10b981' },
+          { label: 'Talks about men', value: bech.talkAboutOtherScenes.length, color: '#f59e0b' },
+          { label: 'Other / <2 women', value: bech.otherScenes.length, color: '#64748b' }
+        ]);
+        renderMiniPie($('chart-rev-bechdel-pie'), [
+          { label: 'Pass (No women)', value: rev.passScenes.length, color: '#38bdf8' },
+          { label: 'Talks about women', value: rev.talkAboutOtherScenes.length, color: '#f43f5e' },
+          { label: 'Other / <2 men', value: rev.otherScenes.length, color: '#64748b' }
+        ]);
+
+        const fCnt = Object.values(gMap).filter(v => v === 'F').length;
+        const mCnt = Object.values(gMap).filter(v => v === 'M').length;
+        const uCnt = Object.values(gMap).filter(v => v === '?').length;
+        $('bechdel-cast-summary').textContent = `${fCnt}F · ${mCnt}M · ${uCnt}?`;
+
+        const chips = $('bechdel-gender-chips');
+        const gCls = {
+          F: 'bg-pink-500/15 text-pink-400 border-pink-500/30',
+          M: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+          '?': 'surface-card text-muted border-subtle'
+        };
+        chips.innerHTML = p.characters.map((c) => {
+          const g = gMap[c.name] || '?';
+          return `<button type="button" data-gchar="${escapeHtml(c.name)}" class="px-2 py-0.5 rounded-full border text-[11px] font-mono transition hover:opacity-80 cursor-pointer ${gCls[g]}">${escapeHtml(c.name)}: <b>${g}</b></button>`;
+        }).join('');
+        chips.querySelectorAll('[data-gchar]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const name = btn.dataset.gchar;
+            const active = getActiveScript();
+            if (!active) return;
+            if (!active.characterGenders) active.characterGenders = {};
+            const cur = active.characterGenders[name] || gMap[name] || '?';
+            const next = cur === 'F' ? 'M' : (cur === 'M' ? '?' : 'F');
+            active.characterGenders[name] = next;
+            persistNow();
+            renderBechdelCard();
+          });
+        });
+      }
+
+      // 22. Characters Ordered by Action Lines
+      function renderCharActionLinesChart() {
+        const p = state.parsed;
+        const container = $('chart-char-action-lines');
+        const metaEl = $('char-action-lines-meta');
+        if (!container) return;
+        const data = p && p.charActionLines;
+        if (!p || !data || !data.items.length) {
+          container.innerHTML = `<div class="text-xs text-muted py-6 text-center">No speaking characters or action lines yet.</div>`;
+          if (metaEl) metaEl.textContent = '';
+          return;
+        }
+        const totalMentions = data.items.reduce((sum, it) => sum + it.actionLines, 0);
+        const maxLines = Math.max(1, data.items[0].actionLines);
+        if (metaEl) {
+          metaEl.textContent = `${data.items.length} character${data.items.length === 1 ? '' : 's'} · ${data.attributedActionLines}/${data.totalActionLines} action lines`;
+        }
+        container.innerHTML = '';
+        data.items.forEach((it, idx) => {
+          const color = PALETTE[idx % PALETTE.length];
+          const barPct = it.actionLines > 0 ? Math.max(2, (it.actionLines / maxLines) * 100) : 0;
+          const sharePct = totalMentions > 0 ? ((it.actionLines / totalMentions) * 100).toFixed(1) : '0.0';
+          const canJump = it.firstLine >= 0;
+          const row = document.createElement(canJump ? 'button' : 'div');
+          if (canJump) row.type = 'button';
+          row.className = `w-full text-left px-3 py-2 rounded-xl surface-elevated border border-subtle flex items-center gap-3 transition ${canJump ? 'hover-accent-border cursor-pointer' : 'opacity-65'}`;
+          row.innerHTML = `
+            <span class="w-6 text-center font-mono text-[11px] font-bold text-muted shrink-0">#${idx + 1}</span>
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-mono font-semibold text-primary truncate">${escapeHtml(it.name)}</span>
+                <span class="font-mono text-[11px] shrink-0 text-secondary">
+                  <b class="text-primary">${it.actionLines}</b> line${it.actionLines === 1 ? '' : 's'}
+                  <span class="text-muted">· ${sharePct}% · ${it.scenes} sc</span>
+                </span>
+              </div>
+              <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--border-subtle)">
+                <div class="h-full rounded-full" style="width:${barPct}%;background:${color}"></div>
+              </div>
+            </div>
+          `;
+          if (it.actionLines > 0) {
+            const sampleHtml = it.samples.length
+              ? `<div class="mt-1 text-[10.5px] text-muted italic">"${escapeHtml(it.samples[0])}"</div>`
+              : '';
+            const tip = `<div class="font-semibold">${escapeHtml(it.name)}</div><div class="text-secondary font-mono">${it.actionLines} action line${it.actionLines === 1 ? '' : 's'} · ${it.actionWords} words · ${it.scenes} scene${it.scenes === 1 ? '' : 's'}</div>${sampleHtml}`;
+            row.addEventListener('mouseenter', (e) => showTooltip(e, tip));
+            row.addEventListener('mousemove', moveTooltip);
+            row.addEventListener('mouseleave', hideTooltip);
+          }
+          if (canJump) {
+            row.addEventListener('click', () => scrollToLine(it.firstLine));
+          }
+          container.appendChild(row);
+        });
+      }
+
       function renderAllAnalytics() {
         renderFactsPanel();
         renderNetworkChart();
@@ -7195,6 +7805,8 @@
         renderCharLifespanChart();
         renderCastSpotlightChart();
         renderSlugMentionsChart();
+        renderBechdelCard();
+        renderCharActionLinesChart();
       }
 
       // =========================================================================
@@ -9153,6 +9765,9 @@ FADE OUT.`;
         updateLineGutter(true);
         renderSyntaxHighlight(true);
         runFullParseAndRender();
+        // Lazily initialize open-source Hunspell en_US dictionary so first paint stays instant
+        if (window.requestIdleCallback) window.requestIdleCallback(initHunspellSpellcheck, { timeout: 800 });
+        else setTimeout(initHunspellSpellcheck, 50);
       }
 
       window.addEventListener('DOMContentLoaded', init);
