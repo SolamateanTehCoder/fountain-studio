@@ -49,7 +49,7 @@
       --editor-size: 13.5px;
       --line-height: 24px;
       --editor-pad-top: 16px;
-      /* Syntax Highlight Colors (Dark themes) */
+
       --syn-slug: #38bdf8;
       --syn-char: #c084fc;
       --syn-paren: #94a3b8;
@@ -146,7 +146,6 @@
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-    /* Editor & Gutter exact 1:1 line sync (Notepad++/CodeMirror-grade shaping) */
     .editor-font {
       font-family: var(--editor-font);
       font-size: var(--editor-size);
@@ -206,8 +205,6 @@
       z-index: 10;
     }
 
-    /* Keep selection text transparent when backdrop is active so Windows/macOS
-       subpixel rendering NEVER ghosts double text on top of colored tokens */
     #editor-textarea.syntax-active {
       color: transparent;
       -webkit-text-fill-color: transparent;
@@ -222,7 +219,6 @@
       color: var(--text-primary);
     }
 
-    /* Fountain Syntax Tokens */
     .sy-slug { color: var(--syn-slug); font-weight: 700; }
     .sy-char { color: var(--syn-char); font-weight: 600; }
     .sy-paren { color: var(--syn-paren); font-style: italic; }
@@ -271,7 +267,6 @@
       box-shadow: inset 0 0 18px var(--accent-mid);
     }
 
-    /* Health Checker Ring & Inspector Flash */
     .score-ring-progress {
       transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
     }
@@ -283,12 +278,10 @@
       animation: lineFlashAnim 1.5s ease-out forwards;
     }
 
-    /* Performance isolation for cards */
     #pane-analytics > *, #pane-health .health-card {
       contain: layout style;
     }
 
-    /* Autocomplete Popup */
     #autocomplete-popup {
       position: absolute;
       z-index: 30;
@@ -319,7 +312,6 @@
       color: var(--accent);
     }
 
-    /* Celebration confetti canvas */
     #confetti-canvas {
       position: fixed;
       inset: 0;
@@ -327,7 +319,6 @@
       z-index: 95;
     }
 
-    /* Writing joy snippet buttons */
     .joy-chip {
       padding: 2px 7px;
       border-radius: 6px;
@@ -355,7 +346,6 @@
       color: var(--accent);
     }
 
-    /* Floating chart tooltip (GPU-composited, zero layout reflow) */
     #chart-tooltip {
       position: fixed;
       top: 0;
@@ -377,7 +367,6 @@
       opacity: 1;
     }
 
-    /* Custom range sliders */
     input[type="range"] {
       accent-color: var(--accent);
       cursor: pointer;
@@ -387,7 +376,6 @@
       cursor: pointer;
     }
 
-    /* Live PDF HTML Preview Sheet */
     .pdf-page-sheet {
       background: #ffffff;
       color: #111111;
@@ -457,7 +445,6 @@
       text-align: center;
     }
 
-    /* Drag-and-drop overlay */
     #drop-overlay {
       position: fixed;
       inset: 0;
@@ -470,7 +457,6 @@
     }
     #drop-overlay.active { display: flex; }
 
-    /* Print fallback */
     #print-container { display: none; }
     @media print {
       body > *:not(#print-container) { display: none !important; }
@@ -486,9 +472,8 @@
 </head>
 <body data-theme="zinc" class="flex flex-col h-screen w-screen select-none">
 
-  <!-- Top Header -->
   <header class="h-12 shrink-0 surface-panel border-b border-subtle flex items-center justify-between px-2.5 sm:px-3 gap-2 relative z-50">
-    <!-- Left: Sidebar Toggle + Brand + Scripts Menu -->
+
     <div class="flex items-center gap-2 min-w-0">
       <button id="btn-toggle-sidebar" title="Toggle Sidebar" class="p-1.5 rounded-lg hover:bg-white/10 text-secondary hover:text-primary transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -498,7 +483,6 @@
         <span class="font-semibold text-sm tracking-tight hidden sm:inline">Fountain Studio</span>
       </div>
 
-      <!-- Scripts Library Dropdown -->
       <div class="relative ml-1">
         <button id="btn-scripts-menu" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg surface-elevated border border-subtle hover-accent-border text-xs font-medium max-w-[150px] sm:max-w-[210px] transition">
           <span id="active-script-name" class="truncate">Untitled Script</span>
@@ -520,7 +504,6 @@
       <span id="save-indicator" class="text-[11px] text-muted hidden md:inline">Saved</span>
     </div>
 
-    <!-- Center: View Mode Tabs -->
     <div class="flex items-center surface-elevated p-0.5 rounded-lg border border-subtle text-xs font-medium shrink-0">
       <button data-view="editor" class="view-tab px-2.5 py-1 rounded-md transition">Editor</button>
       <button data-view="split" class="view-tab px-2.5 py-1 rounded-md transition hidden lg:inline-block">Split</button>
@@ -532,7 +515,6 @@
       </button>
     </div>
 
-    <!-- Right: File Actions + Search + Settings -->
     <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
       <input id="file-open-input" type="file" accept=".fountain,.txt,.spmd" class="hidden" />
       <button id="btn-open-file" title="Open .fountain file" class="px-2 py-1.5 rounded-lg surface-elevated border border-subtle hover-accent-border text-xs font-medium flex items-center gap-1.5 transition">
@@ -559,14 +541,12 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
   <div class="flex-1 flex min-h-0 relative overflow-hidden">
-    <!-- Mobile Sidebar Backdrop -->
+
     <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/60 z-30 md:hidden"></div>
 
-    <!-- Left Sidebar (Outline / Assist / Settings) -->
     <aside id="sidebar" class="w-72 shrink-0 surface-panel border-r border-subtle flex flex-col z-40 fixed md:static inset-y-12 left-0 transition-transform duration-200 -translate-x-full md:translate-x-0">
-      <!-- Sidebar Tabs -->
+
       <div class="flex border-b border-subtle text-xs font-medium shrink-0">
         <button data-stab="outline" class="sidebar-tab flex-1 py-2.5 text-center border-b-2 transition">Outline</button>
         <button data-stab="assist" class="sidebar-tab flex-1 py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1">
@@ -576,7 +556,6 @@
         <button data-stab="settings" class="sidebar-tab flex-1 py-2.5 text-center border-b-2 transition">Settings</button>
       </div>
 
-      <!-- TAB 1: OUTLINE -->
       <div id="stab-outline" class="flex-1 flex flex-col min-h-0">
         <div class="p-2 border-b border-subtle">
           <input id="outline-filter" type="text" placeholder="Filter scenes or # sections..." class="w-full text-xs px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle focus-accent text-primary placeholder:text-muted" />
@@ -588,9 +567,8 @@
         </div>
       </div>
 
-      <!-- TAB 2: SMART ASSIST -->
       <div id="stab-assist" class="hidden flex-1 flex flex-col min-h-0 overflow-y-auto p-3 space-y-4">
-        <!-- Quick Controls -->
+
         <div class="surface-card border border-subtle rounded-xl p-2.5 space-y-2 text-xs">
           <label class="flex items-center justify-between gap-2 cursor-pointer">
             <span class="text-secondary">Auto <code class="font-mono text-[11px]">(CONT'D)</code> on Enter</span>
@@ -602,7 +580,6 @@
           </label>
         </div>
 
-        <!-- CONT'D Section -->
         <div>
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-secondary">Dialogue (CONT'D)</h3>
@@ -611,7 +588,6 @@
           <div id="assist-contd-list" class="space-y-1.5 text-xs"></div>
         </div>
 
-        <!-- Spelling & Grammar Section -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-secondary">Spelling &amp; Grammar</h3>
@@ -633,7 +609,6 @@
           <div id="assist-proof-list" class="space-y-2 text-xs"></div>
         </div>
 
-        <!-- Remembered Exceptions -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-secondary">Remembered Exceptions</h3>
@@ -643,9 +618,8 @@
         </div>
       </div>
 
-      <!-- TAB 3: SETTINGS -->
       <div id="stab-settings" class="hidden flex-1 overflow-y-auto p-3 space-y-5 text-xs select-none">
-        <!-- Appearance -->
+
         <div class="space-y-3">
           <h3 class="text-[11px] font-semibold uppercase tracking-wider accent-text">Appearance</h3>
           <div>
@@ -658,7 +632,6 @@
             </select>
           </div>
 
-          <!-- RGB Accent Picker -->
           <div class="surface-card border border-subtle rounded-xl p-2.5 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-secondary font-medium">Accent Color (RGB)</span>
@@ -727,7 +700,6 @@
 
         <hr class="border-subtle" />
 
-        <!-- Writing Flow & Joy -->
         <div class="space-y-2.5">
           <h3 class="text-[11px] font-semibold uppercase tracking-wider accent-text">Writing Flow</h3>
           <label class="flex items-center justify-between cursor-pointer">
@@ -753,7 +725,6 @@
 
         <hr class="border-subtle" />
 
-        <!-- PDF Export & Preview Layout -->
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-[11px] font-semibold uppercase tracking-wider accent-text">PDF &amp; Pagination</h3>
@@ -831,12 +802,10 @@
       </div>
     </aside>
 
-    <!-- Main Content Panes -->
     <main class="flex-1 flex min-w-0 min-h-0 relative">
 
-      <!-- EDITOR PANE -->
       <section id="pane-editor" class="flex-1 flex flex-col min-w-0 min-h-0 relative surface-app">
-        <!-- Built-in Find & Replace Bar (Ctrl+F / Ctrl+H) -->
+
         <div id="search-bar" class="hidden absolute top-3 right-5 z-20 surface-card border border-strong rounded-xl shadow-2xl p-2 space-y-1.5 min-w-[300px] sm:min-w-[390px]">
           <div class="flex items-center gap-1">
             <button id="search-toggle-replace" type="button" title="Toggle Replace (Ctrl+H)" class="p-1.5 rounded-md surface-elevated hover:bg-white/10 text-secondary shrink-0 transition">
@@ -864,7 +833,6 @@
           </div>
         </div>
 
-        <!-- Gutter + Textarea Wrapper -->
         <div class="flex-1 flex min-h-0 relative overflow-hidden">
           <div id="line-gutter" class="w-12 sm:w-14 shrink-0 border-r border-subtle editor-font">1</div>
           <div id="editor-stage" class="flex-1 relative min-w-0 min-h-0 overflow-hidden">
@@ -883,7 +851,6 @@
           </div>
         </div>
 
-        <!-- Writing Joy Toolbar -->
         <div id="joy-bar" class="h-8 shrink-0 surface-panel border-t border-subtle px-2.5 flex items-center justify-between gap-2 overflow-x-auto">
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" data-snippet="INT. " class="joy-chip" title="Insert Scene Heading INT.">INT.</button>
@@ -906,7 +873,6 @@
           </div>
         </div>
 
-        <!-- Bottom Status Bar -->
         <footer class="h-7 shrink-0 surface-panel border-t border-subtle px-3 flex items-center justify-between text-[11px] text-secondary font-mono">
           <div class="flex items-center gap-3 overflow-x-auto whitespace-nowrap">
             <span id="status-cursor">Ln 1, Col 1</span>
@@ -925,7 +891,6 @@
         </footer>
       </section>
 
-      <!-- LIVE PDF PREVIEW PANE -->
       <section id="pane-preview" class="hidden flex-1 flex flex-col min-w-0 min-h-0 border-l border-subtle surface-app">
         <div class="h-10 shrink-0 surface-panel border-b border-subtle px-4 flex items-center justify-between text-xs">
           <div class="flex items-center gap-2">
@@ -945,12 +910,10 @@
         </div>
       </section>
 
-      <!-- ANALYTICS DASHBOARD PANE -->
       <section id="pane-analytics" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 border-l border-subtle surface-app select-none">
-        <!-- Script Facts Summary Cards -->
+
         <div id="facts-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
 
-        <!-- 1. Who Talks With Whom (Radial Spider / Force Network) -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
@@ -983,7 +946,6 @@
           </div>
         </div>
 
-        <!-- 2. Script Pulse -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -995,7 +957,6 @@
           <div id="chart-pulse" class="h-[235px] w-full"></div>
         </div>
 
-        <!-- 3. Scene Length Bar Graph (Colored by Time of Day) & 4. Scene Length Buckets -->
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
           <div class="xl:col-span-2 surface-card border border-subtle rounded-2xl p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -1027,7 +988,6 @@
           </div>
         </div>
 
-        <!-- 5. Action Time vs Dialogue Time Balance (Per Page / Per Scene) -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -1042,7 +1002,6 @@
           <div id="chart-dialogue-action" class="h-[220px] w-full"></div>
         </div>
 
-        <!-- 5b. Dialogue vs Action Word Balance Pie & Dialogue Contribution by Character Pie -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="surface-card border border-subtle rounded-2xl p-4">
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -1081,7 +1040,6 @@
           </div>
         </div>
 
-        <!-- 5c. Cumulative Screenplay Runtime -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -1093,7 +1051,6 @@
           <div id="chart-cumulative-runtime" class="h-[240px] w-full"></div>
         </div>
 
-        <!-- 6. Interactive Locations Time Strip & Pie Chart -->
         <div class="surface-card border border-subtle rounded-2xl p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1102,23 +1059,21 @@
             </div>
             <span id="loc-strip-count" class="text-xs font-mono text-muted">0 locations</span>
           </div>
-          <!-- Top proportional strip -->
+
           <div id="chart-locations-strip" class="w-full h-11 rounded-lg overflow-hidden border border-subtle flex bg-zinc-900"></div>
-          <!-- Pie + Full Legend -->
+
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
             <div id="chart-locations-pie" class="h-[260px] w-full"></div>
             <div id="locations-legend" class="max-h-[260px] overflow-y-auto space-y-1 pr-1 text-xs"></div>
           </div>
         </div>
 
-        <!-- 7. Location Breakdown Stacked Bar Across Acts/Segments -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <h2 class="text-sm font-semibold">Locations Across Script Segments</h2>
           <p class="text-xs text-muted mb-3">Location time distribution across 4 narrative quarters</p>
           <div id="chart-locations-stacked" class="h-[220px] w-full"></div>
         </div>
 
-        <!-- 8 & 9. Time-of-Day Donuts (Scene Count & Estimated Time/Pages) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="surface-card border border-subtle rounded-2xl p-4">
             <h2 class="text-sm font-semibold">Time of Day (By Scene Count)</h2>
@@ -1132,7 +1087,6 @@
           </div>
         </div>
 
-        <!-- 10 & 11. Character Speaking Share & Dialogue Length Distribution -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="surface-card border border-subtle rounded-2xl p-4">
             <div class="flex items-center justify-between mb-3">
@@ -1155,7 +1109,6 @@
           </div>
         </div>
 
-        <!-- 12. Setting (INT / EXT) Balance + Timeline -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <h2 class="text-sm font-semibold">Setting Balance (INT / EXT / INT-EXT)</h2>
           <p class="text-xs text-muted mb-3">Overall share and chronological timeline ribbon across scenes</p>
@@ -1174,14 +1127,12 @@
           </div>
         </div>
 
-        <!-- 13. Character Presence Matrix -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <h2 class="text-sm font-semibold">Character Presence Matrix</h2>
           <p class="text-xs text-muted mb-3">Where top characters appear across scenes (click any cell to jump to that scene)</p>
           <div id="chart-char-matrix" class="w-full overflow-x-auto"></div>
         </div>
 
-        <!-- 14. Character Co-Appearance Heatmap -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -1197,7 +1148,6 @@
           <div id="chart-coappearance-heatmap" class="w-full overflow-x-auto"></div>
         </div>
 
-        <!-- 15. Cinema Rhythm Barcode -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -1214,7 +1164,6 @@
           <div id="chart-movie-barcode" class="w-full h-24 rounded-xl overflow-hidden border border-subtle bg-black/20"></div>
         </div>
 
-        <!-- 16 & 17. Script DNA Radar & Script Flavor Stats -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="surface-card border border-subtle rounded-2xl p-4">
             <h2 class="text-sm font-semibold">Script DNA Radar</h2>
@@ -1228,7 +1177,6 @@
           </div>
         </div>
 
-        <!-- 18. Character Lifespan Timeline (First-to-Last Appearance) -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -1239,7 +1187,6 @@
           <div id="chart-char-lifespan" class="w-full overflow-x-auto"></div>
         </div>
 
-        <!-- 19. Cast Spotlight by Scene (Stacked Dialogue Words) -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -1250,7 +1197,6 @@
           <div id="chart-cast-spotlight" class="h-[250px] w-full"></div>
         </div>
 
-        <!-- 20. Slugline Character Names & He/She/They Pronouns -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -1261,7 +1207,6 @@
           <div id="chart-slug-mentions" class="w-full"></div>
         </div>
 
-        <!-- 21. Bechdel Test & Reverse Bechdel Test -->
         <div class="surface-card border border-subtle rounded-2xl p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1297,7 +1242,6 @@
           </div>
         </div>
 
-        <!-- 22. Characters Ordered by Action Time -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -1310,9 +1254,8 @@
         </div>
       </section>
 
-      <!-- HEALTH CHECKER PANE (Fountain Script Health Checker) -->
       <section id="pane-health" class="hidden flex-1 overflow-y-auto surface-app p-4 sm:p-6 space-y-5 select-text">
-        <!-- Empty state -->
+
         <div id="health-empty" class="hidden surface-card border border-dashed border-strong rounded-2xl p-10 text-center space-y-3">
           <div class="w-12 h-12 mx-auto rounded-2xl accent-soft flex items-center justify-center font-bold text-lg">✓</div>
           <h2 class="text-base font-bold text-primary">No screenplay to check yet</h2>
@@ -1323,9 +1266,8 @@
           </div>
         </div>
 
-        <!-- Active Health Dashboard -->
         <div id="health-dashboard" class="space-y-5 max-w-6xl mx-auto">
-          <!-- Header Card with Radial Score Ring -->
+
           <div class="health-card surface-card border border-subtle rounded-2xl p-5 space-y-5">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div class="flex items-center gap-4 min-w-0">
@@ -1356,7 +1298,6 @@
               </div>
             </div>
 
-            <!-- Summary Metrics Bar (Uses Afterwriting time & page calculations) -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-subtle">
               <div class="surface-elevated border border-subtle rounded-xl p-3">
                 <div class="text-[11px] text-muted">Pages &amp; Est. Time</div>
@@ -1404,7 +1345,6 @@
             </div>
           </div>
 
-          <!-- Sub-Tabs -->
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex surface-elevated p-0.5 rounded-xl border border-subtle text-xs font-medium" id="hc-subtabs">
               <button type="button" data-hctab="report" class="hc-tab px-3 py-1.5 rounded-lg accent-bg font-semibold flex items-center gap-1.5">
@@ -1417,7 +1357,6 @@
             <span class="text-[11px] text-muted">Powered by Fountain Script Health Checker · 100% client-side</span>
           </div>
 
-          <!-- Sub-tab 1: Health Report -->
           <div id="hc-panel-report" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 surface-card border border-subtle rounded-xl p-2.5">
               <div class="flex flex-wrap items-center gap-1.5" id="hc-sev-filters">
@@ -1436,7 +1375,6 @@
             <div id="hc-issues-list" class="space-y-2.5"></div>
           </div>
 
-          <!-- Sub-tab 2: Characters & Locations -->
           <div id="hc-panel-entities" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="health-card surface-card border border-subtle rounded-2xl overflow-hidden">
               <div class="px-4 py-3 border-b border-subtle flex items-center justify-between">
@@ -1480,7 +1418,6 @@
             </div>
           </div>
 
-          <!-- Sub-tab 3: Script Inspector -->
           <div id="hc-panel-inspector" class="hidden health-card surface-card border border-subtle rounded-2xl overflow-hidden">
             <div class="px-4 py-3 border-b border-subtle flex items-center justify-between">
               <h3 class="text-sm font-semibold text-primary">Annotated Script Inspector</h3>
@@ -1493,7 +1430,6 @@
     </main>
   </div>
 
-  <!-- Detail Modal (Characters / Locations ordered lists) -->
   <div id="detail-modal" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="surface-card border border-strong rounded-2xl shadow-2xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-subtle flex items-center justify-between">
@@ -1509,13 +1445,10 @@
     </div>
   </div>
 
-  <!-- Floating Tooltip -->
   <div id="chart-tooltip" class="rounded-xl px-3 py-2 text-xs"></div>
 
-  <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-10 right-5 z-[70] hidden px-3.5 py-2 rounded-xl surface-card border border-strong shadow-2xl text-xs font-medium text-primary"></div>
 
-  <!-- Drag & Drop Overlay -->
   <div id="drop-overlay">
     <div class="surface-card border-2 border-dashed accent-border rounded-2xl px-10 py-8 text-center space-y-2">
       <div class="text-lg font-semibold accent-text">Drop .fountain file to open</div>
@@ -1523,19 +1456,14 @@
     </div>
   </div>
 
-  <!-- Celebration Confetti Canvas -->
   <canvas id="confetti-canvas"></canvas>
 
-  <!-- Print Fallback Container -->
   <div id="print-container"></div>
 
   <script>
     (() => {
       'use strict';
 
-      // =========================================================================
-      // CONSTANTS & PAPER PROFILES (Industry Standard 12pt Courier)
-      // =========================================================================
       const STORAGE_KEYS = {
         SCRIPTS: 'fs_scripts_v2',
         ACTIVE_ID: 'fs_active_script_v2',
@@ -1626,7 +1554,6 @@
         '#60a5fa', '#f472b6', '#2dd4bf', '#facc15', '#818cf8'
       ];
 
-      // Common typo dictionary (excludes context-sensitive words like "ill", "id", "its", "your", "their")
       const TYPO_MAP = {
         teh: 'the', adn: 'and', recieve: 'receive', recieves: 'receives', seperate: 'separate',
         definately: 'definitely', definitly: 'definitely', occured: 'occurred', untill: 'until',
@@ -1670,7 +1597,7 @@
         truely: 'truly', unforseen: 'unforeseen', unfortunatly: 'unfortunately', vacum: 'vacuum',
         vehical: 'vehicle', visious: 'vicious', wether: 'whether', wich: 'which',
         writting: 'writing',
-        // Common transpositions & everyday typos
+
         abotu: 'about', agaisnt: 'against', almsot: 'almost', alraedy: 'already', alwyas: 'always',
         anoter: 'another', answr: 'answer', anythign: 'anything', arounde: 'around', becasue: 'because',
         befroe: 'before', behnd: 'behind', betwen: 'between', biulding: 'building', breaht: 'breath',
@@ -1705,7 +1632,7 @@
         watcing: 'watching', watting: 'waiting', wehn: 'when', whipser: 'whisper', whisperss: 'whispers',
         whlie: 'while', whre: 'where', widnow: 'window', wiht: 'with', wihtout: 'without',
         wlaks: 'walks', woudl: 'would', wtih: 'with', wuold: 'would', yuo: 'you', yuor: 'your',
-        // Common screenplay / slugline typos
+
         afternon: 'afternoon', afternoonn: 'afternoon', aparmtent: 'apartment', appartment: 'apartment',
         apartmnt: 'apartment', bathrom: 'bathroom', bedrom: 'bedroom', bulding: 'building',
         contiuous: 'continuous', contnuous: 'continuous', daen: 'dawn', extrior: 'exterior',
@@ -1713,7 +1640,7 @@
         livign: 'living', locaton: 'location', loung: 'lounge', mnight: 'midnight',
         nigt: 'night', offce: 'office', parkign: 'parking', restarant: 'restaurant',
         stairwel: 'stairwell', warehous: 'warehouse',
-        // Missing apostrophes in unambiguous contractions
+
         dont: "don't", cant: "can't", wont: "won't", didnt: "didn't",
         doesnt: "doesn't", isnt: "isn't", arent: "aren't", wasnt: "wasn't", werent: "weren't",
         shouldnt: "shouldn't", couldnt: "couldn't", wouldnt: "wouldn't", havent: "haven't",
@@ -1724,9 +1651,6 @@
         couldve: "could've", shouldve: "should've", wouldve: "would've", aint: "ain't"
       };
 
-      // =========================================================================
-      // STATE & DOM REFERENCES
-      // =========================================================================
       const $ = (id) => document.getElementById(id);
 
       const state = {
@@ -1772,7 +1696,7 @@
         saveTimer: null,
         parseTimer: null,
         healthTimer: null,
-        // Performance caches & dirty flags
+
         cachedLineHeight: 24,
         cachedStageHeight: 600,
         lastGutterCount: 0,
@@ -1790,13 +1714,13 @@
         dirtyAnalytics: true,
         dirtyHealth: true,
         scrollRafId: null,
-        // Health Checker state
+
         health: null,
         hcSubtab: 'report',
         hcFilterSev: 'all',
         hcFilterCat: 'all',
         hcDismissed: new Set(),
-        // Writing Joy state
+
         acItems: [],
         acIndex: 0,
         acRange: null,
@@ -1807,10 +1731,6 @@
         lastMilestonePages: 0
       };
 
-
-      // =========================================================================
-      // STORAGE & COOKIE PERSISTENCE
-      // =========================================================================
       function setCookie(name, value, days = 365) {
         try {
           const d = new Date();
@@ -1955,7 +1875,7 @@
               sluglineMeta: (scr.sluglineMeta && typeof scr.sluglineMeta === 'object') ? { ...scr.sluglineMeta } : {}
             }));
           } else {
-            // Start with a completely empty editor — no sample script or placeholder text
+
             state.scripts = [createNewScriptObj('Untitled Script', '', { ...baseSettings }, [...baseEx])];
           }
           const activeId = localStorage.getItem(STORAGE_KEYS.ACTIVE_ID) || getCookie(STORAGE_KEYS.ACTIVE_ID);
@@ -1998,9 +1918,6 @@
         }, 650);
       }
 
-      // =========================================================================
-      // UTILITY HELPERS
-      // =========================================================================
       function escapeHtml(str) {
         return String(str)
           .replace(/&/g, '&amp;')
@@ -2105,9 +2022,6 @@
         return out.length ? out : [''];
       }
 
-      // =========================================================================
-      // FOUNTAIN PARSER & EXACT 1 PAGE = 1 MINUTE PAGINATION ENGINE
-      // =========================================================================
       const CONTD_REGEX = /\(\s*CONT['’]?D\s*\)/i;
 
       function normalizeSlugKey(slug) {
@@ -2118,7 +2032,7 @@
         if (!prevBlank) return false;
         const t = line.trim();
         if (!t) return false;
-        if (/^\.[^.]/.test(t)) return true; // Forced scene heading
+        if (/^\.[^.]/.test(t)) return true; 
         return /^(INT\.?\/EXT\.?|EXT\.?\/INT\.?|I\/E\.?|INT\.?|EXT\.?|EST\.?)(?:\s|$|\.)/i.test(t);
       }
 
@@ -2160,7 +2074,6 @@
         let s = rawLine.trim();
         if (s.startsWith('.') && !s.startsWith('..')) s = s.slice(1).trim();
 
-        // Extract optional Fountain scene number #12A#
         let sceneNum = null;
         const numMatch = s.match(/\s*#([A-Za-z0-9.\-]+)#\s*$/);
         if (numMatch) {
@@ -2181,7 +2094,6 @@
           rest = setMatch[2].trim();
         }
 
-        // Split Location and Time of Day by last " - "
         let location = rest;
         let rawTod = '';
         const dashIdx = rest.lastIndexOf(' - ');
@@ -2258,7 +2170,7 @@
       }
 
       function stripNotesAndBoneyard(rawText) {
-        // Preserve exact line count so line indices remain 1:1 with the editor!
+
         const withoutBom = rawText.replace(/^\uFEFF/, '');
         const lines = withoutBom.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
         let inBoneyard = false;
@@ -2304,7 +2216,6 @@
         const rawLines = rawText.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
         const cleanLines = stripNotesAndBoneyard(rawText);
 
-        // 1. Parse optional Title Page (Key: Value pairs at top of file)
         const titlePage = {};
         let bodyStartLine = 0;
         if (cleanLines.length > 0 && /^[A-Za-z][A-Za-z0-9\s]+:\s*/.test(cleanLines[0])) {
@@ -2359,9 +2270,6 @@
           currentSpeechWords = 0;
         };
 
-        // Pre-scan character cues, ALL-CAPS introduced names, titles & repeated mid-sentence proper nouns
-        // Keep knownTokens (spellcheck allowlist: includes places/brands/fictional words) separate from
-        // knownCharNames (actual characters: cues + titles + introduced caps — NEVER repeated places/brands!)
         const knownTokens = new Set();
         const knownCharNames = new Set();
         const midCapCounts = new Map();
@@ -2380,8 +2288,7 @@
           if (!clean) return;
           const parts = clean.split(/[^A-Za-z']+/).filter(p => p.length >= 2);
           if (!parts.length) return;
-          // Spellcheck allowlist gets every individual token; knownCharNames keeps ONLY the full canonical name
-          // so "JOHN SMITH" is NEVER split into two separate characters ("JOHN" + "SMITH")!
+
           parts.forEach((p) => addKnownToken(p, false));
           const lowFull = parts.join(' ').toLowerCase();
           if (lowFull.length >= 2 && !TYPO_MAP[lowFull]) knownCharNames.add(lowFull);
@@ -2400,7 +2307,7 @@
             addCharFullName(cn);
             continue;
           }
-          // Skip sluglines for intro-caps scanning so slugline typos still get caught
+
           if (isSceneHeading(pl, pPrevBlank)) continue;
           let tm;
           TITLE_NAME_RE.lastIndex = 0;
@@ -2417,8 +2324,7 @@
               if (filteredParts.length) addCharFullName(filteredParts.join(' '));
             }
           }
-          // Also catch ALL-CAPS 1- or 2-word character names starting an action line before any adverb/verb
-          // (e.g. "ALEX carefully unlocks..." or "JOHN SMITH slowly turns...")
+
           const leadCap = pt.match(/^([A-Z]{3,18}(?:\s+[A-Z]{3,18})?)(?=\s+[a-z])/);
           if (leadCap) {
             initGlobalNames();
@@ -2438,7 +2344,6 @@
         const proofLines = [];
         const proofMetaBase = { knownTokens };
 
-        // Track dialogue blocks for Dual Dialogue (^)
         let lastDialogueBlockStartIdx = -1;
 
         for (let i = bodyStartLine; i < cleanLines.length; i++) {
@@ -2451,7 +2356,7 @@
 
           if (!trimmed) {
             if (inDialogue && /^ {2,}$/.test(line)) {
-              // Fountain two-space intentional blank line inside dialogue
+
               elements.push({
                 type: 'dialogue',
                 text: '',
@@ -2470,7 +2375,6 @@
             continue;
           }
 
-          // Section (#)
           const secMatch = trimmed.match(/^(#{1,6})\s*(.*)$/);
           if (secMatch) {
             if (inDialogue) flushSpeech();
@@ -2491,7 +2395,6 @@
             continue;
           }
 
-          // Synopsis (=)
           if (trimmed.startsWith('=') && !trimmed.startsWith('===')) {
             prevWasMeta = true;
             elements.push({
@@ -2506,7 +2409,6 @@
 
           prevWasMeta = false;
 
-          // Page Break (===)
           if (/^={3,}$/.test(trimmed)) {
             if (inDialogue) flushSpeech();
             inDialogue = false;
@@ -2516,7 +2418,6 @@
             continue;
           }
 
-          // Scene Heading (Slugline)
           if (isSceneHeading(line, prevBlank)) {
             if (inDialogue) flushSpeech();
             inDialogue = false;
@@ -2581,7 +2482,6 @@
             continue;
           }
 
-          // Centered Text (> ... <)
           if (/^>.*<$/.test(trimmed)) {
             if (inDialogue) flushSpeech();
             inDialogue = false;
@@ -2603,7 +2503,6 @@
             continue;
           }
 
-          // Transition
           if (!inDialogue && isTransition(line, prevBlank, nextBlank)) {
             const text = trimmed.startsWith('>') ? trimmed.slice(1).trim() : trimmed;
             elements.push({
@@ -2618,7 +2517,6 @@
             continue;
           }
 
-          // Character Cue
           if (!inDialogue && isCharacterCue(line, prevBlank, nextLine)) {
             const isDual = /\^\s*$/.test(trimmed);
             const isVO = /\(\s*V\.?\s*O\.?\s*\)/i.test(trimmed);
@@ -2678,7 +2576,6 @@
             continue;
           }
 
-          // Parenthetical inside Dialogue
           if (inDialogue && /^\(.*\)$/.test(trimmed)) {
             elements.push({
               type: 'parenthetical',
@@ -2693,7 +2590,6 @@
             continue;
           }
 
-          // Dialogue Line
           if (inDialogue) {
             const w = countWords(trimmed);
             currentSpeechWords += w;
@@ -2727,7 +2623,6 @@
             continue;
           }
 
-          // Action Line
           const actText = trimmed.startsWith('!') ? trimmed.slice(1).trim() : trimmed;
           const w = countWords(actText);
           if (currentScene) currentScene.actionWords += w;
@@ -2753,7 +2648,6 @@
         }
         if (inDialogue) flushSpeech();
 
-        // 2. Paginate Elements 1:1 into Physical Pages (with Dual Dialogue & Orphan/Widow rules)
         const pages = [];
         let curPage = [];
         const pushPage = () => {
@@ -2766,7 +2660,6 @@
           curPage.push(lineObj);
         };
 
-        // Pre-group Dual Dialogue blocks cleanly
         const renderUnits = [];
         for (let idx = 0; idx < elements.length; idx++) {
           const el = elements[idx];
@@ -2821,7 +2714,6 @@
             const lines = expandElementLines(el);
             const blanks = curPage.length === 0 ? 0 : (el.blankBefore || 0);
 
-            // Orphan protection for slugline: keep at least 2 lines after slugline
             const minNeeded = el.type === 'slugline' ? blanks + lines.length + 2 : blanks + lines.length;
             if (curPage.length > 0 && curPage.length + minNeeded > profile.linesPerPage) {
               pushPage();
@@ -2838,7 +2730,7 @@
               for (const sub of unit.leftGroup) {
                 allLines.push(...expandElementLines(sub));
               }
-              // Keep character cue + first dialogue line together
+
               if (curPage.length > 0 && curPage.length + blanks + Math.min(allLines.length, 3) > profile.linesPerPage) {
                 pushPage();
               } else {
@@ -2848,7 +2740,7 @@
               }
               for (const pl of allLines) addPhysicalLine(pl);
             } else {
-              // Dual dialogue rendered side-by-side
+
               const leftLines = [];
               const rightLines = [];
               for (const sub of unit.leftGroup) leftLines.push(...expandElementLines(sub, profile.maxChars.dualDialogue));
@@ -2878,11 +2770,6 @@
         }
         if (curPage.length > 0) pushPage();
 
-        // 3. Time Estimates, Dialogue/Action Time & Page Balance (Afterwriting formulas)
-        // Ported from ifrost/afterwriting-labs:
-        // - js/core/model/script-model.js (_createStatsQuery)
-        // - js/plugin/stats/model/queries.js (create_page_balance, create_characters)
-        // - js/utils/fountain/helpers.js (is, is_dialogue)
         const lpp = profile.linesPerPage;
         const isActionType = (t) => t === 'action' || t === 'slugline' || t === 'shot';
         const isDialogueType = (t) => t === 'character' || t === 'parenthetical' || t === 'dialogue' || t === 'dual';
@@ -2893,7 +2780,6 @@
         let totalActionLines = 0;
         let totalDialogueLines = 0;
 
-        // Track scene page spans and per-scene / per-character line counts
         const charStatsMap = {};
         const ensureChar = (name) => {
           if (!charStatsMap[name]) {
@@ -2915,8 +2801,7 @@
         pages.forEach((pgLines, pgIdx) => {
           const pageNum = pgIdx + 1;
           const isLast = pgIdx === pages.length - 1;
-          // Afterwriting's filled_pages counts (last_page_lines + 1) / lines_per_page at each
-          // page_break and last_page_lines / lines_per_page on the final page.
+
           const filledPageFraction = pgLines.length === 0
             ? 0
             : (isLast ? pgLines.length / lpp : Math.min(lpp, pgLines.length + 1) / lpp);
@@ -2966,7 +2851,6 @@
             }
           }
 
-          // Afterwriting page_balance: dialogue_time/action_time ratio by line counts
           const pTotalCounted = pActLines + pDialLines;
           const pActRatio = pTotalCounted > 0 ? (pActLines / pTotalCounted) : 0;
           const pDialRatio = pTotalCounted > 0 ? (pDialLines / pTotalCounted) : 0;
@@ -2986,7 +2870,6 @@
           });
         });
 
-        // Afterwriting pages vs filled_pages (1 filled page = 1 minute = 60s)
         const exactPages = pages.length === 0
           ? 0
           : (pages.length - 1) + (pages[pages.length - 1].length / lpp);
@@ -2999,7 +2882,6 @@
           ? (totalDialogueLines / allCountedLines) * totalSeconds
           : 0;
 
-        // Per-scene action/dialogue time using the same Afterwriting line ratio formula
         for (const sc of scenes) {
           sc.pages = sc.estimatedSeconds / 60;
           const scCounted = sc.actionFormattedLines + sc.dialogueFormattedLines;
@@ -3018,8 +2900,6 @@
           }
         }
 
-        // Afterwriting character speaking time: (character.lines / basics.dialogue_lines) * basics.dialogue_time
-        // Normalize by totalCharDialLines when dual dialogue gives both speakers formatted lines.
         const totalCharDialLines = Object.values(charStatsMap).reduce((sum, c) => sum + c.dialogueFormattedLines, 0);
         const charDialDenom = totalCharDialLines || totalDialogueLines;
 
@@ -3034,69 +2914,8 @@
           return c;
         }).sort((a, b) => b.dialogueSeconds - a.dialogueSeconds || b.words - a.words);
 
-        // Co-occurrence edges for Who Talks With Whom (V.O. aware)
-        // Rule:
-        // - Characters with >= 1 non-(V.O.) line in a scene are physically present and talk to each other.
-        // - (V.O.)-only characters are NOT linked to physical-only characters.
-        // - Two characters who both have (V.O.) lines in a scene are linked via a V.O. conversation edge.
-        const edgeMap = {};
-        const recordEdge = (a, b, sc, kind) => {
-          const s = a < b ? a : b;
-          const t = a < b ? b : a;
-          const key = `${s}|||${t}`;
-          if (!edgeMap[key]) {
-            edgeMap[key] = {
-              source: s,
-              target: t,
-              sharedScenes: 0,
-              physicalSharedScenes: 0,
-              voSharedScenes: 0,
-              sceneNums: [],
-              _seenScenes: new Set(),
-              _seenPhys: new Set(),
-              _seenVo: new Set(),
-              combinedWords: 0
-            };
-          }
-          const e = edgeMap[key];
-          if (!e._seenScenes.has(sc.number)) {
-            e._seenScenes.add(sc.number);
-            e.sharedScenes += 1;
-            e.sceneNums.push(sc.number);
-            e.combinedWords += (sc.charWords[s] || 0) + (sc.charWords[t] || 0);
-          }
-          if (kind === 'physical' && !e._seenPhys.has(sc.number)) {
-            e._seenPhys.add(sc.number);
-            e.physicalSharedScenes += 1;
-          } else if (kind === 'vo' && !e._seenVo.has(sc.number)) {
-            e._seenVo.add(sc.number);
-            e.voSharedScenes += 1;
-          }
-        };
+        let edges = [];
 
-        for (const sc of scenes) {
-          const physCast = Array.from(sc.physicalChars || sc.characters).sort();
-          for (let a = 0; a < physCast.length; a++) {
-            for (let b = a + 1; b < physCast.length; b++) {
-              recordEdge(physCast[a], physCast[b], sc, 'physical');
-            }
-          }
-          const voCast = Array.from(sc.voChars || []).sort();
-          for (let a = 0; a < voCast.length; a++) {
-            for (let b = a + 1; b < voCast.length; b++) {
-              recordEdge(voCast[a], voCast[b], sc, 'vo');
-            }
-          }
-        }
-        const edges = Object.values(edgeMap).map((e) => {
-          e.isVoOnly = e.physicalSharedScenes === 0 && e.voSharedScenes > 0;
-          delete e._seenScenes;
-          delete e._seenPhys;
-          delete e._seenVo;
-          return e;
-        }).sort((a, b) => b.sharedScenes - a.sharedScenes);
-
-        // Detect character names & he/him/his/she/her/hers pronouns inside SLUGLINES
         initGlobalNames();
         const charAliases = [];
         const seenAliases = new Set();
@@ -3115,7 +2934,7 @@
             addAlias(full, firstToken);
           }
         });
-        // Also include non-speaking characters discovered in action lines (NOT repeated cities/brands from MID_CAP_RE)
+
         knownCharNames.forEach((low) => {
           const up = low.toUpperCase();
           if (up.length >= 3 && !/^(THE|MAN|WOMAN|BOY|GIRL|GUY|KID|COP|OLD|YOUNG|VOICE|NARRATOR|DRIVER|WAITER|DOCTOR|GUARD|NURSE|CLERK|BOSS|INT|EXT|DAY|NIGHT)$/.test(up)) {
@@ -3127,7 +2946,7 @@
           canonical: a.canonical,
           re: new RegExp(`\\b${escapeRegex(a.pattern)}(?:'S|’S)?\\b`, 'gi')
         }));
-        // Span-aware matcher: once "JOHN SMITH" matches, mask that span so "JOHN" or "SMITH" cannot double-match inside it!
+
         const matchAliasesSpanAware = (upperText) => {
           let masked = String(upperText || '');
           const matched = new Set();
@@ -3169,7 +2988,6 @@
         const BODY_PART_RE = /\b(HAND|HANDS|FACE|EYE|EYES|ARM|ARMS|LEG|LEGS|FOOT|FEET|BACK|SHOULDER|SHOULDERS|CHEST|HEAD|MOUTH|LIPS|EAR|EARS|NECK|WRIST|FINGER|FINGERS|PALM|SKIN|SHADOW|REFLECTION|SILHOUETTE|BODY|CORPSE|POCKET|LAP|MIND|DREAM|MEMORY|POV|OTS|HEART|THROAT|KNEES|HAIR|TEARS)\b/i;
         const POSSESSION_RE = /\b(HOUSE|HOME|APARTMENT|FLAT|ROOM|BEDROOM|KITCHEN|BATHROOM|LIVING|OFFICE|DESK|CAR|TRUCK|VAN|BIKE|MOTORCYCLE|BUS|BOAT|SHIP|JET|PLANE|SHOP|STORE|CAFE|BAR|GARAGE|YARD|GARDEN|CLOSET|LOCKER|DRAWER|SAFE|VAULT|BAG|PURSE|BACKPACK|JACKET|COAT|SHIRT|DRESS|SHOES|HAT|GLASSES|WATCH|RING|WALLET|KEYS|PHONE|LAPTOP|NOTEBOOK|DIARY|LETTER|NOTE|PHOTO|PORTRAIT|GRAVE|TOMB|SHRINE|PLACE|CABIN|TENT|SUITE|CELL|TABLE|CHAIR|COUCH|BED|WALL|FLOOR|ROOF|WINDOW|DOOR|STUDIO|LAB|BASE|HIDEOUT|LAIR)\b/i;
 
-        // Gather chronological speakers per scene so pronoun resolution knows who spoke right before each slugline
         const sceneSpeakerOrder = new Map();
         for (const el of elements) {
           if ((el.type === 'character' || el.type === 'dialogue') && el.character && el.sceneIndex >= 0) {
@@ -3201,8 +3019,7 @@
           const spanRes = matchAliasesSpanAware(scanText);
           spanRes.matched.forEach((canon) => recordSlugName(canon, sc, foundNames, foundNameSet));
           const maskedScan = spanRes.masked;
-          // Catch possessive character names in sluglines even if non-speaking (e.g. "INT. DONALD'S HAND - DAY"),
-          // while rejecting places, churches, brands, holidays & arbitrary non-name nouns (e.g. "ST. MARY'S CHURCH", "MCDONALD'S", "MARIO'S PIZZA")
+
           let sm;
           SLUG_POSSESSIVE_RE.lastIndex = 0;
           while ((sm = SLUG_POSSESSIVE_RE.exec(maskedScan)) !== null) {
@@ -3235,7 +3052,6 @@
             totalSlugPronouns += 1;
           }
 
-          // Smart pronoun-to-character resolution using dialogue right before this slugline
           const hasHe = foundPronouns.some(p => /^(HE|HIM|HIS|HIMSELF)$/.test(p));
           const hasShe = foundPronouns.some(p => /^(SHE|HER|HERS|HERSELF)$/.test(p));
           const hasThey = foundPronouns.some(p => /^(THEY|THEM|THEIR|THEIRS|THEMSELVES)$/.test(p));
@@ -3266,14 +3082,13 @@
             }
           }
 
-          // Auto-classify whether slugline implies physical presence vs possession/location vs ambiguous
           const isBodyPart = BODY_PART_RE.test(scanText);
           const isPossession = POSSESSION_RE.test(scanText);
           const autoMode = isBodyPart ? 'present' : (isPossession ? 'possession' : (foundNames.length || foundPronouns.length ? 'ambiguous' : 'none'));
           const userMeta = savedSlugMeta[sc.slugKey] || null;
           const isConfirmed = !!(userMeta && userMeta.mode);
           const effectiveMode = isConfirmed ? userMeta.mode : (autoMode === 'ambiguous' ? 'present' : autoMode);
-          // Locations/possessions and skipped sluglines NEVER carry characters!
+
           const candidateChars = Array.from(new Set([...foundNames, ...suggestedChars]));
           const effectiveChars = effectiveMode === 'present'
             ? ((userMeta && Array.isArray(userMeta.chars) && userMeta.chars.length)
@@ -3302,7 +3117,6 @@
             slugMentionScenes.push(sc);
           }
 
-          // Update recent speakers history with this scene's speakers for the next slugline
           const curSpks = sceneSpeakerOrder.get(sc.index) || [];
           curSpks.forEach((sp) => {
             const existingIdx = recentSpeakersHistory.indexOf(sp);
@@ -3310,7 +3124,7 @@
             recentSpeakersHistory.push(sp);
           });
         }
-        // Rebuild slugNameMap strictly from effectiveMode === 'present' sluglines (locations never have characters!)
+
         const activeSlugNameMap = {};
         let activeTotalSlugNames = 0;
         for (const sc of slugMentionScenes) {
@@ -3336,7 +3150,8 @@
           scenes: slugMentionScenes
         };
 
-        // Count action lines & exact Afterwriting action time per character (sluglines count ONLY when effectiveMode === 'present'!)
+        edges = computeScenePresenceAndEdges(scenes, characters);
+
         const baseCharActionMap = {};
         const ensureBaseCharAction = (name) => {
           if (!baseCharActionMap[name]) {
@@ -3387,7 +3202,6 @@
         }
         const charActionLines = buildCharActionLinesFromBase(baseCharActionMap, scenes, totalActionLineCount, attributedActionLines);
 
-        // Location aggregation (Zero "OTHER" grouping!)
         const locMap = {};
         for (const sc of scenes) {
           const loc = sc.location;
@@ -3401,7 +3215,6 @@
         }
         const locations = Object.values(locMap).sort((a, b) => b.count - a.count || b.seconds - a.seconds);
 
-        // Assign distinct colors to recurring locations (>1 occurrence), white to single-occurrence locations
         let colorIdx = 0;
         const locationColorMap = {};
         locations.forEach((loc) => {
@@ -3413,7 +3226,6 @@
           }
         });
 
-        // Script Pulse calculation (Intra-scene beat-by-beat pacing across the physical timeline)
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
         const flatLines = [];
         pages.forEach((pgLines, pgIdx) => {
@@ -3522,7 +3334,6 @@
                   }
                 }
 
-                // Analyze the original source line once for accurate brevity & punctuation
                 if (pl.lineIndex >= 0 && !seenSourceLines.has(pl.lineIndex)) {
                   seenSourceLines.add(pl.lineIndex);
                   const src = (rawLines[pl.lineIndex] || pl.text || '').trim();
@@ -3540,7 +3351,6 @@
                     interruptCount += (src.match(/--|—/g) || []).length;
                     ellipsisCount += (src.match(/\.\.\.|…/g) || []).length;
 
-                    // ALL-CAPS kinetic/emphasis words (3+ chars, ignoring common abbreviations)
                     const capsMatches = src.match(/\b[A-Z]{3,}\b/g) || [];
                     capsEmphasisCount += capsMatches.filter(cw => !/^(INT|EXT|DAY|NIGHT|CONT|THE|AND|POV|SFX|V\.O\.|O\.S\.)$/.test(cw)).length;
                   }
@@ -3553,7 +3363,6 @@
             const actShare = actLines / nonBlank;
             const dialShare = dialLines / nonBlank;
 
-            // 1. Line & Sentence Brevity (short, punchy lines = faster pace)
             const avgWordsPerBlock = blockCount > 0 ? (blockWordSum / blockCount) : 10;
             const avgWordsPerSent = sentenceCount > 0 ? (totalWinWords / sentenceCount) : 8;
             const brevityBlock = clamp(100 - (avgWordsPerBlock - 3) * 3.3, 8, 100);
@@ -3561,7 +3370,6 @@
             const whitespaceBonus = Math.min(1, (blankCount / L) / 0.38) * 14;
             const lineBrevity = clamp(brevityBlock * 0.50 + brevitySent * 0.36 + whitespaceBonus, 5, 100);
 
-            // 2. Dialogue Turn Velocity (rapid-fire banter vs. slow monologue)
             const switchesPer12 = speakerSwitches * normScale;
             let speakerVelocity = 0;
             if (dialShare > 0.08) {
@@ -3570,7 +3378,6 @@
               speakerVelocity = clamp(lineBrevity * 0.7, 10, 85);
             }
 
-            // 3. Action Kinetic & Cut Velocity
             const actionBeatsPer12 = actionBeats * normScale;
             const cutsPer12 = cuts * normScale;
             const actionKinetic = clamp(
@@ -3579,11 +3386,9 @@
               100
             );
 
-            // 4. Punctuation & Micro-Intensity
             const rawIntensity = (exclCount * 11 + interruptCount * 13 + questionCount * 4 + capsEmphasisCount * 7 - ellipsisCount * 7 - pauseParens * 10) * normScale;
             const intensity = clamp(24 + rawIntensity, 5, 100);
 
-            // Dynamic composite score based on beat composition
             let composite;
             if (dialShare > 0.6) {
               composite = speakerVelocity * 0.38 + lineBrevity * 0.32 + intensity * 0.18 + actionKinetic * 0.12;
@@ -3621,7 +3426,6 @@
           }
         }
 
-        // Light 3-point smoothing pass to preserve intra-scene rhythm curves without jagged noise
         const pulse = rawPulse.map((pt, i) => {
           const prev = rawPulse[i - 1]?.rawScore ?? pt.rawScore;
           const next = rawPulse[i + 1]?.rawScore ?? pt.rawScore;
@@ -3661,14 +3465,10 @@
         };
       }
 
-      // =========================================================================
-      // SPELLING & GRAMMAR PROOFING ENGINE (Context-Aware + Per-Line Exceptions)
-      // =========================================================================
       function isExcepted(tokenKey) {
         return state.exceptions.includes(String(tokenKey || '').toLowerCase());
       }
 
-      // Build a line-number-independent fingerprint from the words immediately surrounding the flagged text
       function makeContextSig(lineText, word, colStart = -1) {
         const raw = String(lineText || '');
         const w = String(word || '');
@@ -3723,11 +3523,10 @@
         return target;
       }
 
-      // Only match predicate adjectives when NOT modifying a following noun (e.g., "your smart son" is valid!)
       const PRED_END = '(?=\\s*(?:$|[.!?,;:—\\-)"\']|\\b(?:and|but|or|so|yet|if|because|when|while|though|although|since|until|unless|to|for|with|about|at|in|on|of|from|by|as|than|too|very|really|now|right|already|still|just|again|here|there|enough)\\b))';
 
       const GRAMMAR_RULES = [
-        // Modal + "of" instead of "have"
+
         {
           id: 'modal-of',
           re: /\b(should|could|would|must|might|oughta)\s+of\b/i,
@@ -3735,7 +3534,7 @@
           msg: (m) => `Did you mean "${m[1]} have" instead of "${m[0]}"?`,
           skipSlug: true
         },
-        // "your" vs "you're" (unambiguous predicates/verbs)
+
         {
           id: 'your-youre',
           re: /\b(your)\s+(welcome|kidding|joking|lying|going|gonna|making|being|looking|getting|doing|saying|talking|leaving|coming|sitting|standing|holding|wearing|not|here|there|mine|alone)\b/i,
@@ -3743,7 +3542,7 @@
           msg: (m) => `Did you mean "you're ${m[2]}"?`,
           skipSlug: true
         },
-        // "your" vs "you're" (adjectives — ONLY at clause end, never before a noun like "your smart son"!)
+
         {
           id: 'your-youre-adj',
           re: new RegExp(`\\b(your)\\s+(right|wrong|late|safe|dead|fired|crazy|ready|sure|fine|good|okay|ok|next|free|awesome|amazing|smart|funny|sweet|weird|tired|hungry|drunk|early|scared|sorry|lucky|beautiful|handsome|strong|weak|cute|pretty|nice|mean|rude|stupid|dumb|bright|tall|short|old|young|sick|busy|happy|sad|angry|mad|calm|brave|cool|hot|cold)\\b${PRED_END}`, 'i'),
@@ -3751,7 +3550,7 @@
           msg: (m) => `Did you mean "you're ${m[2]}"?`,
           skipSlug: true
         },
-        // "you're" before possessive noun
+
         {
           id: 'youre-your',
           re: /\b(you're)\s+(name|turn|fault|mother|father|mom|dad|wife|husband|brother|sister|friend|friends|job|life|eyes|face|head|hand|hands|phone|car|house|room|voice|mind|heart|bag|coat|jacket|keys|wallet|glass|seat|idea|shot|choice|problem|story|boss|team|dog|cat|son|daughter|kid|kids)\b/i,
@@ -3759,7 +3558,7 @@
           msg: (m) => `Did you mean "your ${m[2]}"?`,
           skipSlug: true
         },
-        // "its" vs "it's" (unambiguous contraction patterns)
+
         {
           id: 'its-contraction',
           re: /\b(its)\s+(a|an|not|just|been|going|gonna|getting|raining|snowing|okay|ok|over|happening|too|very|really|still|always|never|only|about|almost)\b/i,
@@ -3767,7 +3566,7 @@
           msg: (m) => `Did you mean "it's ${m[2]}"?`,
           skipSlug: true
         },
-        // "its" vs "it's" (adjectives/nouns only at clause end so "its time limit" or "its locked door" stay valid)
+
         {
           id: 'its-contraction-adj',
           re: new RegExp(`\\b(its)\\s+(time|fine|late|early|dark|cold|hot|true|false|hard|easy|good|bad|weird|quiet|empty|locked|broken|dead|gone|here|there|done|all)\\b${PRED_END}`, 'i'),
@@ -3775,7 +3574,7 @@
           msg: (m) => `Did you mean "it's ${m[2]}"?`,
           skipSlug: true
         },
-        // "there" / "their" / "they're"
+
         {
           id: 'their-there',
           re: /\b(their)\s+(is|are|was|were|has|have|will|can|could|would|should|goes|seems|looks)\b/i,
@@ -3804,7 +3603,7 @@
           msg: (m) => `Did you mean "their ${m[2]}"?`,
           skipSlug: true
         },
-        // "then" vs "than" in comparisons
+
         {
           id: 'comp-then',
           re: /\b(more|less|better|worse|bigger|smaller|faster|slower|older|younger|higher|lower|sooner|later|rather|other|closer|farther|further|stronger|weaker|harder|easier)\s+(then)\b/i,
@@ -3812,7 +3611,7 @@
           msg: (m) => `Did you mean "${m[1]} than"?`,
           skipSlug: true
         },
-        // "loose" instead of "lose"
+
         {
           id: 'loose-lose',
           re: /\b(to|don't|cant|can't|wont|won't|will|would|could|might|never|gonna|always|you|we|they)\s+(loose)\b/i,
@@ -3820,7 +3619,7 @@
           msg: (m) => `Did you mean "${m[1]} lose"?`,
           skipSlug: true
         },
-        // "a" vs "an" (clear vowel/consonant cases)
+
         {
           id: 'a-before-vowel',
           re: /\b(a)\s+(apple|orange|office|alley|apartment|elevator|empty|old|open|hour|honest|angry|awful|awkward|umbrella|ugly|unusual|idea|exit|island|engine|echo|enemy|agent|actor|actress|answer|argument|accident|envelope|explosion|eyebrow)\b/i,
@@ -3835,7 +3634,7 @@
           msg: (m) => `Did you mean "a ${m[2]}"?`,
           skipSlug: true
         },
-        // Context-aware "id" contraction ("id like", "id rather")
+
         {
           id: 'id-contraction',
           re: /(?:^|[.!?,;:\-]\s+)(id)\s+(be|love|like|have|do|go|say|rather|never|still|better|hate|kill|die|bet|swear|hope|guess|think|want|need|tell|ask)\b/i,
@@ -3843,7 +3642,7 @@
           msg: () => `Did you mean "I'd"?`,
           skipSlug: true
         },
-        // Context-aware "ill" contraction ("ill be", "wait, ill get")
+
         {
           id: 'ill-contraction',
           re: /(?:^|[.!?,;:\-]\s+)(ill)\s+(be|get|go|do|have|make|take|see|tell|give|come|call|find|try|show|help|wait|stay|leave|bring|keep|let|put|send|check|meet|talk|grab|handle|fix)\b/i,
@@ -3851,7 +3650,7 @@
           msg: () => `Did you mean "I'll"?`,
           skipSlug: true
         },
-        // Subject-verb agreement
+
         {
           id: 'sv-dont-doesnt',
           re: /\b(he|she|it|that|this|everyone|everybody|someone|somebody|nobody|nothing|everything)\s+(don't|dont)\b/i,
@@ -3880,7 +3679,7 @@
           msg: (m) => `Subject-verb agreement: "${m[1]} is"`,
           skipSlug: true
         },
-        // Irregular past tense after "didn't" / "did not"
+
         {
           id: 'didnt-past',
           re: /\b(didn't|did not)\s+(went|saw|came|ran|took|gave|told|made|knew|ate|drank|spoke|wrote|broke|chose|drove|fell|found|got|heard|left|lost|met|paid|said|sent|slept|stole|thought|won|wore)\b/i,
@@ -3897,7 +3696,7 @@
           msg: (m) => `Use base verb after "${m[1]}"`,
           skipSlug: true
         },
-        // "to" vs "too"
+
         {
           id: 'to-too-adj',
           re: new RegExp(`\\b(to)\\s+(much|many|late|early|big|small|fast|slow|hot|cold|dark|loud|quiet|far|close|hard|easy|good|bad|old|young|long|short|tired|busy|scared|weak|strong)\\b${PRED_END}`, 'i'),
@@ -3905,7 +3704,7 @@
           msg: (m) => `Did you mean "too ${m[2]}"?`,
           skipSlug: true
         },
-        // "quiet" vs "quite"
+
         {
           id: 'quite-quiet',
           re: /\b(be|stay|keep|too|so|dead|very|real|all)\s+(quite)\b/i,
@@ -3913,7 +3712,7 @@
           msg: (m) => `Did you mean "${m[1]} quiet"?`,
           skipSlug: true
         },
-        // "breath" vs "breathe"
+
         {
           id: 'breath-breathe',
           re: /\b(to|can't|cant|cannot|don't|dont|just|let me|barely|need to|try to)\s+(breath)\b/i,
@@ -3921,7 +3720,7 @@
           msg: (m) => `Did you mean "${m[1]} breathe" (verb)?`,
           skipSlug: true
         },
-        // "fewer" vs "less" for countable nouns
+
         {
           id: 'less-fewer',
           re: /\b(less)\s+(people|things|times|words|lines|scenes|minutes|seconds|hours|days|years|dollars|choices|options|problems|questions|mistakes|cars|guns|bullets|shots|guys|kids)\b/i,
@@ -3929,7 +3728,7 @@
           msg: (m) => `Consider "fewer ${m[2]}" for countable nouns`,
           skipSlug: true
         },
-        // "suppose to" / "use to"
+
         {
           id: 'suppose-to',
           re: /\b(suppose|use)\s+to\b/i,
@@ -3937,7 +3736,7 @@
           msg: (m) => `Did you mean "${m[1]}d to"?`,
           skipSlug: true
         },
-        // Common idiom & usage errors
+
         {
           id: 'intensive-purposes',
           re: /\bfor all intensive purposes\b/i,
@@ -3980,7 +3779,7 @@
           msg: () => 'Did you mean "couldn\'t care less"?',
           skipSlug: true
         },
-        // Double comparatives
+
         {
           id: 'double-comp',
           re: /\b(more)\s+(better|worse|faster|slower|bigger|smaller|easier|harder|older|younger|stronger|weaker|smarter|higher|lower)\b/i,
@@ -3988,7 +3787,7 @@
           msg: (m) => `Redundant "${m[1]}" — just use "${m[2]}"`,
           skipSlug: true
         },
-        // Classic wordiness / redundancy
+
         {
           id: 'redundancy',
           re: /\b(return back|repeat again|revert back|past history|end result|unexpected surprise|advance warning|free gift|close proximity)\b/i,
@@ -4003,7 +3802,7 @@
           msg: (m) => `Possible redundancy: "${m[0]}"`,
           skipSlug: true
         },
-        // Misplaced trailing apostrophes in contractions (e.g. "dont'", "cant'")
+
         {
           id: 'bad-apostrophe',
           re: /\b(dont|cant|wont|didnt|doesnt|isnt|arent|wasnt|werent|shouldnt|couldnt|wouldnt|havent|hasnt|hadnt)'(?=\s|$|[.,!?])/i,
@@ -4018,7 +3817,7 @@
           msg: (m) => `Misplaced apostrophe in "${m[0]}"`,
           skipSlug: true
         },
-        // "passed" vs "past"
+
         {
           id: 'past-passed',
           re: /\b(walks|walked|runs|ran|drives|drove|moves|moved|steps|stepped|flies|flew|slides|slid|slips|slipped|brushes|brushed)\s+(passed)\b/i,
@@ -4026,7 +3825,7 @@
           msg: (m) => `Did you mean "${m[1]} past"?`,
           skipSlug: true
         },
-        // "weather" vs "whether"
+
         {
           id: 'weather-whether',
           re: /\b(weather)\s+(or not|you|he|she|we|they|it|I)\b/i,
@@ -4034,7 +3833,7 @@
           msg: (m) => `Did you mean "whether ${m[2]}"?`,
           skipSlug: true
         },
-        // "advise" vs "advice"
+
         {
           id: 'advise-advice',
           re: /\b(my|your|his|her|their|our|good|bad|some|a piece of)\s+(advise)\b/i,
@@ -4042,7 +3841,7 @@
           msg: (m) => `Did you mean "${m[1]} advice" (noun)?`,
           skipSlug: true
         },
-        // "accept" vs "except"
+
         {
           id: 'accept-except',
           re: /\b(everyone|everybody|everything|anyone|anybody|anything|all|nothing|nobody)\s+(accept)\b/i,
@@ -4069,7 +3868,6 @@
           out.push({ ...issue, exceptionKey: occKey, contextType: context });
         };
 
-        // 1. Double spaces inside sentence
         if (/\S  +\S/.test(rawLine)) {
           if (!isExcepted('__all_dblspace__') && !isExcepted('double-space')) {
             pushIssue({
@@ -4085,7 +3883,6 @@
           }
         }
 
-        // 2. Unclosed parenthesis
         const openP = (trimmed.match(/\(/g) || []).length;
         const closeP = (trimmed.match(/\)/g) || []).length;
         if (openP !== closeP) {
@@ -4101,7 +3898,6 @@
           });
         }
 
-        // 3. Repeated consecutive words ("the the")
         const repMatch = trimmed.match(/\b([A-Za-z]+)\s+\1\b/i);
         if (repMatch) {
           const phrase = repMatch[0];
@@ -4118,7 +3914,6 @@
           });
         }
 
-        // 4. Space before punctuation (e.g. "word ," / "word ?")
         if (!isSlug) {
           const spPunct = trimmed.match(/([A-Za-z0-9])\s+([,!?;:])(?=\s|$)/);
           if (spPunct) {
@@ -4135,7 +3930,6 @@
           }
         }
 
-        // 5. Missing space after comma / semicolon / colon
         if (!isSlug) {
           const missSp = trimmed.match(/([A-Za-z]{2,})([,;:])([A-Za-z]{2,})/);
           if (missSp && !/https?:/i.test(trimmed)) {
@@ -4154,7 +3948,6 @@
           }
         }
 
-        // 6. Period or comma placed outside closing double quote ("Hello". -> "Hello.")
         if (!isSlug) {
           const outQuote = trimmed.match(/([A-Za-z0-9])"([.,])/);
           if (outQuote) {
@@ -4172,7 +3965,6 @@
             });
           }
 
-          // Missing period inside closing double quote at end of sentence (e.g. He says "Hello")
           const endNoPunctQuote = trimmed.match(/([A-Za-z0-9])"$/);
           const nextTrim = (meta.nextLine || '').trim();
           const nextContinues = nextTrim && !isSceneHeading(meta.nextLine || '', false) && /^[a-z]/.test(nextTrim);
@@ -4191,7 +3983,6 @@
             });
           }
 
-          // Malformed double punctuation (".." not "..." / ",," / "!." / "?.")
           const dblDots = trimmed.match(/(^|[^.])\.\.(?!\.)/);
           if (dblDots) {
             pushIssue({
@@ -4231,7 +4022,6 @@
             });
           }
 
-          // Unmatched double quotes on single line (ignoring inch marks like 5'10")
           const quoteStripped = trimmed.replace(/\d+"/g, '');
           const dqCount = (quoteStripped.match(/"/g) || []).length;
           const prevHasDq = (meta.prevLine || '').includes('"');
@@ -4250,7 +4040,6 @@
           }
         }
 
-        // 7. Missing full stop (period) at end of sentence
         if (!isSlug) {
           const nextTrim = (meta.nextLine || '').trim();
           const nextIsBlank = !nextTrim;
@@ -4273,7 +4062,6 @@
           }
         }
 
-        // 8. Lowercase letter after sentence-ending punctuation & lowercase sentence start
         if (!isSlug) {
           const afterSentRe = /([A-Za-z0-9]+[.!?])\s+([a-z])/g;
           let asm;
@@ -4301,7 +4089,7 @@
           const startsNewSentence = context === 'action' ? !!meta.isParagraphStart : !!meta.isSpeechStart;
           if (startsNewSentence && /^[a-z][a-z']*\b/.test(trimmed) && !/^(?:iPhone|iPad|iPod|eBay|eMail|pH|x-ray)\b/.test(trimmed)) {
             const firstW = trimmed.match(/^([a-z][a-z']*)/)[1];
-            // Skip contractions handled below (i'm, i'll, i've, i'd) and standalone "i"
+
             if (!/^i(?:'(?:m|ll|ve|d))?$/.test(firstW) && !TYPO_MAP[firstW]) {
               const cap = firstW[0].toUpperCase() + firstW.slice(1);
               pushIssue({
@@ -4318,7 +4106,6 @@
           }
         }
 
-        // 9. Standalone lowercase "i" and lowercase "i'm / i'll / i've / i'd"
         if (!isSlug) {
           const lowerI = trimmed.match(/(^|[\s"'(\[])i(?=[\s.,!?;:")\]]|$)/);
           if (lowerI) {
@@ -4350,7 +4137,6 @@
           }
         }
 
-        // 10. Context-aware grammar & homophone rules
         for (const rule of GRAMMAR_RULES) {
           if (isSlug && rule.skipSlug) continue;
           const m = trimmed.match(rule.re);
@@ -4371,7 +4157,6 @@
           }
         }
 
-        // 11. Slugline-specific period check (missing period after INT / EXT)
         if (isSlug && /^(INT|EXT)\s+/i.test(trimmed)) {
           const prefix = trimmed.match(/^(INT|EXT)\s+/i)[1];
           pushIssue({
@@ -4386,7 +4171,6 @@
           });
         }
 
-        // 12. Typo dictionary + Open-Source Hunspell (US/UK/CA/AU) + slang/contraction handling
         const wordRegex = /(?<![A-Za-z'’‘])([A-Za-z][A-Za-z'’‘-]*[A-Za-z]|[A-Za-z]{2,})(?![A-Za-z'’‘])/g;
         let m;
         let lineTypos = 0;
@@ -4395,23 +4179,20 @@
         const allowSlang = state.settings.allowSlang !== false;
         while ((m = wordRegex.exec(trimmed)) !== null && lineTypos < 3) {
           const rawW = m[1];
-          // Check immediately before/after for informal leading/trailing apostrophe (e.g. 'bout, walkin')
+
           const charBefore = m.index > 0 ? trimmed[m.index - 1] : '';
           const charAfter = trimmed[m.index + rawW.length] || '';
           const hasLeadingApos = charBefore === "'" || charBefore === '’' || charBefore === '‘';
           const hasTrailingApos = charAfter === "'" || charAfter === '’' || charAfter === '‘';
 
-          // Strip possessive 's / ’s for dictionary lookup
           const w = rawW.replace(/['’‘]s$/i, '');
           if (w.length < 2) continue;
           const dictWord = w.replace(/[’‘]/g, "'");
           const lower = dictWord.toLowerCase();
           if (seenTypos.has(lower) || isExcepted(lower)) continue;
 
-          // Normalize informal lowercase I-contractions (handled by grammar cap rule, not typo scanner)
           const capIForm = dictWord.replace(/^(i)('(?:m|ll|ve|d))$/i, 'I$2');
 
-          // Skip slang / compounds / global capitalized names / clipped forms & -in' g-dropping
           if (isAllowedToken(w, lower, { isSlug, allowSlang, knownTokens, hasLeadingApos, hasTrailingApos })) continue;
 
           if (TYPO_MAP[lower]) {
@@ -4432,7 +4213,6 @@
             continue;
           }
 
-          // Real Hunspell spellcheck fallback (skipped once Harper Pro is ready, or when Assist panel is hidden)
           const runHunspellNow = hunspellReady && hunspellDict && !harperReady && (state.sidebarOpen && state.sidebarTab === 'assist');
           if (runHunspellNow && !isSlug) {
             if (dictWord.includes('-') || dictWord.includes("'")) {
@@ -4442,7 +4222,7 @@
                 if (partsOk) continue;
               }
             }
-            // Skip pure ALL-CAPS acronyms (e.g., FBI, CIA, SUV, HUD, POV, SFX) and known cast/locations
+
             if (dictWord.length <= 5 && dictWord === dictWord.toUpperCase() && !/[aeiou]/i.test(dictWord)) continue;
             if (dictWord.length <= 4 && dictWord === dictWord.toUpperCase()) continue;
             if (knownTokens && knownTokens.has(lower)) continue;
@@ -4465,7 +4245,7 @@
               replaceFn: topSug ? (line) => line.replace(new RegExp(`(?<![A-Za-z'’‘])${escapeRegex(w)}(?![A-Za-z'’‘])`), topSug) : null
             });
           } else if (runHunspellNow && isSlug) {
-            // In sluglines, only flag non-acronym words >= 4 chars not matching location abbreviations
+
             if (dictWord.length < 4 || (knownTokens && knownTokens.has(lower))) continue;
             if (/^(INT|EXT|EST|CONT|CONT'D|POV|MOS|ECU|CU|MCU|MS|WS|LS|V\.O\.|O\.S\.)$/i.test(dictWord)) continue;
             if (hunspellDict.check(dictWord) || hunspellDict.check(lower)) continue;
@@ -4488,11 +4268,8 @@
         }
       }
 
-      // =========================================================================
-      // SLANG, INTERJECTIONS, INFORMAL CONTRACTIONS & MODERN DIALOGUE VOCABULARY
-      // =========================================================================
       const SLANG_WORDS = new Set([
-        // Casual contractions & clipped words
+
         "ain't",'gonna','wanna','gotta','kinda','sorta','outta','lemme','gimme','dunno',
         'oughta','shoulda','coulda','woulda','musta','hafta','tryna','finna','whatcha',
         'gotcha','betcha','doncha','didja','couldja','wouldja','shouldja',"y'all","ya'll",
@@ -4501,14 +4278,14 @@
         'nothin','somethin','anythin','everythin','goin','doin','comin','runnin','talkin',
         'walkin','lookin','workin','gettin','tryin','sayin','feelin','thinkin','askin',
         'tellin','livin','dyin','cryin','lyin','makin','takin','givin','stoppin','sittin',
-        // Interjections & vocalizations
+
         'uh','uhh','uhhh','um','umm','ummm','hmm','hmmm','mhmm','mhm','uh-huh','uh-uh',
         'nah','nope','yeah','yep','yup','yay','whoa','woah','phew','whew','ugh','bleh',
         'meh','shh','shhh','psst','ahem','aww','awww','ooh','oooh','eww','ew','ouch','ow',
         'oops','whoops','aha','heh','hah','haha','hahaha','bah','tsk','pfft','brrr','yo',
         'hey','hiya','howdy','ay','aye','oi','oy','jeez','geez','gosh','darn','heck','dang',
         'frick','freakin','freaking','blimey','crikey','strewth',
-        // US / UK / AU / everyday & modern slang
+
         'bro','bruh','sis','fam','bestie','homie','homies','dude','dudes','pal','buddy',
         'mate','mates','bloke','chap','lad','lass','guv','gov','geezer','mucker','chav',
         'bogan','sheila','arvo','brekkie','barbie','servo','cuppa','telly','loo','skint',
@@ -4527,7 +4304,7 @@
         'clunky','cheesy','corny','goofy','dorky','nerdy','geeky','psyched','stoked','amped',
         'hyped','bummed','bummer','zonked','tipsy','buzzed','snitch','snitched','snitching',
         'doggo','pupper','kiddo','kiddos','perp','feds','narcs','crib','bling',
-        // Modern tech & media terms
+
         'wifi','wi-fi','bluetooth','selfie','selfies','podcast','podcasts','playlist','playlists',
         'emoji','emojis','emoticon','dm','dms','dmed','dming','texted','texting','google',
         'googled','googling','uber','ubered','zoomed','zooming','tiktok','insta','instagram',
@@ -4535,7 +4312,7 @@
         'vlog','vlogs','vlogger','influencer','influencers','app','apps','facetime','facetimed',
         'whatsapp','reddit','youtube','netflix','spotify','airdrop','venmo','paypal','crypto',
         'bitcoin','startup','startups','livestream','binged','bingeing',
-        // Profanity, expletives & colloquial/informal dialogue (US/UK/IE/AU)
+
         'fuck','fucking','fuckin','fucked','fucker','fuckers','fuckface','motherfucker','motherfuckers',
         'mf','mfer','fck','fking','clusterfuck','effin','effing','shit','shitty','shitting','shittin',
         'shat','bullshit','dipshit','horseshit','batshit','apeshit','shithead','shite','bitch','bitches',
@@ -4547,7 +4324,6 @@
         'aight','alright','ok','okay','dawg','sumthin','ya','yer','bs'
       ]);
 
-      // Everyday compound & screenplay words missing from compact SCOWL dicts
       const SCREENPLAY_COMPOUNDS = new Set([
         'hotdog','hotdogs','minimalistic','flashdrive','flashdrives','headshot','headshots',
         'coffeeshop','backstory','voicemail','streetlamp','streetlamps','lunchbox','walkie',
@@ -4579,7 +4355,7 @@
         'eyecatching','groundbreaking','mindblowing','jawdropping','soulcrushing',
         'nervewracking','spinechilling','lifechanging','fastpaced','slowmo','flashforward',
         'coldopen','bookstore','earpiece','sidekick','headphones','backpack','textbook','laptop',
-        // Audited everyday/modern/loanword/screenplay words flagged by Hunspell or Harper
+
         'tshirt','tshirts','plothole','redherring','doomscroll','doomscrolling','situationship',
         'cliche','cliché','fiance','fiancé','fiancee','fiancée','deja','déjà','entree','entrée',
         'touche','touché','resume','résumé','cafe','café','naive','naïve','voila','voilà','vu',
@@ -4588,7 +4364,6 @@
         'uber','ln'
       ]);
 
-      // Supplemental 96k official English wordlist (ENABLE1 via vendor/en-extra.js)
       const extraWordsSet = new Set();
       let extraWordsInit = false;
       function initExtraWords() {
@@ -4602,7 +4377,6 @@
         }
       }
 
-      // Global first names & surnames DB (~99k names from vendor/names-db.js, capitalized-only lookup)
       const globalNamesSet = new Set();
       let globalNamesInit = false;
       function initGlobalNames() {
@@ -4649,9 +4423,6 @@
         return false;
       }
 
-      // =========================================================================
-      // OPEN-SOURCE HUNSPELL SPELLCHECKER (US / UK / CA / AU + Freq Ranking)
-      // =========================================================================
       const SPELL_LANG_META = {
         en_US: { label: 'US', file: 'vendor/en-us-dict.js', harperDialect: 'American' },
         en_GB: { label: 'UK', file: 'vendor/en-gb-dict.js', harperDialect: 'British' },
@@ -4722,7 +4493,7 @@
           runFullParseAndRender();
           return;
         }
-        // Lazy-load regional dictionary via <script> tag (works on file://, offline & GitHub Pages)
+
         const meta = SPELL_LANG_META[target];
         if (!meta || !document.head) return;
         hunspellLoadingLang = target;
@@ -4733,7 +4504,7 @@
         s.async = true;
         s.onload = () => {
           hunspellScriptLoads.delete(target);
-          // Only switch immediately if user hasn't picked a different dialect while loading
+
           if ((state.settings.spellLang || 'en_US') === target) {
             activateSpellLang(target);
             runFullParseAndRender();
@@ -4752,14 +4523,11 @@
       function initHunspellSpellcheck() {
         initGlobalNames();
         ensureSpellLang(state.settings.spellLang || 'en_US');
-        // Lazily load Harper (offline Rust/WASM Grammarly-grade engine) after instant Hunspell boot
+
         if (window.requestIdleCallback) window.requestIdleCallback(initHarperEngine, { timeout: 1200 });
         else setTimeout(initHarperEngine, 300);
       }
 
-      // =========================================================================
-      // HARPER OFFLINE GRAMMAR ENGINE (Rust/WASM, Apache-2.0, zero API calls)
-      // =========================================================================
       let harperLinter = null;
       let harperReady = false;
       let harperLoading = false;
@@ -4794,7 +4562,7 @@
         if (!linter || typeof linter.getDefaultLintConfig !== 'function' || typeof linter.setLintConfig !== 'function') return;
         try {
           const cfg = await linter.getDefaultLintConfig();
-          // Always allow profanity/offensive language & informal/colloquial dialogue in screenplays
+
           const disableKeys = [
             'AvoidCurses', 'AvoidContractions', 'Gonna', 'Gotta', 'Wanna', 'WillGonna',
             'OkToOkay', 'FillerWords', 'LongSentences', 'Dashes', 'NumericRangeEnDash'
@@ -4971,10 +4739,9 @@
         const cachePrefix = `${harperActiveDialect}:${allowSlang ? 1 : 0}:`;
         const cachedResults = new Array(blocks.length);
 
-        // Time-slice uncached blocks (<= 12ms per slice) so initial scan & edits never freeze typing
         let sliceStart = performance.now();
         for (let i = 0; i < blocks.length; i++) {
-          if (runId !== state.harperRunId) return; // cancelled by new keystroke
+          if (runId !== state.harperRunId) return; 
           const blk = blocks[i];
           const key = cachePrefix + blk.contextType + ':' + blk.text;
           let lints = harperBlockCache.get(key);
@@ -5009,11 +4776,10 @@
             const isSpellOrTypo = /^(Spelling|Typo)$/i.test(kind);
             const isSlug = seg.contextType === 'slugline';
 
-            // Filter false positives on names, slang, compounds, acronyms, clipped words & dropped-g speech
             const cleanWord = prob.trim().replace(/^['"“‘(]+|['"”’),.!?;:]+$/g, '');
             const normWord = cleanWord.replace(/['’‘]s$/i, '').replace(/[’‘]/g, "'");
             const lower = normWord.toLowerCase();
-            // Skip Harper flags on accented loanwords & everyday compounds/shorthand
+
             if (SCREENPLAY_COMPOUNDS.has(lower) || /^(cliché|cliche|fiancé|fiance|fiancée|fiancee|déjà|deja|entrée|entree|touché|touche|résumé|resume|café|cafe|naïve|naive|voilà|voila)$/i.test(normWord)) continue;
             if (isSpellOrTypo) {
               if (normWord.length < 2) continue;
@@ -5029,11 +4795,11 @@
             }
             if (isSlug && /Capitalization|Punctuation|Style|Readability/i.test(kind)) continue;
             if (SCREENPLAY_COMPOUNDS.has(lower)) continue;
-            // Always allow offensive/profane/informal dialogue language
+
             if (seg.contextType === 'dialogue' || allowSlang) {
               if (/offensive language|is very informal|use `okay` instead of `ok`/i.test(message)) continue;
             }
-            // Screenplay convention: allow double hyphens (--) instead of em/en dashes
+
             if (/^-{2,3}$/.test(prob.trim()) || /two hyphens|en dash|em dash/i.test(message)) continue;
 
             const ruleId = `harper-${kind.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -5093,7 +4859,6 @@
           if (c && c !== lower && c.length >= 2 && hunspellDict.check(c)) cands.add(c);
         };
 
-        // Pass 1: edit-distance 1 (deletes, transposes, replaces, inserts) — ~1ms
         for (let i = 0; i < n; i++) addIfValid(lower.slice(0, i) + lower.slice(i + 1));
         for (let i = 0; i < n - 1; i++) addIfValid(lower.slice(0, i) + lower[i + 1] + lower[i] + lower.slice(i + 2));
         for (let i = 0; i < n; i++) {
@@ -5107,7 +4872,6 @@
           }
         }
 
-        // Pass 2 (only if no edit-1 hit): fast deduplicate-repeat & delete+transpose edit-2
         if (cands.size === 0 && n >= 5 && n <= 16) {
           const dedup = lower.replace(/(.)\1+/g, '$1');
           if (dedup !== lower) addIfValid(dedup);
@@ -5119,12 +4883,12 @@
             for (let j = 0; j < d1.length - 1; j++) {
               addIfValid(d1.slice(0, j) + d1[j + 1] + d1[j] + d1.slice(j + 2));
             }
-            // Displaced-letter move (e.g. "slitghly" -> "slightly")
+
             for (let k = 0; k <= d1.length; k++) {
               if (k !== i) addIfValid(d1.slice(0, k) + ch + d1.slice(k));
             }
           }
-          // Single-char replace on deduplicated form catches "automatticaly" -> "automatically"
+
           for (let i = 0; i < dels.length && cands.size < 6; i++) {
             const d1 = dels[i];
             for (let k = 0; k < d1.length; k++) {
@@ -5135,7 +4899,7 @@
               addIfValid(dupCh);
             }
           }
-          // Also try doubling a single char in dedup
+
           for (let i = 0; i < dedup.length && cands.size < 6; i++) {
             const dd = dedup.slice(0, i) + dedup[i] + dedup.slice(i);
             addIfValid(dd);
@@ -5153,9 +4917,6 @@
         return sorted;
       }
 
-      // =========================================================================
-      // SETTINGS APPLICATION (REAL-TIME)
-      // =========================================================================
       function applySettingsToDOM() {
         const s = state.settings;
         document.body.setAttribute('data-theme', s.theme || 'zinc');
@@ -5165,7 +4926,7 @@
         root.setProperty('--accent-r', s.accentR);
         root.setProperty('--accent-g', s.accentG);
         root.setProperty('--accent-b', s.accentB);
-        // Automatic contrast foreground for accent buttons
+
         const lum = (0.299 * s.accentR + 0.587 * s.accentG + 0.114 * s.accentB) / 255;
         root.setProperty('--accent-fg', lum > 0.58 ? '#09090b' : '#ffffff');
 
@@ -5186,7 +4947,6 @@
         if ($('assist-spell-lang')) $('assist-spell-lang').value = s.spellLang || 'en_US';
         if ($('assist-allow-slang')) $('assist-allow-slang').checked = s.allowSlang !== false;
 
-        // Sync Writing Flow controls & Joy Bar pills
         if ($('set-syntax-highlight')) $('set-syntax-highlight').checked = !!s.syntaxHighlight;
         if ($('set-autocomplete')) $('set-autocomplete').checked = !!s.autocomplete;
         if ($('set-autopair')) $('set-autopair').checked = !!s.autoPair;
@@ -5194,7 +4954,6 @@
         if ($('set-word-goal')) $('set-word-goal').value = Number(s.wordGoal) || 500;
         if ($('val-word-goal')) $('val-word-goal').textContent = Number(s.wordGoal) || 500;
 
-        // Sync Settings form inputs
         $('set-theme').value = s.theme;
         $('set-accent-r').value = s.accentR;
         $('set-accent-g').value = s.accentG;
@@ -5229,9 +4988,6 @@
         updateGoalDisplay();
       }
 
-      // =========================================================================
-      // OPTIMIZED EDITOR GUTTER, SYNTAX HIGHLIGHTING, LINE JUMP & SEARCH
-      // =========================================================================
       function countLinesFast(str) {
         let count = 1;
         for (let i = 0; i < str.length; i++) {
@@ -5257,7 +5013,6 @@
         return state.cachedLineHeight || 24;
       }
 
-      // Zero-allocation cursor line/col scan
       function getCursorLineIndex() {
         const val = els.editor.value;
         const pos = els.editor.selectionStart || 0;
@@ -5295,7 +5050,7 @@
       }
 
       function syncEditorScroll() {
-        // Sync backdrop & gutter synchronously so dragging to auto-scroll never drifts 1 frame
+
         const st = els.editor.scrollTop;
         const sl = els.editor.scrollLeft;
         els.gutter.scrollTop = st;
@@ -5310,14 +5065,12 @@
         });
       }
 
-      // Pre-compiled regexes for inline emphasis
       const INLINE_EM3_RE = /\*\*\*([^\n*]+?)\*\*\*/g;
       const INLINE_EM2_RE = /\*\*([^\n*]+?)\*\*/g;
       const INLINE_EM1_RE = /(^|[^\\])\*([^\n*]+?)\*/g;
       const INLINE_UL_RE = /(^|[^\\])_([^\n_]+?)_/g;
       const INLINE_NOTE_RE = /(\[\[[^\]]*\]\])/g;
 
-      // Fast inline emphasis formatter for syntax backdrop & inspector
       function formatInlineFountain(rawText) {
         let s = escapeHtml(rawText);
         if (s.indexOf('*') !== -1) {
@@ -5352,7 +5105,6 @@
         });
       }
 
-      // Fast chunked Fountain syntax highlighter — skips untouched 64-line chunks entirely (Notepad++ Air speed!)
       function renderSyntaxHighlight(force = false) {
         if (!state.settings.syntaxHighlight) return;
         if (state.view === 'analytics' || state.view === 'health' || state.view === 'preview') return;
@@ -5407,7 +5159,6 @@
           const rawKey = lines.slice(start, end).join('\n');
           const prevMeta = !fullRebuild ? state.synChunkMeta[c] : null;
 
-          // Skip entire 64-line chunk if neither its text nor entry parser state changed
           if (prevMeta && prevMeta.inState === entryState && prevMeta.rawKey === rawKey) {
             inTitlePage = !!(prevMeta.outState & 4);
             inBoneyard = !!(prevMeta.outState & 2);
@@ -5521,7 +5272,6 @@
         els.backdrop.scrollLeft = els.editor.scrollLeft;
       }
 
-      // Preserve browser Undo/Redo history when inserting snippets or fixes
       function insertTextAtRange(start, end, replacement, selectStart = null, selectEnd = null) {
         els.editor.focus();
         els.editor.setSelectionRange(start, end);
@@ -5553,7 +5303,6 @@
         schedulePersist();
       }
 
-      // Zero-allocation line offset lookup for instant single-line edits on 100-200 page scripts
       function getLineRange(val, lineIndex) {
         let curLine = 0;
         let start = 0;
@@ -5567,7 +5316,6 @@
         return { start, end: nlEnd === -1 ? val.length : nlEnd };
       }
 
-      // Replace a single line range while keeping viewport scroll steady and Undo intact where possible
       function replaceSingleLineFast(lineIndex, replaceFn) {
         const val = els.editor.value;
         const rng = getLineRange(val, lineIndex);
@@ -5591,7 +5339,7 @@
         if (!applied) {
           els.editor.setRangeText(newLine, rng.start, rng.end, 'preserve');
         }
-        // Keep user's scroll position pinned & adjust caret offset cleanly
+
         const adj = (p) => (p >= rng.end ? Math.max(0, p + delta) : (p > rng.start ? Math.min(rng.start + newLine.length, p) : p));
         try { els.editor.setSelectionRange(adj(prevSelS), adj(prevSelE)); } catch (_) {}
         els.editor.scrollTop = prevScrollTop;
@@ -5604,7 +5352,7 @@
           active.updatedAt = Date.now();
         }
         state.lastInputLen = nextVal.length;
-        renderSyntaxHighlight(false); // Chunk-cached: only patches 1 of ~180 chunks!
+        renderSyntaxHighlight(false); 
         syncEditorScroll();
         return true;
       }
@@ -5685,7 +5433,7 @@
       }
 
       function scrollToLine(lineIndex, { focusEditor = true, setSelection = true } = {}) {
-        // Ensure editor is visible when jumping from Analytics / PDF Preview / Health
+
         if (state.view !== 'editor' && state.view !== 'split') {
           setView('editor');
         }
@@ -5714,7 +5462,6 @@
         setTimeout(() => els.lineHighlight.classList.remove('flash'), 750);
       }
 
-      // Notepad++-grade Find & Replace (exact substring offsets, Case / Whole Word / Regex, Undo-safe Replace)
       function buildSearchRegex(query) {
         if (!query) return null;
         let pattern = state.searchRegex ? query : escapeRegex(query);
@@ -5765,7 +5512,7 @@
         els.searchBar.classList.remove('hidden');
         if (showReplace) state.searchReplaceOpen = true;
         syncSearchOptionButtons();
-        // Auto-fill with single-line selection just like Notepad++
+
         const selStart = els.editor.selectionStart;
         const selEnd = els.editor.selectionEnd;
         if (selStart !== selEnd) {
@@ -5875,7 +5622,7 @@
         const nextVal = val.replace(re, (...args) => {
           count++;
           if (!state.searchRegex) return repRaw;
-          // Support $&, $1, $2... in regex replace
+
           const full = args[0];
           return repRaw.replace(/\$(\$|&|\d{1,2})/g, (_, tok) => {
             if (tok === '$') return '$';
@@ -5893,9 +5640,6 @@
         showToast(`Replaced ${count} occurrence${count === 1 ? '' : 's'} (Ctrl+Z to undo)`);
       }
 
-      // =========================================================================
-      // SIDEBAR: OUTLINE, SMART ASSIST & SCRIPTS DROPDOWN
-      // =========================================================================
       function getSceneDisplayName(scene) {
         const script = getActiveScript();
         return (script && script.customSceneNames && script.customSceneNames[scene.slugKey]) || scene.displaySlug;
@@ -5959,7 +5703,7 @@
       }
 
       function switchActiveScript(id) {
-        // Save current script's prefs before switching away
+
         syncStateToActiveScript();
         state.activeScriptId = id;
         const sc = getActiveScript();
@@ -6080,7 +5824,6 @@
         els.assistBadge.textContent = totalIssues;
         els.assistBadge.classList.toggle('hidden', totalIssues === 0);
 
-        // 1. CONT'D Issues
         els.btnFixAllContd.disabled = p.contdIssues.length === 0;
         els.assistContdList.innerHTML = '';
         if (!p.contdIssues.length) {
@@ -6109,7 +5852,6 @@
           });
         }
 
-        // 2. Spelling & Grammar Issues (Harper offline Grammar Pro + built-in screenplay rules)
         const harperOn = harperReady && state.harperHasRun;
         const harperKeys = new Set();
         const combinedProof = [];
@@ -6120,7 +5862,7 @@
           });
         }
         p.proofIssues.forEach((bi) => {
-          // Once Harper is ready, let Harper own general spelling (avoids double flags & false positives on names)
+
           if (harperOn && String(bi.id || '').startsWith('hs:')) return;
           if (harperKeys.has(`${bi.lineIndex}:${String(bi.word || '').toLowerCase().trim()}`)) return;
           combinedProof.push(bi);
@@ -6131,7 +5873,7 @@
         els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}${engineSuffix}`;
         els.assistBadge.textContent = p.contdIssues.length + combinedProof.length;
         els.assistBadge.classList.toggle('hidden', p.contdIssues.length + combinedProof.length === 0);
-        // Skip expensive DOM card rebuilds when the Assist tab isn't visible
+
         if (!state.sidebarOpen || state.sidebarTab !== 'assist') return;
         els.assistProofList.innerHTML = '';
         if (!combinedProof.length) {
@@ -6186,7 +5928,7 @@
             if (fixBtn) {
               fixBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                // Instant O(1) single-line patch + chunk-cached highlight + deferred background re-parse
+
                 if (replaceSingleLineFast(iss.lineIndex, iss.replaceFn)) {
                   removeProofIssueFast(iss, card, false);
                   schedulePersist();
@@ -6203,7 +5945,7 @@
               const k = iss.exceptionKey.toLowerCase();
               if (!state.exceptions.includes(k)) {
                 state.exceptions.push(k);
-                // Instant O(1) removal & chip append — no full 200-page re-parse or sync localStorage write!
+
                 removeProofIssueFast(iss, card, true);
                 appendExceptionChipFast(k);
                 schedulePersist();
@@ -6228,7 +5970,6 @@
           els.assistProofList.appendChild(frag);
         }
 
-        // 3. Remembered Exceptions
         els.assistExceptionsList.innerHTML = '';
         if (!state.exceptions.length) {
           els.assistExceptionsList.innerHTML = `<span class="text-muted">None saved yet.</span>`;
@@ -6258,9 +5999,6 @@
         showToast(`Updated ${issues.length} (CONT'D) cue${issues.length === 1 ? '' : 's'}`);
       }
 
-      // =========================================================================
-      // LIVE HTML PDF PREVIEW & JSPDF EXPORT (12PT COURIER LOCKED)
-      // =========================================================================
       function buildPageSheetHtml(pageLines, pageNum, totalPages, isTitlePage = false, titleData = null) {
         const s = state.settings;
         const paperCls = s.pdfPaper === 'a4' ? 'a4' : 'letter';
@@ -6406,7 +6144,7 @@
         const s = state.settings;
 
         if (!window.jspdf || !window.jspdf.jsPDF) {
-          // Automatic @media print fallback
+
           els.printContainer.innerHTML = els.previewPagesWrap.innerHTML;
           window.print();
           return;
@@ -6422,10 +6160,10 @@
           });
           const pageW = doc.internal.pageSize.getWidth();
           const pageH = doc.internal.pageSize.getHeight();
-          const leftMargin = 108; // 1.5 in
-          const rightMargin = 72; // 1.0 in
-          const topMargin = 72;   // 1.0 in
-          const lineH = 12;       // 12pt Courier
+          const leftMargin = 108; 
+          const rightMargin = 72; 
+          const topMargin = 72;   
+          const lineH = 12;       
 
           const drawWatermark = () => {
             if (!s.pdfWatermark) return;
@@ -6549,9 +6287,6 @@
         }
       }
 
-      // =========================================================================
-      // SVG TOOLTIP & HELPERS (GPU transform + rAF, zero layout thrashing)
-      // =========================================================================
       const tooltipState = { html: '', w: 200, h: 60, x: 0, y: 0, rafId: null, visible: false };
 
       function flushTooltipPos() {
@@ -6571,7 +6306,7 @@
         if (html !== tooltipState.html) {
           tooltipState.html = html;
           els.tooltip.innerHTML = html;
-          // Measure once per content change (never on mousemove!)
+
           tooltipState.w = els.tooltip.offsetWidth || 200;
           tooltipState.h = els.tooltip.offsetHeight || 60;
         }
@@ -6609,9 +6344,6 @@
         container.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-muted text-center px-4">${escapeHtml(msg)}</div>`;
       }
 
-      // =========================================================================
-      // ANALYTICS: SCRIPT FACTS & CLICKABLE CHARACTERS / LOCATIONS MODALS
-      // =========================================================================
       function openDetailModal(type) {
         const p = state.parsed;
         if (!p) return;
@@ -6744,9 +6476,6 @@
         if (shortest) $('fact-shortest').addEventListener('click', () => scrollToLine(shortest.lineIndex));
       }
 
-      // =========================================================================
-      // ANALYTICS CHARTS
-      // =========================================================================
       function renderDonutChart(container, items, valueFmt) {
         if (!items.length || items.every(x => x.value <= 0)) {
           renderEmptyChart(container);
@@ -6793,7 +6522,6 @@
           startAngle = endAngle;
         });
 
-        // Legend on right
         const lx = cx + r + 20;
         const startY = Math.max(18, cy - (items.length * 22) / 2);
         items.forEach((it, idx) => {
@@ -6810,7 +6538,6 @@
         container.appendChild(svg);
       }
 
-      // 1. Who Talks With Whom (Afterwriting-style Radial Spider + Force toggle)
       function renderNetworkChart() {
         const p = state.parsed;
         const container = $('chart-network');
@@ -6820,7 +6547,6 @@
           return;
         }
 
-        // Update character slider max dynamically
         const charSlider = $('net-char-limit');
         const maxC = Math.max(3, Math.min(40, p.characters.length));
         charSlider.max = maxC;
@@ -6849,7 +6575,7 @@
             posMap[n.name] = { x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle), angle };
           });
         } else {
-          // Deterministic force-relaxed layout
+
           nodes.forEach((n, idx) => {
             const a = (idx / Math.max(1, nodes.length)) * Math.PI * 2;
             posMap[n.name] = { x: cx + R * 0.75 * Math.cos(a), y: cy + R * 0.75 * Math.sin(a), vx: 0, vy: 0 };
@@ -6915,7 +6641,6 @@
           $('clear-net-sel')?.addEventListener('click', () => { state.selectedChar = null; renderNetworkChart(); });
         };
 
-        // Draw curved Bezier chords (Afterwriting Spider style)
         edges.forEach((e) => {
           const a = posMap[e.source], b = posMap[e.target];
           const isLinked = !activeChar || e.source === activeChar || e.target === activeChar;
@@ -6947,7 +6672,6 @@
           svg.appendChild(path);
         });
 
-        // Draw character nodes & angled radial (or force) labels
         const maxSec = Math.max(1, ...nodes.map(n => n.totalSeconds));
         const connectedSet = new Set();
         if (activeChar) {
@@ -7028,7 +6752,6 @@
         container.appendChild(svg);
       }
 
-      // 2. Script Pulse with Average Line & Intra-Scene Beat Resolution
       function renderPulseChart() {
         const p = state.parsed;
         const container = $('chart-pulse');
@@ -7051,7 +6774,6 @@
         const xFor = (i) => pad.l + (p.pulse.length === 1 ? iw / 2 : (i / (p.pulse.length - 1)) * iw);
         const yFor = (val) => pad.t + ih - (val / 100) * ih;
 
-        // Horizontal grid lines
         [25, 50, 75, 100].forEach(g => {
           const y = yFor(g);
           svg.appendChild(createSvgEl('line', { x1: pad.l, y1: y, x2: w - pad.r, y2: y, stroke: 'var(--border-subtle)', 'stroke-width': 1 }));
@@ -7060,7 +6782,6 @@
           svg.appendChild(t);
         });
 
-        // Subtle vertical scene boundary markers so intra-scene pace changes are clearly visible
         p.pulse.forEach((d, i) => {
           if (d.isSceneStart && i > 0) {
             const sx = xFor(i);
@@ -7071,13 +6792,11 @@
           }
         });
 
-        // Area + Smooth Pulse Line
         const pts = p.pulse.map((d, i) => `${xFor(i)},${yFor(d.score)}`).join(' ');
         const areaPts = `${xFor(0)},${pad.t + ih} ${pts} ${xFor(p.pulse.length - 1)},${pad.t + ih}`;
         svg.appendChild(createSvgEl('polygon', { points: areaPts, fill: 'var(--accent-soft)' }));
         svg.appendChild(createSvgEl('polyline', { points: pts, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
 
-        // Dashed Amber Average Line
         const avgY = yFor(avg);
         svg.appendChild(createSvgEl('line', {
           x1: pad.l, y1: avgY, x2: w - pad.r, y2: avgY,
@@ -7087,7 +6806,6 @@
         avgLbl.textContent = `Avg ${avg.toFixed(1)}`;
         svg.appendChild(avgLbl);
 
-        // Bottom page axis labels
         const pageTicks = Math.min(6, Math.max(2, Math.ceil(p.exactPages)));
         for (let k = 0; k < pageTicks; k++) {
           const frac = pageTicks === 1 ? 0 : k / (pageTicks - 1);
@@ -7098,7 +6816,6 @@
           svg.appendChild(lbl);
         }
 
-        // Hover crosshair & active highlight dot
         const hoverLine = createSvgEl('line', {
           x1: 0, y1: pad.t, x2: 0, y2: pad.t + ih,
           stroke: 'var(--text-secondary)', 'stroke-width': 1, 'stroke-dasharray': '3,3', opacity: 0
@@ -7109,7 +6826,6 @@
         svg.appendChild(hoverLine);
         svg.appendChild(hoverDot);
 
-        // Full-height interactive hit strips for effortless scrubbing across every intra-scene beat
         const colW = iw / Math.max(1, p.pulse.length);
         p.pulse.forEach((d, i) => {
           const cx = xFor(i);
@@ -7157,7 +6873,6 @@
         container.appendChild(svg);
       }
 
-      // 3. Scene Length Bar Graph (Time-of-Day Shaded)
       function renderSceneLengthsChart() {
         const p = state.parsed;
         const container = $('chart-scene-lengths');
@@ -7190,7 +6905,6 @@
 
         const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-full' });
 
-        // Horizontal ticks
         [0.25, 0.5, 0.75, 1].forEach((f) => {
           const y = pad.t + ih * (1 - f);
           svg.appendChild(createSvgEl('line', { x1: pad.l, y1: y, x2: w - pad.r, y2: y, stroke: 'var(--border-subtle)', 'stroke-width': 1 }));
@@ -7224,7 +6938,6 @@
         container.appendChild(svg);
       }
 
-      // 4. Scene Length Buckets Donut (Relative to Script Average Scene Length)
       function renderSceneBucketsChart() {
         const p = state.parsed;
         const container = $('chart-scene-buckets');
@@ -7256,7 +6969,6 @@
         ], (v) => `${v} scene${v === 1 ? '' : 's'}`);
       }
 
-      // 5. Action Time vs Dialogue Time Balance (Per Page / Per Scene)
       function renderDialogueActionChart() {
         const p = state.parsed;
         const container = $('chart-dialogue-action');
@@ -7279,7 +6991,6 @@
 
         const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-full' });
 
-        // 50% center line
         const midY = pad.t + ih / 2;
         svg.appendChild(createSvgEl('line', { x1: pad.l, y1: midY, x2: w - pad.r, y2: midY, stroke: 'var(--border-strong)', 'stroke-dasharray': '3,3' }));
         const t50 = createSvgEl('text', { x: pad.l - 5, y: midY + 3, 'text-anchor': 'end', fill: 'var(--text-muted)', 'font-size': 9.5 });
@@ -7307,7 +7018,6 @@
           svg.appendChild(g);
         });
 
-        // Legend top-right
         svg.appendChild(createSvgEl('rect', { x: w - 150, y: 3, width: 9, height: 9, rx: 2, fill: '#f59e0b' }));
         const la = createSvgEl('text', { x: w - 137, y: 11, fill: 'var(--text-secondary)', 'font-size': 10 });
         la.textContent = 'Action Time';
@@ -7321,7 +7031,6 @@
         container.appendChild(svg);
       }
 
-      // 5b-1. Dialogue vs. Action Word Balance Pie
       function renderDialActPieChart() {
         const p = state.parsed;
         const container = $('chart-dial-act-pie');
@@ -7386,7 +7095,6 @@
           path.addEventListener('mouseleave', hideTooltip);
           svg.appendChild(path);
 
-          // Percentage label inside slice if wide enough
           if (slice > 0.28) {
             const midA = startA + slice / 2;
             const lx = cx + r * 0.6 * Math.cos(midA);
@@ -7398,7 +7106,6 @@
           startA = endA;
         });
 
-        // Right-side legend
         const lx = cx + r + 24;
         items.forEach((it, idx) => {
           const y = cy - 18 + idx * 32;
@@ -7417,7 +7124,6 @@
         container.appendChild(svg);
       }
 
-      // 5b-2. Dialogue Contribution by Character Pie
       function renderDialContribPieChart() {
         const p = state.parsed;
         const container = $('chart-dial-contrib-pie');
@@ -7521,7 +7227,6 @@
           startA = endA;
         });
 
-        // Compact right legend (up to 10 visible items)
         const lx = cx + r + 20;
         const maxLeg = Math.min(10, slices.length);
         const startY = Math.max(18, cy - (maxLeg * 20) / 2);
@@ -7540,7 +7245,6 @@
         container.appendChild(svg);
       }
 
-      // 5c. Cumulative Screenplay Runtime Area Chart
       function renderCumulativeRuntimeChart() {
         const p = state.parsed;
         const container = $('chart-cumulative-runtime');
@@ -7576,7 +7280,6 @@
 
         const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-full' });
 
-        // Gridlines & Y-axis labels (Minutes)
         [0, 0.25, 0.5, 0.75, 1].forEach((f) => {
           const val = maxMin * f;
           const y = yFor(val);
@@ -7586,7 +7289,6 @@
           svg.appendChild(t);
         });
 
-        // X-axis Scene ticks
         const xTicks = Math.min(6, ptsData.length);
         for (let k = 0; k < xTicks; k++) {
           const idx = xTicks === 1 ? 0 : Math.round((k / (xTicks - 1)) * (ptsData.length - 1));
@@ -7596,13 +7298,11 @@
           svg.appendChild(t);
         }
 
-        // Emerald Area & Line
         const linePts = ptsData.map((d, i) => `${xFor(i)},${yFor(d.cumMin)}`).join(' ');
         const areaPts = `${xFor(0)},${pad.t + ih} ${linePts} ${xFor(ptsData.length - 1)},${pad.t + ih}`;
         svg.appendChild(createSvgEl('polygon', { points: areaPts, fill: 'rgba(16, 185, 129, 0.20)' }));
         svg.appendChild(createSvgEl('polyline', { points: linePts, fill: 'none', stroke: '#34d399', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
 
-        // Hover crosshair + dot
         const hoverLine = createSvgEl('line', { x1: 0, y1: pad.t, x2: 0, y2: pad.t + ih, stroke: '#34d399', 'stroke-width': 1, 'stroke-dasharray': '3,3', opacity: 0 });
         const hoverDot = createSvgEl('circle', { cx: 0, cy: 0, r: 4.5, fill: '#34d399', stroke: '#ffffff', 'stroke-width': 1.8, opacity: 0, 'pointer-events': 'none' });
         svg.appendChild(hoverLine);
@@ -7643,7 +7343,6 @@
         container.appendChild(svg);
       }
 
-      // 6. Interactive Locations Time Strip & Pie Chart (Bidirectional Hover)
       function renderLocationsStripAndPie() {
         const p = state.parsed;
         const strip = $('chart-locations-strip');
@@ -7660,7 +7359,6 @@
 
         const totalSec = Math.max(1, p.scenes.reduce((a, s) => a + s.estimatedSeconds, 0));
 
-        // Helper for bidirectional cross-highlighting
         const highlightLoc = (locName) => {
           strip.querySelectorAll('[data-loc]').forEach(el => {
             el.style.opacity = !locName || el.dataset.loc === locName ? '1' : '0.2';
@@ -7674,7 +7372,6 @@
           });
         };
 
-        // Top Strip (each scene block proportional to scene time)
         strip.innerHTML = '';
         p.scenes.forEach((sc) => {
           const pct = (sc.estimatedSeconds / totalSec) * 100;
@@ -7699,7 +7396,6 @@
           strip.appendChild(blk);
         });
 
-        // Pie Chart (ALL locations individually — zero "OTHER")
         const w = Math.max(240, pieBox.clientWidth || 300);
         const h = 260;
         const r = Math.min(w, h) * 0.43;
@@ -7744,7 +7440,6 @@
         pieBox.innerHTML = '';
         pieBox.appendChild(svg);
 
-        // Full Legend (Zero "OTHER")
         legend.innerHTML = '';
         locSortedByTime.forEach((loc) => {
           const row = document.createElement('div');
@@ -7764,7 +7459,6 @@
         });
       }
 
-      // 7. Locations Stacked Bar Across 4 Segments (Zero "OTHER")
       function renderLocationsStackedChart() {
         const p = state.parsed;
         const container = $('chart-locations-stacked');
@@ -7823,7 +7517,6 @@
         container.appendChild(svg);
       }
 
-      // 8 & 9. Time of Day Donuts
       function renderTodCharts() {
         const p = state.parsed;
         const c1 = $('chart-tod-count');
@@ -7845,7 +7538,6 @@
         renderDonutChart(c2, keys.filter(k => secs[k] > 0).map(k => ({ label: k, value: secs[k], color: TOD_COLORS[k] })), v => `${formatDuration(v)} (${formatPages(v / 60)} pg)`);
       }
 
-      // 10. Character Speaking Share
       function renderCharShareChart() {
         const p = state.parsed;
         const container = $('chart-char-share');
@@ -7892,7 +7584,6 @@
         container.appendChild(svg);
       }
 
-      // 11. Dialogue Length Distribution
       function renderDialogueLengthsChart() {
         const p = state.parsed;
         const container = $('chart-dialogue-lengths');
@@ -7946,7 +7637,6 @@
         container.appendChild(svg);
       }
 
-      // 12. Setting (INT / EXT) Donut + Timeline Ribbon
       function renderSettingCharts() {
         const p = state.parsed;
         const donut = $('chart-setting-donut');
@@ -7976,7 +7666,6 @@
         });
       }
 
-      // 13. Character Presence Matrix
       function renderCharMatrix() {
         const p = state.parsed;
         const container = $('chart-char-matrix');
@@ -8000,20 +7689,40 @@
           cells.className = 'flex-1 flex gap-[2px] h-4';
           p.scenes.forEach((sc) => {
             const present = sc.characters.has(c.name);
-            const isPhys = sc.physicalChars ? sc.physicalChars.has(c.name) : present;
+            const isPhysSpeak = sc.physicalChars ? sc.physicalChars.has(c.name) : present;
+            const isSlugPresent = sc.activeSlugChars ? sc.activeSlugChars.has(c.name) : false;
             const isVo = sc.voChars ? sc.voChars.has(c.name) : false;
-            const voOnly = isVo && !isPhys;
+            const anyHere = present || isSlugPresent;
+            const voOnly = isVo && !isPhysSpeak && !isSlugPresent;
+            const slugOnly = isSlugPresent && !present;
             const cell = document.createElement('div');
             cell.className = 'flex-1 rounded-[2px] cursor-pointer transition-opacity hover:opacity-80';
             if (voOnly) {
               cell.style.backgroundColor = 'transparent';
               cell.style.border = `1.5px dashed ${PALETTE[ci % PALETTE.length]}`;
               cell.style.opacity = '0.9';
+            } else if (slugOnly) {
+              cell.style.backgroundColor = 'transparent';
+              cell.style.border = `1.5px solid ${PALETTE[ci % PALETTE.length]}`;
+              cell.style.opacity = '0.9';
             } else {
-              cell.style.backgroundColor = present ? PALETTE[ci % PALETTE.length] : 'var(--bg-elevated)';
-              cell.style.opacity = present ? '0.9' : '0.45';
+              cell.style.backgroundColor = anyHere ? PALETTE[ci % PALETTE.length] : 'var(--bg-elevated)';
+              cell.style.opacity = anyHere ? '0.9' : '0.45';
             }
-            const status = !present ? 'Not speaking' : (voOnly ? `${sc.charWords[c.name] || 0}w · V.O. only` : (isVo ? `${sc.charWords[c.name] || 0}w · Physical + V.O.` : `${sc.charWords[c.name] || 0} words spoken`));
+            const wordsHere = sc.charWords[c.name] || 0;
+            const status = !anyHere
+              ? 'Not present'
+              : (voOnly
+                  ? `${wordsHere}w · V.O. only`
+                  : (slugOnly
+                      ? 'Slugline present'
+                      : (isVo && isSlugPresent
+                          ? `${wordsHere}w · Physical + V.O. + Slugline`
+                          : (isVo
+                              ? `${wordsHere}w · Physical + V.O.`
+                              : (isSlugPresent
+                                  ? `${wordsHere}w · Physical + Slugline`
+                                  : `${wordsHere} words spoken`)))));
             cell.addEventListener('mouseenter', (e) => showTooltip(e, `<div class="font-semibold">${escapeHtml(c.name)} · Scene ${sc.sceneNumLabel}</div><div class="text-secondary font-mono">${status}</div>`));
             cell.addEventListener('mousemove', moveTooltip);
             cell.addEventListener('mouseleave', hideTooltip);
@@ -8028,9 +7737,8 @@
         container.appendChild(table);
       }
 
-      // 14. Character Co-Appearance Heatmap (Magma Palette + Colorbar)
       function magmaColor(t) {
-        // 6-stop Magma colormap interpolation (t in [0, 1])
+
         const stops = [
           [5, 5, 10],
           [59, 15, 112],
@@ -8065,11 +7773,9 @@
         slider.value = state.heatmapCharLimit;
         valLbl.textContent = state.heatmapCharLimit;
 
-        // Take top N characters by prominence, then sort alphabetically like the reference heatmap
         const chars = p.characters.slice(0, state.heatmapCharLimit).map(c => c.name).sort((a, b) => a.localeCompare(b));
         const n = chars.length;
 
-        // Lookup shared scenes
         const pairLookup = {};
         p.edges.forEach((e) => {
           pairLookup[`${e.source}|||${e.target}`] = e;
@@ -8100,7 +7806,6 @@
           style: `width:${totalW}px; max-width:100%; height:auto; display:block; margin:0 auto;`
         });
 
-        // Gradient definition for vertical magma colorbar
         const defs = createSvgEl('defs');
         const grad = createSvgEl('linearGradient', { id: 'magma-grad', x1: '0%', y1: '100%', x2: '0%', y2: '0%' });
         [0, 0.2, 0.4, 0.6, 0.8, 1].forEach((s) => {
@@ -8109,12 +7814,10 @@
         defs.appendChild(grad);
         svg.appendChild(defs);
 
-        // Background frame
         svg.appendChild(createSvgEl('rect', { x: leftPad, y: topPad, width: gridSize, height: gridSize, fill: '#05050a', stroke: 'var(--border-subtle)', 'stroke-width': 1 }));
 
-        // Draw cells
         for (let r = 0; r < n; r++) {
-          // Left Y-axis label
+
           const yLbl = createSvgEl('text', {
             x: leftPad - 8,
             y: topPad + r * cellSize + cellSize / 2 + 3.5,
@@ -8126,7 +7829,6 @@
           yLbl.textContent = chars[r].length > 13 ? chars[r].slice(0, 12) + '…' : chars[r];
           svg.appendChild(yLbl);
 
-          // Bottom X-axis rotated label
           const lx = leftPad + r * cellSize + cellSize / 2;
           const ly = topPad + gridSize + 10;
           const xLbl = createSvgEl('text', {
@@ -8149,11 +7851,13 @@
             const t = val > 0 ? Math.max(0.08, val / maxShared) : 0;
             const fill = val > 0 ? magmaColor(t) : '#05050a';
 
+            const isVoCell = !!(edge && edge.isVoOnly);
             const rect = createSvgEl('rect', {
               x, y, width: cellSize, height: cellSize,
-              fill,
-              stroke: 'rgba(255,255,255,0.04)',
-              'stroke-width': 0.5,
+              fill: isVoCell ? 'rgba(139, 92, 246, 0.14)' : fill,
+              stroke: isVoCell ? '#a78bfa' : 'rgba(255,255,255,0.04)',
+              'stroke-width': isVoCell ? 1.4 : 0.5,
+              ...(isVoCell ? { 'stroke-dasharray': '3,2' } : {}),
               class: 'cursor-pointer'
             });
             rect.addEventListener('mouseenter', (ev) => {
@@ -8193,7 +7897,6 @@
           }
         }
 
-        // Right-hand Colorbar
         const cbX = leftPad + gridSize + 18;
         svg.appendChild(createSvgEl('rect', { x: cbX, y: topPad, width: colorbarW, height: gridSize, rx: 3, fill: 'url(#magma-grad)', stroke: 'var(--border-subtle)', 'stroke-width': 0.8 }));
         [0, 0.5, 1].forEach((f) => {
@@ -8217,7 +7920,6 @@
         container.appendChild(svg);
       }
 
-      // 15. Cinema Rhythm Barcode (full screenplay visual fingerprint)
       function renderMovieBarcodeChart() {
         const p = state.parsed;
         const container = $('chart-movie-barcode');
@@ -8254,7 +7956,6 @@
           return 'Action';
         };
 
-        // Group adjacent stripes when script is very long so SVG stays snappy
         const maxBars = Math.min(lines.length, 420);
         const step = lines.length / maxBars;
         const sliceW = w / maxBars;
@@ -8293,7 +7994,6 @@
         container.appendChild(svg);
       }
 
-      // 16. Script DNA Radar (6-axis profile)
       function renderScriptRadarChart() {
         const p = state.parsed;
         const container = $('chart-script-radar');
@@ -8328,7 +8028,6 @@
         const maxR = Math.min(w, h) * 0.34;
         const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-full' });
 
-        // Concentric hex rings
         [0.25, 0.5, 0.75, 1].forEach((f) => {
           const pts = axes.map((_, i) => {
             const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
@@ -8337,7 +8036,6 @@
           svg.appendChild(createSvgEl('polygon', { points: pts, fill: 'none', stroke: 'var(--border-subtle)', 'stroke-width': 1 }));
         });
 
-        // Axis spokes & labels
         axes.forEach((ax, i) => {
           const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
           const x = cx + maxR * Math.cos(a);
@@ -8351,7 +8049,6 @@
           svg.appendChild(t);
         });
 
-        // Accent DNA polygon
         const dataPts = axes.map((ax, i) => {
           const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
           const rv = (Math.max(4, ax.value) / 100) * maxR;
@@ -8365,7 +8062,6 @@
           'stroke-linejoin': 'round'
         }));
 
-        // Interactive vertex dots
         axes.forEach((ax, i) => {
           const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
           const rv = (Math.max(4, ax.value) / 100) * maxR;
@@ -8388,7 +8084,6 @@
         container.appendChild(svg);
       }
 
-      // 17. Script Flavor & Scene Mix Card
       function renderFlavorStatsCard() {
         const p = state.parsed;
         const container = $('chart-flavor-stats');
@@ -8451,7 +8146,6 @@
         `;
       }
 
-      // 18. Character Lifespan Timeline (First-to-Last Scene Arc)
       function renderCharLifespanChart() {
         const p = state.parsed;
         const container = $('chart-char-lifespan');
@@ -8473,7 +8167,6 @@
 
         const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-auto' });
 
-        // Scene tick lines
         const ticks = Math.min(8, totalSc);
         for (let t = 0; t < ticks; t++) {
           const idx = ticks === 1 ? 0 : Math.round((t / (ticks - 1)) * (totalSc - 1));
@@ -8502,19 +8195,33 @@
             const sc = p.scenes[sIdx];
             if (!sc) return;
             const words = sc.charWords[c.name] || 0;
+            const isSpeak = sc.characters.has(c.name);
+            const isPhysSpeak = sc.physicalChars ? sc.physicalChars.has(c.name) : isSpeak;
+            const isSlugHere = sc.activeSlugChars ? sc.activeSlugChars.has(c.name) : false;
+            const isVoHere = sc.voChars ? sc.voChars.has(c.name) : false;
+            const voOnly = isVoHere && !isPhysSpeak && !isSlugHere;
+            const slugOnly = isSlugHere && !isSpeak;
             const dot = createSvgEl('circle', {
               cx: xFor(sIdx),
               cy,
-              r: Math.min(7, 3.8 + Math.sqrt(words) * 0.25),
-              fill: color,
-              stroke: 'var(--bg-card)',
-              'stroke-width': 1.2,
+              r: slugOnly ? 4.2 : Math.min(7, 3.8 + Math.sqrt(words) * 0.25),
+              fill: (voOnly || slugOnly) ? 'var(--bg-card)' : color,
+              stroke: (voOnly || slugOnly) ? color : 'var(--bg-card)',
+              'stroke-width': (voOnly || slugOnly) ? 1.8 : 1.2,
+              ...(voOnly ? { 'stroke-dasharray': '2.5,2' } : {}),
               class: 'cursor-pointer'
             });
+            const modeTag = voOnly
+              ? 'V.O. only'
+              : (slugOnly
+                  ? 'Slugline present'
+                  : (isVoHere && isSlugHere
+                      ? `${words}w · Physical + V.O. + Slugline`
+                      : (isVoHere ? `${words}w · Physical + V.O.` : (isSlugHere ? `${words}w · Physical + Slugline` : `${words} words`))));
             dot.addEventListener('mouseenter', (e) => showTooltip(e, `
               <div class="font-semibold">${escapeHtml(c.name)}</div>
               <div class="text-secondary font-mono">Sc ${sc.sceneNumLabel}: ${escapeHtml(getSceneDisplayName(sc))}</div>
-              <div class="text-muted text-[11px] font-mono">${words} words · Span: Sc ${p.scenes[scArr[0]].sceneNumLabel}→${p.scenes[scArr[scArr.length - 1]].sceneNumLabel}</div>
+              <div class="text-muted text-[11px] font-mono">${modeTag} · Span: Sc ${p.scenes[scArr[0]].sceneNumLabel}→${p.scenes[scArr[scArr.length - 1]].sceneNumLabel}</div>
             `));
             dot.addEventListener('mousemove', moveTooltip);
             dot.addEventListener('mouseleave', hideTooltip);
@@ -8527,7 +8234,6 @@
         container.appendChild(svg);
       }
 
-      // 19. Cast Spotlight by Scene (Stacked Dialogue Words)
       function renderCastSpotlightChart() {
         const p = state.parsed;
         const container = $('chart-cast-spotlight');
@@ -8560,7 +8266,6 @@
 
         const svg = createSvgEl('svg', { viewBox: `0 0 ${w} ${h}`, class: 'w-full h-full' });
 
-        // Top inline legend
         let legX = pad.l;
         const legItems = [...topChars, { name: 'Others', color: '#64748b' }];
         legItems.forEach((it) => {
@@ -8573,7 +8278,6 @@
           legX += Math.max(54, short.length * 6.4 + 22);
         });
 
-        // Grid ticks
         [0.25, 0.5, 0.75, 1].forEach((f) => {
           const y = pad.t + ih * (1 - f);
           svg.appendChild(createSvgEl('line', { x1: pad.l, y1: y, x2: w - pad.r, y2: y, stroke: 'var(--border-subtle)', 'stroke-width': 1 }));
@@ -8599,11 +8303,21 @@
           g.appendChild(hit);
 
           const breakdown = row.segs.filter(s => s.val > 0).sort((a, b) => b.val - a.val).slice(0, 5)
-            .map(s => `<div class="font-mono text-[11px]" style="color:${s.color}">${escapeHtml(s.name)}: ${s.val}w</div>`).join('');
+            .map(s => {
+              const voTag = row.sc.voChars && row.sc.voChars.has(s.name) && !(row.sc.physicalChars && row.sc.physicalChars.has(s.name)) ? ' (V.O.)' : '';
+              return `<div class="font-mono text-[11px]" style="color:${s.color}">${escapeHtml(s.name)}${voTag}: ${s.val}w</div>`;
+            }).join('');
+          const slugOnlyNames = row.sc.activeSlugChars
+            ? Array.from(row.sc.activeSlugChars).filter(n => !row.sc.characters.has(n))
+            : [];
+          const slugLineNote = slugOnlyNames.length
+            ? `<div class="text-sky-400 font-mono text-[10.5px]">Slugline present: ${escapeHtml(slugOnlyNames.join(', '))}</div>`
+            : '';
           g.addEventListener('mouseenter', (e) => showTooltip(e, `
             <div class="font-semibold">Sc ${row.sc.sceneNumLabel}: ${escapeHtml(getSceneDisplayName(row.sc))}</div>
             <div class="text-secondary font-mono">${row.total} dialogue words</div>
             ${breakdown}
+            ${slugLineNote}
           `));
           g.addEventListener('mousemove', moveTooltip);
           g.addEventListener('mouseleave', hideTooltip);
@@ -8628,7 +8342,7 @@
             samples: [...e.samples]
           };
         }
-        // Only count sluglines when effectiveMode === 'present' (locations/possessions NEVER have characters!)
+
         for (const sc of scenes) {
           const m = sc.slugMentions;
           if (!m || m.effectiveMode !== 'present' || !m.effectiveChars || !m.effectiveChars.length) continue;
@@ -8664,7 +8378,100 @@
         };
       }
 
-      // O(1) fast in-place update for slugline confirmations (no full script re-parse or 22-chart rebuild!)
+      function computeScenePresenceAndEdges(scenes, characters) {
+        const edgeMap = {};
+        const recordEdge = (a, b, sc, kind) => {
+          const s = a < b ? a : b;
+          const t = a < b ? b : a;
+          const key = `${s}|||${t}`;
+          if (!edgeMap[key]) {
+            edgeMap[key] = {
+              source: s,
+              target: t,
+              sharedScenes: 0,
+              physicalSharedScenes: 0,
+              voSharedScenes: 0,
+              sceneNums: [],
+              _seenScenes: new Set(),
+              _seenPhys: new Set(),
+              _seenVo: new Set(),
+              combinedWords: 0
+            };
+          }
+          const e = edgeMap[key];
+          if (!e._seenScenes.has(sc.number)) {
+            e._seenScenes.add(sc.number);
+            e.sharedScenes += 1;
+            e.sceneNums.push(sc.number);
+            e.combinedWords += (sc.charWords[s] || 0) + (sc.charWords[t] || 0);
+          }
+          if (kind === 'physical' && !e._seenPhys.has(sc.number)) {
+            e._seenPhys.add(sc.number);
+            e.physicalSharedScenes += 1;
+          } else if (kind === 'vo' && !e._seenVo.has(sc.number)) {
+            e._seenVo.add(sc.number);
+            e.voSharedScenes += 1;
+          }
+        };
+
+        const charByName = {};
+        (characters || []).forEach((c) => {
+          charByName[c.name] = c;
+          c._baseSpeakingScenes = c._baseSpeakingScenes || new Set(c.scenes);
+          c.scenes = new Set(c._baseSpeakingScenes);
+          c.physicalScenes = 0;
+          c.voOnlyScenes = 0;
+          c.slugPresentScenes = 0;
+        });
+
+        for (const sc of scenes) {
+          const m = sc.slugMentions;
+
+          sc.activeSlugChars = (m && m.effectiveMode === 'present')
+            ? new Set((m.effectiveChars || []).filter(Boolean))
+            : new Set();
+          sc.effectivePhysicalChars = new Set([...(sc.physicalChars || []), ...sc.activeSlugChars]);
+          sc.effectiveCharacters = new Set([...(sc.characters || []), ...sc.activeSlugChars]);
+
+          sc.effectiveCharacters.forEach((nm) => {
+            const c = charByName[nm];
+            if (!c) return;
+            c.scenes.add(sc.index);
+            const hasPhysSpeak = sc.physicalChars ? sc.physicalChars.has(nm) : false;
+            const hasSlug = sc.activeSlugChars.has(nm);
+            const hasVo = sc.voChars ? sc.voChars.has(nm) : false;
+            if (hasPhysSpeak || hasSlug) c.physicalScenes += 1;
+            else if (hasVo) c.voOnlyScenes += 1;
+            if (hasSlug && !sc.characters.has(nm)) c.slugPresentScenes += 1;
+          });
+
+          const physCast = Array.from(sc.effectivePhysicalChars).sort();
+          for (let a = 0; a < physCast.length; a++) {
+            for (let b = a + 1; b < physCast.length; b++) {
+              recordEdge(physCast[a], physCast[b], sc, 'physical');
+            }
+          }
+          const voCast = Array.from(sc.voChars || []).sort();
+          for (let a = 0; a < voCast.length; a++) {
+            for (let b = a + 1; b < voCast.length; b++) {
+              recordEdge(voCast[a], voCast[b], sc, 'vo');
+            }
+          }
+        }
+
+        (characters || []).forEach((c) => {
+          c.sceneCount = c.scenes.size;
+        });
+
+        return Object.values(edgeMap).map((e) => {
+          e.isVoOnly = e.physicalSharedScenes === 0 && e.voSharedScenes > 0;
+          delete e._seenScenes;
+          delete e._seenPhys;
+          delete e._seenVo;
+          return e;
+        }).sort((a, b) => b.sharedScenes - a.sharedScenes);
+      }
+
       function applySlugMetaFast(p, sc, nextMode, nextChars) {
         const active = getActiveScript();
         if (!active || !p || !sc || !sc.slugMentions) return;
@@ -8677,7 +8484,6 @@
         sc.slugMentions.isConfirmed = true;
         sc.slugMentions.needsConfirm = false;
 
-        // Recompute slugMentions summary strictly from flagged sluglines
         const sm = p.slugMentions;
         const activeNameMap = {};
         let activeTotalNames = 0;
@@ -8699,7 +8505,8 @@
         sm.needsConfirmCount = pending;
         sm.names = Object.values(activeNameMap).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
-        // Recompute Characters by Action Time from cached action-only base map (instant!)
+        p.edges = computeScenePresenceAndEdges(p.scenes, p.characters);
+
         if (p.charActionLines && p.charActionLines._baseMap) {
           p.charActionLines = buildCharActionLinesFromBase(
             p.charActionLines._baseMap,
@@ -8713,9 +8520,13 @@
         renderSlugMentionsChart();
         renderBechdelCard();
         renderCharActionLinesChart();
+        renderNetworkChart();
+        renderCharMatrix();
+        renderCoappearanceHeatmap();
+        renderCharLifespanChart();
+        renderCastSpotlightChart();
       }
 
-      // 20. Slugline Names & He/She/They Pronouns (with dialogue context + interactive presence/possession confirmation)
       function renderSlugMentionsChart() {
         const p = state.parsed;
         const container = $('chart-slug-mentions');
@@ -8856,8 +8667,7 @@
             const sc = p.scenes.find(s => s.slugKey === key);
             if (!sc || !sc.slugMentions) return;
             const nextMode = btn.dataset.slugMode;
-            // When switching to Person present from Possession/Ignore, pre-select detected/suggested hints;
-            // when switching to Possession/Ignore, ALWAYS clear characters (locations NEVER have characters!)
+
             const nextChars = nextMode === 'present'
               ? (sc.slugMentions.effectiveChars.length
                   ? sc.slugMentions.effectiveChars
@@ -8880,7 +8690,6 @@
         });
       }
 
-      // 21. Bechdel Test & Reverse Bechdel Test (with Pie Charts + Per-Script Overrides)
       const FEMALE_NAMES = new Set([
         'SARAH','SARA','ALICE','ANNA','ANNE','AMY','ABBY','ABIGAIL','ALEXIS','AMANDA','AMELIA','ANDREA',
         'ANGELA','ASHLEY','AUDREY','AVA','BARBARA','BELLA','BETH','BETTY','BRENDA','BRI','BROOKE','CARLA',
@@ -8923,7 +8732,7 @@
         const first = stripped.split(/\s+/)[0] || '';
         if (FEMALE_NAMES.has(first)) return 'F';
         if (MALE_NAMES.has(first)) return 'M';
-        // Fallback: check action-line pronoun proximity right after character name
+
         if (first.length >= 3 && rawText) {
           const re = new RegExp(`\\b${escapeRegex(first)}\\b[^.!?\n]{0,60}\\b(he|his|him|she|her|hers)\\b`, 'gi');
           let fHits = 0, mHits = 0, mm;
@@ -8943,7 +8752,7 @@
         const raw = els.editor.value || '';
         const map = {};
         const allNames = new Set((p.characters || []).map(c => c.name));
-        // Also include non-speaking characters referenced in sluglines (e.g. "INT. DONALD'S HAND - DAY")
+
         (p.slugMentions?.names || []).forEach(n => allNames.add(n.name));
         allNames.forEach((nm) => {
           map[nm] = overrides[nm] || inferCharacterGender(nm, raw);
@@ -8968,7 +8777,6 @@
         const slugMentionedOtherScenes = [];
         const otherScenes = [];
 
-        // Gather each scene's dialogue text per speaker group quickly from parsed pages
         const sceneDialText = new Map();
         (p.pages || []).forEach(pg => pg.forEach(pl => {
           if (pl.sceneIndex < 0) return;
@@ -8989,7 +8797,6 @@
           const slugActive = sm && sm.effectiveMode === 'present';
           const slugChars = slugActive ? (sm.effectiveChars || []) : [];
 
-          // Physical cast = speaking physically + slugline-confirmed present chars
           const physSet = new Set(Array.from(sc.physicalChars || sc.characters));
           slugChars.forEach(n => physSet.add(n));
           const physTarget = Array.from(physSet).filter(n => genderMap[n] === targetGender);
@@ -9003,7 +8810,6 @@
           const txt = sceneDialText.get(sc.index) || '';
           const dialogueMentionsOther = topicRe.test(txt) || otherNameRes.some(re => re.test(txt));
 
-          // Factor in sluglines ONLY when NOT marked "possession" or "ignore"
           let slugMentionsOther = false;
           if (slugActive) {
             if (slugChars.some(n => genderMap[n] === otherGender)) {
@@ -9182,7 +8988,6 @@
         });
       }
 
-      // 22. Characters Ordered by Action Time (Afterwriting actionSeconds + slugline mentions)
       function renderCharActionLinesChart() {
         const p = state.parsed;
         const container = $('chart-char-action-lines');
@@ -9269,10 +9074,6 @@
         renderCharActionLinesChart();
       }
 
-      // =========================================================================
-      // FOUNTAIN SCRIPT HEALTH CHECKER (Ported from SolamateanTehCoder/fountain-checker)
-      // Optimized with 1D rolling-array Levenshtein + Afterwriting time/page metrics
-      // =========================================================================
       const HC_SAMPLE_SCRIPT = `Title: THE LAST BARISTA
 Credit: Written by
 Author: Alex Mercer
@@ -9329,7 +9130,6 @@ He steps toward the swinging kitchen door, hand hovering near his jacket.
 
 FADE OUT.`;
 
-      // Fast O(min(m,n)) Levenshtein distance with maxDist early exit
       function levenshteinFast(a, b, maxDist = 2) {
         if (a === b) return 0;
         let m = a.length;
@@ -9407,7 +9207,6 @@ FADE OUT.`;
           });
         };
 
-        // A. Title Page Parsing
         const metadata = {};
         let bodyStartIndex = 0;
         const titleKeyRegex = /^([A-Za-z][A-Za-z0-9 _-]*):(.*)$/;
@@ -9467,7 +9266,6 @@ FADE OUT.`;
           }
         }
 
-        // B. Unclosed Boneyards (/* ... */) & Notes ([[ ... ]])
         let inBoneyard = false, boneyardStartLine = -1;
         let inNote = false, noteStartLine = -1;
         for (let i = bodyStartIndex; i < lines.length; i++) {
@@ -9508,7 +9306,6 @@ FADE OUT.`;
           });
         }
 
-        // C. Line-by-Line Element Classification & Checks
         const lineTypes = new Array(lines.length).fill('blank');
         for (let i = 0; i < bodyStartIndex; i++) {
           lineTypes[i] = lines[i].trim() ? 'titlepage' : 'blank';
@@ -9780,7 +9577,6 @@ FADE OUT.`;
         flushAction();
         flushDialogue();
 
-        // D. Continuity Checks
         const charList = Array.from(characterMap.values());
         const flaggedCharPairs = new Set();
         const flaggedCharNames = new Set();
@@ -9881,7 +9677,6 @@ FADE OUT.`;
           });
         }
 
-        // E. Score & Metrics (Uses Afterwriting time/page calculations from state.parsed!)
         let errorCount = 0, warningCount = 0, suggestionCount = 0;
         for (const iss of issues) {
           if (iss.severity === 'error') errorCount++;
@@ -9997,8 +9792,7 @@ FADE OUT.`;
           ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-black/25'
           : `px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono ${clsMap[statusTone] || clsMap.emerald}`;
         badge.textContent = score;
-        // Celebrate 100/100 only once per script session, and only when viewing Health
-        // (never interrupt typing when score dips mid-line and bounces back to 100)
+
         if (state.view === 'health' && score === 100 && state.health.metrics.totalScenes >= 2 && !state.healthCelebrated) {
           state.healthCelebrated = true;
           launchConfetti();
@@ -10266,9 +10060,6 @@ FADE OUT.`;
         showToast('Exported Markdown health report');
       }
 
-      // =========================================================================
-      // WRITING JOY SUITE (Autocomplete, Key Clicks, Sprints, Goals, Confetti)
-      // =========================================================================
       const TOD_SUGGESTIONS = ['DAY', 'NIGHT', 'CONTINUOUS', 'DUSK', 'DAWN', 'LATER', 'MOMENTS LATER', 'SAME TIME', 'MORNING', 'EVENING'];
 
       function hideAutocomplete() {
@@ -10307,7 +10098,6 @@ FADE OUT.`;
         let replaceStart = lineStart + (lineBefore.length - trimmedBefore.length);
         let query = '';
 
-        // 1. Time of Day after " - " on slugline
         const slugDash = trimmedBefore.match(/^(INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.?|EXT\.?)\s+.+\s-\s+([A-Za-z ]*)$/i);
         if (slugDash) {
           query = slugDash[2].toUpperCase();
@@ -10316,7 +10106,7 @@ FADE OUT.`;
             .filter(t => t.startsWith(query) && t !== query)
             .map(t => ({ text: t, meta: 'TOD' }));
         }
-        // 2. Location after INT./EXT.
+
         else if (/^(INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.|EXT\.)\s+([A-Za-z0-9 '&.,]*)$/i.test(trimmedBefore) && p?.locations?.length) {
           const m = trimmedBefore.match(/^((?:INT\.\/EXT\.|INT\/EXT\.?|I\/E\.?|INT\.|EXT\.)\s+)(.*)$/i);
           query = m[2].toUpperCase();
@@ -10327,7 +10117,7 @@ FADE OUT.`;
             .slice(0, 7)
             .map(name => ({ text: name, meta: 'LOC' }));
         }
-        // 3. Character cue on blank-preceded line
+
         else if (prevBlank && p?.characters?.length && /^[A-Za-z@][A-Za-z0-9 .'-]{0,24}$/.test(trimmedBefore) && !/^(INT|EXT|I\/E)/i.test(trimmedBefore)) {
           query = trimmedBefore.replace(/^@/, '').toUpperCase();
           replaceStart = pos - query.length;
@@ -10365,7 +10155,6 @@ FADE OUT.`;
         return true;
       }
 
-      // Lightweight celebration confetti (respects prefers-reduced-motion)
       function launchConfetti() {
         if (!state.settings.celebrations) return;
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -10428,7 +10217,7 @@ FADE OUT.`;
           launchConfetti();
           showToast(`Session goal reached: ${written} words written!`);
         }
-        // Subtle page milestones
+
         if (p && p.exactPages >= 1) {
           const whole = Math.floor(p.exactPages);
           if (state.lastMilestonePages > 0 && whole > state.lastMilestonePages && (whole === 1 || whole % 5 === 0)) {
@@ -10438,14 +10227,10 @@ FADE OUT.`;
         }
       }
 
-      // =========================================================================
-      // MASTER PARSE & RENDER PIPELINE (Lazy Dirty Flags for 60fps typing)
-      // =========================================================================
       function runFullParseAndRender() {
         state.parsed = parseFountain(els.editor.value);
         const p = state.parsed;
 
-        // Status bar
         els.statusScenes.textContent = `${p.scenes.length} scene${p.scenes.length === 1 ? '' : 's'}`;
         els.statusPages.textContent = `${formatPages(p.exactPages)} pgs (${p.profile.label})`;
         els.statusRuntime.textContent = `Est. ${formatDuration(p.totalSeconds)}`;
@@ -10471,7 +10256,7 @@ FADE OUT.`;
         if (state.view === 'health') {
           renderHealthDashboard();
         } else {
-          // Defer health score pill update to idle time so typing stays buttery smooth
+
           clearTimeout(state.healthTimer);
           state.healthTimer = setTimeout(() => {
             const run = () => {
@@ -10490,9 +10275,6 @@ FADE OUT.`;
         }
       }
 
-      // =========================================================================
-      // VIEW & SIDEBAR SWITCHING
-      // =========================================================================
       function setView(view) {
         if (view === 'split' && window.innerWidth < 1024) view = 'editor';
         state.view = view;
@@ -10559,9 +10341,6 @@ FADE OUT.`;
         }
       }
 
-      // =========================================================================
-      // FILE LOADING (OPEN & DRAG-AND-DROP) & EXPORT
-      // =========================================================================
       function loadLocalFile(file) {
         if (!file) return;
         const reader = new FileReader();
@@ -10584,11 +10363,8 @@ FADE OUT.`;
         reader.readAsText(file);
       }
 
-      // =========================================================================
-      // EVENT BINDINGS
-      // =========================================================================
       function bindEvents() {
-        // Editor input & scroll sync (rAF-batched chunked highlight + adaptive debounce)
+
         els.editor.addEventListener('input', () => {
           const val = els.editor.value;
           const active = getActiveScript();
@@ -10601,7 +10377,6 @@ FADE OUT.`;
           scheduleActiveLineHighlight();
           scheduleAutocomplete();
 
-          // Cancel any in-flight/pending Harper pass immediately so rapid typing/backspacing stays 60fps
           clearTimeout(state.harperTimer);
           state.harperRunId++;
 
@@ -10628,7 +10403,6 @@ FADE OUT.`;
           setTimeout(hideAutocomplete, 140);
         });
 
-        // Autocomplete click selection
         els.autocomplete.addEventListener('mousedown', (e) => {
           const item = e.target.closest('[data-ac-idx]');
           if (item) {
@@ -10637,9 +10411,8 @@ FADE OUT.`;
           }
         });
 
-        // Keydown: Autocomplete nav, Auto-pair, SFX, Auto (CONT'D) on Enter
         els.editor.addEventListener('keydown', (e) => {
-          // Autocomplete navigation
+
           if (state.acItems.length && !els.autocomplete.classList.contains('hidden')) {
             if (e.key === 'ArrowDown') {
               e.preventDefault();
@@ -10665,7 +10438,6 @@ FADE OUT.`;
             }
           }
 
-          // Auto-pair (), *, and [[]]
           if (state.settings.autoPair && !e.ctrlKey && !e.metaKey && !e.altKey) {
             const s = els.editor.selectionStart;
             const en = els.editor.selectionEnd;
@@ -10693,7 +10465,6 @@ FADE OUT.`;
             }
           }
 
-          // Keep auto-closed ), ], and * on the current line when pressing Enter right before them
           if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
             const s = els.editor.selectionStart;
             const en = els.editor.selectionEnd;
@@ -10744,7 +10515,6 @@ FADE OUT.`;
             const actualEnd = lineEnd === -1 ? val.length : lineEnd;
             const curLine = val.slice(lineStart, actualEnd);
 
-            // Only trigger if cursor is at end of line and line looks like a character cue
             if (pos === actualEnd && curLine.trim()) {
               const allLines = val.split('\n');
               const curLineIdx = val.slice(0, lineStart).split('\n').length - 1;
@@ -10780,7 +10550,6 @@ FADE OUT.`;
           }
         });
 
-        // Global keyboard shortcuts: Ctrl/Cmd+F (Find), Ctrl/Cmd+H (Replace), F3 / Shift+F3
         window.addEventListener('keydown', (e) => {
           const mod = e.ctrlKey || e.metaKey;
           const k = e.key.toLowerCase();
@@ -10805,7 +10574,6 @@ FADE OUT.`;
           }
         });
 
-        // Search & Replace bar controls
         els.btnFind.addEventListener('click', () => {
           if (els.searchBar.classList.contains('hidden')) openSearchBar(false);
           else {
@@ -10858,12 +10626,10 @@ FADE OUT.`;
           els.editor.focus();
         });
 
-        // View tabs
         document.querySelectorAll('.view-tab').forEach(btn => {
           btn.addEventListener('click', () => setView(btn.dataset.view));
         });
 
-        // Sidebar tabs & toggle
         document.querySelectorAll('.sidebar-tab').forEach(btn => {
           btn.addEventListener('click', () => setSidebarTab(btn.dataset.stab));
         });
@@ -10874,7 +10640,6 @@ FADE OUT.`;
           setSidebarTab('settings');
         });
 
-        // Scripts Dropdown
         els.btnScriptsMenu.addEventListener('click', (e) => {
           e.stopPropagation();
           renderScriptsDropdown();
@@ -10903,7 +10668,6 @@ FADE OUT.`;
           }
         });
 
-        // Open / Export / Clear
         els.btnOpenFile.addEventListener('click', () => els.fileOpenInput.click());
         els.fileOpenInput.addEventListener('change', (e) => {
           if (e.target.files[0]) loadLocalFile(e.target.files[0]);
@@ -10941,7 +10705,6 @@ FADE OUT.`;
           }
         });
 
-        // Drag & Drop .fountain files ONLY (never hijack internal text-selection drags!)
         const isFileDrag = (e) => {
           const types = e.dataTransfer && e.dataTransfer.types;
           if (!types) return false;
@@ -10962,14 +10725,12 @@ FADE OUT.`;
           els.dropOverlay.classList.remove('active');
           if (e.dataTransfer.files && e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]);
         });
-        // Prevent accidental ghost-drag from gutter/backdrop chrome
+
         els.gutter.addEventListener('dragstart', (e) => e.preventDefault());
         els.backdrop.addEventListener('dragstart', (e) => e.preventDefault());
 
-        // Outline filter
         els.outlineFilter.addEventListener('input', renderOutline);
 
-        // Assist controls
         els.toggleAutoContd.addEventListener('change', (e) => {
           state.settings.autoContd = e.target.checked;
           persistNow();
@@ -11008,13 +10769,11 @@ FADE OUT.`;
           showToast('Cleared exceptions for this script');
         });
 
-        // Preview zoom
         els.previewZoom.addEventListener('input', (e) => {
           els.previewZoomVal.textContent = e.target.value + '%';
           applyPreviewZoom();
         });
 
-        // Settings real-time bindings
         const bindSetting = (id, key, type = 'value', reparse = false) => {
           const el = $(id);
           const ev = (type === 'checked' || el.tagName === 'SELECT') ? 'change' : 'input';
@@ -11042,7 +10801,6 @@ FADE OUT.`;
           updateGoalDisplay();
         });
 
-        // Joy Bar quick snippets & goal control
         $('joy-bar').querySelectorAll('[data-snippet]').forEach(btn => {
           btn.addEventListener('click', () => {
             const raw = btn.dataset.snippet.replace(/\\n/g, '\n');
@@ -11064,7 +10822,6 @@ FADE OUT.`;
           showToast(`Session goal set to ${next} words`);
         });
 
-        // Health Checker controls & delegated actions
         const loadHealthSample = () => {
           const active = getActiveScript();
           if (active && active.content.trim() === '') {
@@ -11141,7 +10898,7 @@ FADE OUT.`;
         bindSetting('set-pdf-header', 'pdfHeader', 'value', false);
         bindSetting('set-pdf-footer', 'pdfFooter', 'value', false);
         bindSetting('set-pdf-watermark', 'pdfWatermark', 'value', false);
-        // RGB Accent Sliders & Color Picker
+
         const updateAccentRgb = (r, g, b) => {
           state.settings.accentR = Number(r);
           state.settings.accentG = Number(g);
@@ -11172,7 +10929,6 @@ FADE OUT.`;
           showToast('Settings reset to defaults');
         });
 
-        // Analytics Interactive Controls
         $('net-char-limit').addEventListener('input', (e) => {
           state.netCharLimit = Number(e.target.value);
           renderNetworkChart();
@@ -11254,13 +11010,11 @@ FADE OUT.`;
           renderCoappearanceHeatmap();
         });
 
-        // Modal close
         els.modalClose.addEventListener('click', () => els.detailModal.classList.add('hidden'));
         els.detailModal.addEventListener('click', (e) => {
           if (e.target === els.detailModal) els.detailModal.classList.add('hidden');
         });
 
-        // Responsive redraw & cached viewport dimensions on resize
         let resizeT = null;
         window.addEventListener('resize', () => {
           state.winW = window.innerWidth;
@@ -11273,9 +11027,6 @@ FADE OUT.`;
         });
       }
 
-      // =========================================================================
-      // INITIALIZE APP
-      // =========================================================================
       function init() {
         loadFromStorage();
         applySettingsToDOM();
@@ -11294,7 +11045,7 @@ FADE OUT.`;
         updateLineGutter(true);
         renderSyntaxHighlight(true);
         runFullParseAndRender();
-        // Lazily initialize open-source Hunspell en_US dictionary so first paint stays instant
+
         if (window.requestIdleCallback) window.requestIdleCallback(initHunspellSpellcheck, { timeout: 800 });
         else setTimeout(initHunspellSpellcheck, 50);
       }
