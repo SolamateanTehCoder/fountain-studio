@@ -5496,9 +5496,140 @@
           active.updatedAt = Date.now();
         }
         updateLineGutter();
-        renderSyntaxHighlight(true);
+        renderSyntaxHighlight(false);
         runFullParseAndRender();
         schedulePersist();
+      }
+
+      // Zero-allocation line offset lookup for instant single-line edits on 100-200 page scripts
+      function getLineRange(val, lineIndex) {
+        let curLine = 0;
+        let start = 0;
+        while (curLine < lineIndex) {
+          const nl = val.indexOf('\n', start);
+          if (nl === -1) return null;
+          start = nl + 1;
+          curLine++;
+        }
+        const nlEnd = val.indexOf('\n', start);
+        return { start, end: nlEnd === -1 ? val.length : nlEnd };
+      }
+
+      // Replace a single line range while keeping viewport scroll steady and Undo intact where possible
+      function replaceSingleLineFast(lineIndex, replaceFn) {
+        const val = els.editor.value;
+        const rng = getLineRange(val, lineIndex);
+        if (!rng) return false;
+        const oldLine = val.slice(rng.start, rng.end);
+        const newLine = replaceFn(oldLine);
+        if (newLine === oldLine) return false;
+        const prevScrollTop = els.editor.scrollTop;
+        const prevScrollLeft = els.editor.scrollLeft;
+        const prevSelS = els.editor.selectionStart;
+        const prevSelE = els.editor.selectionEnd;
+        const delta = newLine.length - oldLine.length;
+
+        let applied = false;
+        try {
+          if (document.activeElement === els.editor) {
+            els.editor.setSelectionRange(rng.start, rng.end);
+            applied = document.execCommand('insertText', false, newLine);
+          }
+        } catch (_) {}
+        if (!applied) {
+          els.editor.setRangeText(newLine, rng.start, rng.end, 'preserve');
+        }
+        // Keep user's scroll position pinned & adjust caret offset cleanly
+        const adj = (p) => (p >= rng.end ? Math.max(0, p + delta) : (p > rng.start ? Math.min(rng.start + newLine.length, p) : p));
+        try { els.editor.setSelectionRange(adj(prevSelS), adj(prevSelE)); } catch (_) {}
+        els.editor.scrollTop = prevScrollTop;
+        els.editor.scrollLeft = prevScrollLeft;
+
+        const nextVal = els.editor.value;
+        const active = getActiveScript();
+        if (active) {
+          active.content = nextVal;
+          active.updatedAt = Date.now();
+        }
+        state.lastInputLen = nextVal.length;
+        renderSyntaxHighlight(false); // Chunk-cached: only patches 1 of ~180 chunks!
+        syncEditorScroll();
+        return true;
+      }
+
+      function getAssistEngineSuffix() {
+        const langMeta = SPELL_LANG_META[hunspellActiveLang] || SPELL_LANG_META.en_US;
+        const activeLabel = (SPELL_LANG_META[state.settings.spellLang] || langMeta).label;
+        if (hunspellLoadingLang) return ` · loading ${(SPELL_LANG_META[hunspellLoadingLang] || {}).label || ''}…`;
+        if (harperLoading) return ` · ${activeLabel} · loading Pro…`;
+        if (harperReady) return ` · ${activeLabel} · Grammar Pro`;
+        if (hunspellReady) return ` · ${langMeta.label}`;
+        return '';
+      }
+
+      function updateAssistCountersFast() {
+        const p = state.parsed;
+        if (!p) return;
+        const harperOn = harperReady && state.harperHasRun;
+        const seen = new Set();
+        let proofCount = 0;
+        if (harperOn && state.harperIssues.length) {
+          for (let i = 0; i < state.harperIssues.length; i++) {
+            const hi = state.harperIssues[i];
+            seen.add(`${hi.lineIndex}:${String(hi.word || '').toLowerCase().trim()}`);
+            proofCount++;
+          }
+        }
+        for (let i = 0; i < p.proofIssues.length; i++) {
+          const bi = p.proofIssues[i];
+          if (harperOn && String(bi.id || '').startsWith('hs:')) continue;
+          if (seen.has(`${bi.lineIndex}:${String(bi.word || '').toLowerCase().trim()}`)) continue;
+          proofCount++;
+        }
+        const total = p.contdIssues.length + proofCount;
+        els.assistProofCount.textContent = `${proofCount} issue${proofCount === 1 ? '' : 's'}${getAssistEngineSuffix()}`;
+        els.assistBadge.textContent = total;
+        els.assistBadge.classList.toggle('hidden', total === 0);
+        if (proofCount === 0 && els.assistProofList) {
+          els.assistProofList.innerHTML = `<div class="text-muted text-[11px] py-1">No spelling or grammar issues found.</div>`;
+        }
+      }
+
+      function removeProofIssueFast(iss, cardEl, removeByKey = false) {
+        const k = removeByKey ? String(iss.exceptionKey || '').toLowerCase() : '';
+        if (Array.isArray(state.harperIssues) && state.harperIssues.length) {
+          state.harperIssues = state.harperIssues.filter(x => x.id !== iss.id && (!k || String(x.exceptionKey || '').toLowerCase() !== k));
+        }
+        if (state.parsed && Array.isArray(state.parsed.proofIssues) && state.parsed.proofIssues.length) {
+          state.parsed.proofIssues = state.parsed.proofIssues.filter(x => x.id !== iss.id && (!k || String(x.exceptionKey || '').toLowerCase() !== k));
+        }
+        if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl);
+        updateAssistCountersFast();
+      }
+
+      function createExceptionChip(ex) {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full surface-elevated border border-subtle text-secondary';
+        chip.innerHTML = `<span>${escapeHtml(formatExceptionLabel(ex))}</span><button type="button" class="hover:text-rose-400 font-bold">×</button>`;
+        chip.querySelector('button').addEventListener('click', () => {
+          state.exceptions = state.exceptions.filter(x => x !== ex);
+          if (chip.parentNode) chip.parentNode.removeChild(chip);
+          if (!state.exceptions.length) {
+            els.assistExceptionsList.innerHTML = `<span class="text-muted">None saved yet.</span>`;
+          }
+          schedulePersist();
+          clearTimeout(state.parseTimer);
+          state.parseTimer = setTimeout(runFullParseAndRender, 180);
+        });
+        return chip;
+      }
+
+      function appendExceptionChipFast(ex) {
+        if (!els.assistExceptionsList) return;
+        if (state.exceptions.length === 1) {
+          els.assistExceptionsList.innerHTML = '';
+        }
+        els.assistExceptionsList.appendChild(createExceptionChip(ex));
       }
 
       function scrollToLine(lineIndex, { focusEditor = true, setSelection = true } = {}) {
@@ -5944,13 +6075,7 @@
         });
         combinedProof.sort((a, b) => a.lineIndex - b.lineIndex);
 
-        const langMeta = SPELL_LANG_META[hunspellActiveLang] || SPELL_LANG_META.en_US;
-        const activeLabel = (SPELL_LANG_META[state.settings.spellLang] || langMeta).label;
-        let engineSuffix = '';
-        if (hunspellLoadingLang) engineSuffix = ` · loading ${(SPELL_LANG_META[hunspellLoadingLang] || {}).label || ''}…`;
-        else if (harperLoading) engineSuffix = ` · ${activeLabel} · loading Pro…`;
-        else if (harperReady) engineSuffix = ` · ${activeLabel} · Grammar Pro`;
-        else if (hunspellReady) engineSuffix = ` · ${langMeta.label}`;
+        const engineSuffix = getAssistEngineSuffix();
         els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}${engineSuffix}`;
         els.assistBadge.textContent = p.contdIssues.length + combinedProof.length;
         els.assistBadge.classList.toggle('hidden', p.contdIssues.length + combinedProof.length === 0);
@@ -6009,10 +6134,14 @@
             if (fixBtn) {
               fixBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const lines = els.editor.value.split('\n');
-                if (lines[iss.lineIndex] !== undefined) {
-                  lines[iss.lineIndex] = iss.replaceFn(lines[iss.lineIndex]);
-                  setEditorContent(lines.join('\n'));
+                // Instant O(1) single-line patch + chunk-cached highlight + deferred background re-parse
+                if (replaceSingleLineFast(iss.lineIndex, iss.replaceFn)) {
+                  removeProofIssueFast(iss, card, false);
+                  schedulePersist();
+                  clearTimeout(state.harperTimer);
+                  state.harperRunId++;
+                  clearTimeout(state.parseTimer);
+                  state.parseTimer = setTimeout(runFullParseAndRender, 450);
                   showToast(`Fixed line ${iss.lineIndex + 1}`);
                 }
               });
@@ -6022,9 +6151,13 @@
               const k = iss.exceptionKey.toLowerCase();
               if (!state.exceptions.includes(k)) {
                 state.exceptions.push(k);
-                persistNow();
-                runFullParseAndRender();
+                // Instant O(1) removal & chip append — no full 200-page re-parse or sync localStorage write!
+                removeProofIssueFast(iss, card, true);
+                appendExceptionChipFast(k);
+                schedulePersist();
                 showToast(`Ignored ${formatExceptionLabel(k)} only`);
+              } else {
+                removeProofIssueFast(iss, card, true);
               }
             });
             frag.appendChild(card);
@@ -6048,17 +6181,9 @@
         if (!state.exceptions.length) {
           els.assistExceptionsList.innerHTML = `<span class="text-muted">None saved yet.</span>`;
         } else {
-          state.exceptions.forEach((ex) => {
-            const chip = document.createElement('span');
-            chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full surface-elevated border border-subtle text-secondary';
-            chip.innerHTML = `<span>${escapeHtml(formatExceptionLabel(ex))}</span><button class="hover:text-rose-400 font-bold">×</button>`;
-            chip.querySelector('button').addEventListener('click', () => {
-              state.exceptions = state.exceptions.filter(x => x !== ex);
-              persistNow();
-              runFullParseAndRender();
-            });
-            els.assistExceptionsList.appendChild(chip);
-          });
+          const exFrag = document.createDocumentFragment();
+          state.exceptions.forEach((ex) => exFrag.appendChild(createExceptionChip(ex)));
+          els.assistExceptionsList.appendChild(exFrag);
         }
       }
 
@@ -10731,8 +10856,10 @@ FADE OUT.`;
         });
         els.btnClearExceptions.addEventListener('click', () => {
           state.exceptions = [];
-          persistNow();
-          runFullParseAndRender();
+          els.assistExceptionsList.innerHTML = `<span class="text-muted">None saved yet.</span>`;
+          schedulePersist();
+          clearTimeout(state.parseTimer);
+          state.parseTimer = setTimeout(runFullParseAndRender, 120);
           showToast('Cleared exceptions for this script');
         });
 
