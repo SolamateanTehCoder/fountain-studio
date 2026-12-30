@@ -611,9 +611,21 @@
 
         <!-- Spelling & Grammar Section -->
         <div>
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-1.5">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-secondary">Spelling &amp; Grammar</h3>
             <span id="assist-proof-count" class="text-[11px] text-muted">0 issues</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 mb-2 text-[11px]">
+            <select id="assist-spell-lang" title="English dialect for spellcheck (per script)" class="px-2 py-1 rounded-lg surface-elevated border border-subtle focus-accent text-primary text-[11px]">
+              <option value="en_US">American (US)</option>
+              <option value="en_GB">British (UK)</option>
+              <option value="en_CA">Canadian (CA)</option>
+              <option value="en_AU">Australian (AU)</option>
+            </select>
+            <label class="flex items-center gap-1.5 cursor-pointer text-secondary select-none whitespace-nowrap">
+              <input id="assist-allow-slang" type="checkbox" class="w-3.5 h-3.5" />
+              <span>Allow slang</span>
+            </label>
           </div>
           <div id="assist-proof-list" class="space-y-2 text-xs"></div>
         </div>
@@ -1566,6 +1578,8 @@
         wordGoal: 500,
         autoContd: true,
         spellcheck: false,
+        spellLang: 'en_US',
+        allowSlang: true,
         pdfPaper: 'letter',
         pdfSceneNums: 'none',
         pdfTitlePage: true,
@@ -1624,7 +1638,7 @@
         ocasion: 'occasion', occassion: 'occasion', occurance: 'occurrence', ommision: 'omission',
         orignal: 'original', outragous: 'outrageous', parliment: 'parliament', passtime: 'pastime',
         percieve: 'perceive', permanant: 'permanent', perseverence: 'perseverance', personel: 'personnel',
-        pharoah: 'pharaoh', peice: 'piece', plagiarise: 'plagiarize', playwrite: 'playwright',
+        pharoah: 'pharaoh', peice: 'piece', playwrite: 'playwright',
         posession: 'possession', potatos: 'potatoes', preceed: 'precede', prefered: 'preferred',
         presance: 'presence', priviledge: 'privilege', probaly: 'probably', profesional: 'professional',
         promiss: 'promise', pronounciation: 'pronunciation', publically: 'publicly', quarentine: 'quarantine',
@@ -4071,19 +4085,43 @@
           });
         }
 
-        // 12. Typo dictionary + Open-Source Hunspell en_US (SCOWL 100k+ words) scan
-        const wordRegex = /\b([A-Za-z][A-Za-z'-]*[A-Za-z]|[A-Za-z]{2,})\b/g;
+        // 12. Typo dictionary + Open-Source Hunspell (US/UK/CA/AU) + slang/contraction handling
+        const wordRegex = /(?<![A-Za-z'’‘])([A-Za-z][A-Za-z'’‘-]*[A-Za-z]|[A-Za-z]{2,})(?![A-Za-z'’‘])/g;
         let m;
         let lineTypos = 0;
         const seenTypos = new Set();
         const knownTokens = meta.knownTokens || null;
+        const allowSlang = state.settings.allowSlang !== false;
         while ((m = wordRegex.exec(trimmed)) !== null && lineTypos < 3) {
           const rawW = m[1];
-          // Strip possessive 's for dictionary lookup
-          const w = rawW.replace(/['’]s$/i, '');
+          // Check immediately before/after for informal leading/trailing apostrophe (e.g. 'bout, walkin')
+          const charBefore = m.index > 0 ? trimmed[m.index - 1] : '';
+          const charAfter = trimmed[m.index + rawW.length] || '';
+          const hasLeadingApos = charBefore === "'" || charBefore === '’' || charBefore === '‘';
+          const hasTrailingApos = charAfter === "'" || charAfter === '’' || charAfter === '‘';
+
+          // Strip possessive 's / ’s for dictionary lookup
+          const w = rawW.replace(/['’‘]s$/i, '');
           if (w.length < 2) continue;
-          const lower = w.toLowerCase();
+          const dictWord = w.replace(/[’‘]/g, "'");
+          const lower = dictWord.toLowerCase();
           if (seenTypos.has(lower) || isExcepted(lower)) continue;
+
+          // Normalize informal lowercase I-contractions (handled by grammar cap rule, not typo scanner)
+          const capIForm = dictWord.replace(/^(i)('(?:m|ll|ve|d))$/i, 'I$2');
+
+          // Skip slang / informal dialogue words, clipped forms & -in' g-dropping when Allow Slang is enabled
+          if (!isSlug && allowSlang) {
+            if (SLANG_WORDS.has(lower)) continue;
+            if (hasLeadingApos && /^(bout|cause|cuz|em|n|round|scuse|sup|til|twas|twixt)$/i.test(lower)) continue;
+            if (hasTrailingApos && /in$/i.test(lower) && hunspellReady && hunspellDict) {
+              const ing = lower + 'g';
+              const dedupIng = lower.slice(0, -3) + lower.slice(-3, -2) + 'ing';
+              if (hunspellDict.check(ing) || (lower.length >= 5 && lower[lower.length - 3] === lower[lower.length - 4] && hunspellDict.check(dedupIng)) || hunspellDict.check(lower.slice(0, -2) + 'ing')) {
+                continue;
+              }
+            }
+          }
 
           if (TYPO_MAP[lower]) {
             seenTypos.add(lower);
@@ -4103,25 +4141,25 @@
             continue;
           }
 
-          // Real Hunspell en_US spellcheck (skips acronyms, character names, locations, URLs)
+          // Real Hunspell spellcheck (skips acronyms, character names, locations, URLs)
           if (hunspellReady && hunspellDict && !isSlug) {
-            if (w.includes('-') || w.includes("'")) {
-              if (hunspellDict.check(w) || hunspellDict.check(lower)) continue;
-              if (w.includes('-')) {
-                const partsOk = w.split('-').every(pt => !pt || pt.length < 2 || hunspellDict.check(pt) || hunspellDict.check(pt.toLowerCase()));
+            if (dictWord.includes('-') || dictWord.includes("'")) {
+              if (hunspellDict.check(dictWord) || hunspellDict.check(lower) || hunspellDict.check(capIForm)) continue;
+              if (dictWord.includes('-')) {
+                const partsOk = dictWord.split('-').every(pt => !pt || pt.length < 2 || hunspellDict.check(pt) || hunspellDict.check(pt.toLowerCase()) || (allowSlang && SLANG_WORDS.has(pt.toLowerCase())));
                 if (partsOk) continue;
               }
             }
             // Skip pure ALL-CAPS acronyms (e.g., FBI, CIA, SUV, HUD, POV, SFX) and known cast/locations
-            if (w.length <= 5 && w === w.toUpperCase() && !/[aeiou]/i.test(w)) continue;
-            if (w.length <= 4 && w === w.toUpperCase()) continue;
+            if (dictWord.length <= 5 && dictWord === dictWord.toUpperCase() && !/[aeiou]/i.test(dictWord)) continue;
+            if (dictWord.length <= 4 && dictWord === dictWord.toUpperCase()) continue;
             if (knownTokens && knownTokens.has(lower)) continue;
-            if (hunspellDict.check(w) || hunspellDict.check(lower)) continue;
+            if (hunspellDict.check(dictWord) || hunspellDict.check(lower) || hunspellDict.check(capIForm)) continue;
 
             seenTypos.add(lower);
             lineTypos++;
-            const sugs = suggestSpellingFast(w, 3);
-            const topSug = sugs.length ? matchCase(w, sugs[0]) : null;
+            const sugs = suggestSpellingFast(dictWord, 3);
+            const topSug = sugs.length ? matchCase(dictWord, sugs[0]) : null;
             pushIssue({
               id: `hs:${lineIndex}:${lower}`,
               ruleId: `spell-${lower}`,
@@ -4129,20 +4167,20 @@
               word: w,
               suggestion: topSug || 'Review',
               message: topSug
-                ? `Spelling: "${w}" → "${topSug}"${sugs.length > 1 ? ` (or ${sugs.slice(1).map(x => matchCase(w, x)).join(', ')})` : ''}`
+                ? `Spelling: "${w}" → "${topSug}"${sugs.length > 1 ? ` (or ${sugs.slice(1).map(x => matchCase(dictWord, x)).join(', ')})` : ''}`
                 : `Unrecognized spelling: "${w}"`,
               context: trimmed.slice(0, 60),
-              replaceFn: topSug ? (line) => line.replace(new RegExp(`\\b${escapeRegex(w)}\\b`), topSug) : null
+              replaceFn: topSug ? (line) => line.replace(new RegExp(`(?<![A-Za-z'’‘])${escapeRegex(w)}(?![A-Za-z'’‘])`), topSug) : null
             });
           } else if (hunspellReady && hunspellDict && isSlug) {
             // In sluglines, only flag non-acronym words >= 4 chars not matching location abbreviations
-            if (w.length < 4 || (knownTokens && knownTokens.has(lower))) continue;
-            if (/^(INT|EXT|EST|CONT|CONT'D|POV|MOS|ECU|CU|MCU|MS|WS|LS|V\.O\.|O\.S\.)$/i.test(w)) continue;
-            if (hunspellDict.check(w) || hunspellDict.check(lower)) continue;
+            if (dictWord.length < 4 || (knownTokens && knownTokens.has(lower))) continue;
+            if (/^(INT|EXT|EST|CONT|CONT'D|POV|MOS|ECU|CU|MCU|MS|WS|LS|V\.O\.|O\.S\.)$/i.test(dictWord)) continue;
+            if (hunspellDict.check(dictWord) || hunspellDict.check(lower)) continue;
             seenTypos.add(lower);
             lineTypos++;
-            const sugs = suggestSpellingFast(w, 3);
-            const topSug = sugs.length ? matchCase(w, sugs[0]) : null;
+            const sugs = suggestSpellingFast(dictWord, 3);
+            const topSug = sugs.length ? matchCase(dictWord, sugs[0]) : null;
             if (!topSug) continue;
             pushIssue({
               id: `hs:${lineIndex}:${lower}`,
@@ -4152,36 +4190,161 @@
               suggestion: topSug,
               message: `Slugline spelling: "${w}" → "${topSug}"`,
               context: trimmed.slice(0, 60),
-              replaceFn: (line) => line.replace(new RegExp(`\\b${escapeRegex(w)}\\b`), topSug)
+              replaceFn: (line) => line.replace(new RegExp(`(?<![A-Za-z'’‘])${escapeRegex(w)}(?![A-Za-z'’‘])`), topSug)
             });
           }
         }
       }
 
       // =========================================================================
-      // OPEN-SOURCE HUNSPELL en_US SPELLCHECKER (SCOWL + Typo.js + Freq Ranking)
+      // SLANG, INTERJECTIONS, INFORMAL CONTRACTIONS & MODERN DIALOGUE VOCABULARY
       // =========================================================================
+      const SLANG_WORDS = new Set([
+        // Casual contractions & clipped words
+        "ain't",'gonna','wanna','gotta','kinda','sorta','outta','lemme','gimme','dunno',
+        'oughta','shoulda','coulda','woulda','musta','hafta','tryna','finna','whatcha',
+        'gotcha','betcha','doncha','didja','couldja','wouldja','shouldja',"y'all","ya'll",
+        "y'know","c'mon",'cmere','cuz','cos','bout','lil','ima','imma','ion','sup','wassup',
+        'whassup','whatsup','needa','lotta','innit',"g'day","g'night","ma'am","s'more",
+        'nothin','somethin','anythin','everythin','goin','doin','comin','runnin','talkin',
+        'walkin','lookin','workin','gettin','tryin','sayin','feelin','thinkin','askin',
+        'tellin','livin','dyin','cryin','lyin','makin','takin','givin','stoppin','sittin',
+        // Interjections & vocalizations
+        'uh','uhh','uhhh','um','umm','ummm','hmm','hmmm','mhmm','mhm','uh-huh','uh-uh',
+        'nah','nope','yeah','yep','yup','yay','whoa','woah','phew','whew','ugh','bleh',
+        'meh','shh','shhh','psst','ahem','aww','awww','ooh','oooh','eww','ew','ouch','ow',
+        'oops','whoops','aha','heh','hah','haha','hahaha','bah','tsk','pfft','brrr','yo',
+        'hey','hiya','howdy','ay','aye','oi','oy','jeez','geez','gosh','darn','heck','dang',
+        'frick','freakin','freaking','blimey','crikey','strewth',
+        // US / UK / AU / everyday & modern slang
+        'bro','bruh','sis','fam','bestie','homie','homies','dude','dudes','pal','buddy',
+        'mate','mates','bloke','chap','lad','lass','guv','gov','geezer','mucker','chav',
+        'bogan','sheila','arvo','brekkie','barbie','servo','cuppa','telly','loo','skint',
+        'knackered','gobsmacked','chuffed','gutted','miffed','cheeky','dodgy','posh','bollocks',
+        'bloody','bugger','sod','arse','snog','banter','faff','faffing','brolly','wellies',
+        'nutter','numpty','wanker','tosser','git','twat','pissed','quid','tenner','fiver',
+        'sus','vibe','vibes','vibing','vibin','ghosted','ghosting','lowkey','highkey','bet',
+        'nocap','rizz','flex','flexing','salty','stan','stanning','cringe','cringey','cringy',
+        'bussin','slay','slayed','slaying','yeet','yeeted','simp','simping','boomer','zoomer',
+        'boujee','bougie','lit','snatched','shook','clapback','fomo','goat','goated','bae',
+        'boo','frenemy','hangry','adorkable','chill','chilling','chillin','legit','totes','def',
+        'defo','probs','obvs','obvi','tbh','ngl','idk','idc','imo','imho','irl','fyi','brb',
+        'gtg','g2g','ttyl','smh','rn','fr','af','asf','lol','lmao','lmfao','rofl','omg','wtf',
+        'wth','omfg','stfu','jk','nvm','tmi','np','ty','thx','pls','plz','thicc','savage',
+        'deadass','hella','wicked','rad','gnarly','tubular','groovy','sketchy','janky','wonky',
+        'clunky','cheesy','corny','goofy','dorky','nerdy','geeky','psyched','stoked','amped',
+        'hyped','bummed','bummer','zonked','tipsy','buzzed','snitch','snitched','snitching',
+        'doggo','pupper','kiddo','kiddos','perp','feds','narcs','crib','bling',
+        // Modern tech & media terms
+        'wifi','wi-fi','bluetooth','selfie','selfies','podcast','podcasts','playlist','playlists',
+        'emoji','emojis','emoticon','dm','dms','dmed','dming','texted','texting','google',
+        'googled','googling','uber','ubered','zoomed','zooming','tiktok','insta','instagram',
+        'snapchat','tweet','tweeted','tweeting','retweet','meme','memes','hashtag','hashtags',
+        'vlog','vlogs','vlogger','influencer','influencers','app','apps','facetime','facetimed',
+        'whatsapp','reddit','youtube','netflix','spotify','airdrop','venmo','paypal','crypto',
+        'bitcoin','startup','startups','livestream','binged','bingeing'
+      ]);
+
+      // =========================================================================
+      // OPEN-SOURCE HUNSPELL SPELLCHECKER (US / UK / CA / AU + Freq Ranking)
+      // =========================================================================
+      const SPELL_LANG_META = {
+        en_US: { label: 'US', file: 'vendor/en-us-dict.js' },
+        en_GB: { label: 'UK', file: 'vendor/en-gb-dict.js' },
+        en_CA: { label: 'CA', file: 'vendor/en-ca-dict.js' },
+        en_AU: { label: 'AU', file: 'vendor/en-au-dict.js' }
+      };
+      const hunspellDictCache = new Map();
+      const hunspellScriptLoads = new Map();
       let hunspellDict = null;
       let hunspellReady = false;
+      let hunspellActiveLang = 'en_US';
+      let hunspellLoadingLang = null;
       const spellFreqMap = new Map();
       const spellSuggestCache = new Map();
       const SPELL_ALPHA = 'abcdefghijklmnopqrstuvwxyz';
 
-      function initHunspellSpellcheck() {
-        if (hunspellReady || typeof Typo !== 'function' || !window.FS_EN_AFF || !window.FS_EN_DIC) return;
-        try {
-          hunspellDict = new Typo('en_US', window.FS_EN_AFF, window.FS_EN_DIC);
-          if (window.FS_EN_FREQ) {
-            const list = window.FS_EN_FREQ.split(' ');
-            for (let i = 0; i < list.length; i++) {
-              if (list[i] && !spellFreqMap.has(list[i])) spellFreqMap.set(list[i], i);
-            }
-          }
-          hunspellReady = true;
-          runFullParseAndRender();
-        } catch (_) {
-          hunspellReady = false;
+      function initSpellFreqMap() {
+        if (spellFreqMap.size > 0 || !window.FS_EN_FREQ) return;
+        const list = window.FS_EN_FREQ.split(' ');
+        for (let i = 0; i < list.length; i++) {
+          if (list[i] && !spellFreqMap.has(list[i])) spellFreqMap.set(list[i], i);
         }
+      }
+
+      function getRawDictSource(lang) {
+        if (lang === 'en_US' && window.FS_EN_AFF && window.FS_EN_DIC) {
+          return { aff: window.FS_EN_AFF, dic: window.FS_EN_DIC };
+        }
+        if (window.FS_DICTS && window.FS_DICTS[lang]) return window.FS_DICTS[lang];
+        return null;
+      }
+
+      function activateSpellLang(lang) {
+        const target = SPELL_LANG_META[lang] ? lang : 'en_US';
+        if (typeof Typo !== 'function') return false;
+        initSpellFreqMap();
+        if (hunspellDictCache.has(target)) {
+          hunspellDict = hunspellDictCache.get(target);
+          hunspellActiveLang = target;
+          hunspellReady = true;
+          hunspellLoadingLang = null;
+          spellSuggestCache.clear();
+          return true;
+        }
+        const raw = getRawDictSource(target);
+        if (!raw) return false;
+        try {
+          const inst = new Typo(target, raw.aff, raw.dic);
+          hunspellDictCache.set(target, inst);
+          hunspellDict = inst;
+          hunspellActiveLang = target;
+          hunspellReady = true;
+          hunspellLoadingLang = null;
+          spellSuggestCache.clear();
+          return true;
+        } catch (_) {
+          hunspellLoadingLang = null;
+          return false;
+        }
+      }
+
+      function ensureSpellLang(lang) {
+        const target = SPELL_LANG_META[lang] ? lang : 'en_US';
+        if (hunspellReady && hunspellActiveLang === target) return;
+        if (activateSpellLang(target)) {
+          runFullParseAndRender();
+          return;
+        }
+        // Lazy-load regional dictionary via <script> tag (works on file://, offline & GitHub Pages)
+        const meta = SPELL_LANG_META[target];
+        if (!meta || !document.head) return;
+        hunspellLoadingLang = target;
+        renderAssistPanel();
+        if (hunspellScriptLoads.has(target)) return;
+        const s = document.createElement('script');
+        s.src = meta.file;
+        s.async = true;
+        s.onload = () => {
+          hunspellScriptLoads.delete(target);
+          // Only switch immediately if user hasn't picked a different dialect while loading
+          if ((state.settings.spellLang || 'en_US') === target) {
+            activateSpellLang(target);
+            runFullParseAndRender();
+          }
+        };
+        s.onerror = () => {
+          hunspellScriptLoads.delete(target);
+          hunspellLoadingLang = null;
+          showToast(`Could not load ${meta.label} dictionary (${meta.file})`, 'error');
+          renderAssistPanel();
+        };
+        hunspellScriptLoads.set(target, s);
+        document.head.appendChild(s);
+      }
+
+      function initHunspellSpellcheck() {
+        ensureSpellLang(state.settings.spellLang || 'en_US');
       }
 
       function suggestSpellingFast(word, max = 3) {
@@ -4285,6 +4448,8 @@
         els.editor.spellcheck = !!s.spellcheck;
         els.toggleAutoContd.checked = !!s.autoContd;
         els.toggleSpellcheck.checked = !!s.spellcheck;
+        if ($('assist-spell-lang')) $('assist-spell-lang').value = s.spellLang || 'en_US';
+        if ($('assist-allow-slang')) $('assist-allow-slang').checked = s.allowSlang !== false;
 
         // Sync Writing Flow controls & Joy Bar pills
         if ($('set-syntax-highlight')) $('set-syntax-highlight').checked = !!s.syntaxHighlight;
@@ -4780,6 +4945,7 @@
         state.healthCelebrated = false;
         state.lastMilestonePages = 0;
         applySettingsToDOM();
+        ensureSpellLang(state.settings.spellLang || 'en_US');
         updateLineGutter(true);
         renderSyntaxHighlight(true);
         runFullParseAndRender();
@@ -4913,7 +5079,11 @@
 
         // 2. Spelling & Grammar Issues (built-in context-aware checker, per-script exceptions)
         const combinedProof = [...p.proofIssues];
-        els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}${hunspellReady ? ' · en_US' : ''}`;
+        const langMeta = SPELL_LANG_META[hunspellActiveLang] || SPELL_LANG_META.en_US;
+        const langSuffix = hunspellLoadingLang
+          ? ` · loading ${(SPELL_LANG_META[hunspellLoadingLang] || {}).label || ''}…`
+          : (hunspellReady ? ` · ${langMeta.label}` : '');
+        els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}${langSuffix}`;
         els.assistBadge.textContent = p.contdIssues.length + combinedProof.length;
         els.assistBadge.classList.toggle('hidden', p.contdIssues.length + combinedProof.length === 0);
         els.assistProofList.innerHTML = '';
@@ -9468,6 +9638,20 @@ FADE OUT.`;
           applySettingsToDOM();
           persistNow();
         });
+        if ($('assist-spell-lang')) {
+          $('assist-spell-lang').addEventListener('change', (e) => {
+            state.settings.spellLang = e.target.value;
+            persistNow();
+            ensureSpellLang(e.target.value);
+          });
+        }
+        if ($('assist-allow-slang')) {
+          $('assist-allow-slang').addEventListener('change', (e) => {
+            state.settings.allowSlang = e.target.checked;
+            persistNow();
+            runFullParseAndRender();
+          });
+        }
         els.btnFixAllContd.addEventListener('click', () => {
           runFullParseAndRender();
           if (state.parsed.contdIssues.length) applyContdFix(state.parsed.contdIssues);
