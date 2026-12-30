@@ -2340,14 +2340,20 @@
         };
 
         // Pre-scan character cues, ALL-CAPS introduced names, titles & repeated mid-sentence proper nouns
+        // Keep knownTokens (spellcheck allowlist: includes places/brands/fictional words) separate from
+        // knownCharNames (actual characters: cues + titles + introduced caps — NEVER repeated places/brands!)
         const knownTokens = new Set();
+        const knownCharNames = new Set();
         const midCapCounts = new Map();
-        const TITLE_NAME_RE = /\b(?:MR|MRS|MS|MISS|DR|PROF|SGT|LT|CAPT|DET|OFFICER|AGENT|CHIEF|JUDGE|MAYOR|SENATOR|PRESIDENT|GENERAL|COLONEL|INSPECTOR|COACH|UNCLE|AUNT|FATHER|BROTHER|SISTER|SAINT|ST|MT|KING|QUEEN|PRINCE|PRINCESS|LORD|LADY|MASTER)\.?\s+([A-Z][a-z]{2,20})\b/g;
+        const TITLE_NAME_RE = /\b(MR|MRS|MS|MISS|DR|PROF|SGT|LT|CAPT|DET|OFFICER|AGENT|CHIEF|JUDGE|MAYOR|SENATOR|PRESIDENT|GENERAL|COLONEL|INSPECTOR|COACH|UNCLE|AUNT|FATHER|BROTHER|SISTER|SAINT|ST|MT|KING|QUEEN|PRINCE|PRINCESS|LORD|LADY|MASTER)\.?\s+([A-Z][a-z]{2,20})\b/g;
         const INTRO_CAPS_RE = /\b([A-Z][A-Z]{2,18})(?=\s*\((?:\d{2}s?|age|\d+)\)|\s*,|\s+(?:enters|exits|walks|runs|sits|stands|turns|looks|smiles|nods|waves|opens|closes|grabs|holds|stops|stares|leans|steps|watches|speaks|laughs|cries|sighs)\b)/g;
         const MID_CAP_RE = /(?<=[a-z,;:]\s+)([A-Z][a-z]{2,20})\b/g;
-        const addKnownToken = (tok) => {
+        const addKnownToken = (tok, isChar = false) => {
           const low = String(tok || '').replace(/^'+|'+$/g, '').toLowerCase();
-          if (low.length >= 2 && !TYPO_MAP[low]) knownTokens.add(low);
+          if (low.length >= 2 && !TYPO_MAP[low]) {
+            knownTokens.add(low);
+            if (isChar) knownCharNames.add(low);
+          }
         };
         let prePrevMeta = false;
         for (let i = bodyStartLine; i < cleanLines.length; i++) {
@@ -2360,18 +2366,21 @@
           const pNext = i + 1 < cleanLines.length ? cleanLines[i + 1] : '';
           if (pPrevBlank && isCharacterCue(pl, true, pNext)) {
             const cn = cleanCharacterName(pt);
-            cn.split(/[^A-Za-z']+/).forEach(addKnownToken);
+            cn.split(/[^A-Za-z']+/).forEach((tok) => addKnownToken(tok, true));
             continue;
           }
           // Skip sluglines for intro-caps scanning so slugline typos still get caught
           if (isSceneHeading(pl, pPrevBlank)) continue;
           let tm;
           TITLE_NAME_RE.lastIndex = 0;
-          while ((tm = TITLE_NAME_RE.exec(pt)) !== null) addKnownToken(tm[1]);
+          while ((tm = TITLE_NAME_RE.exec(pt)) !== null) {
+            const isPlaceTitle = /^(SAINT|ST|MT)$/i.test(tm[1]);
+            addKnownToken(tm[2], !isPlaceTitle);
+          }
           INTRO_CAPS_RE.lastIndex = 0;
           while ((tm = INTRO_CAPS_RE.exec(pt)) !== null) {
             if (!/^(THE|AND|BUT|FOR|NOT|OUT|INT|EXT|DAY|NIGHT|CUT|FADE|POV|SFX|VFX|MOS|CONT|SLAM|SMASH|ANGLE|CLOSE|WIDE|BACK|LATER|CONT'D)$/.test(tm[1])) {
-              addKnownToken(tm[1]);
+              addKnownToken(tm[1], true);
             }
           }
           // Also catch ALL-CAPS character names starting an action line before any adverb/verb (e.g. "ALEX carefully unlocks...")
@@ -2380,7 +2389,7 @@
             initGlobalNames();
             const lw = leadCap[1].toLowerCase();
             if (globalNamesSet.has(lw) && !/^(the|and|but|for|not|out|yes|who|way|now|all|one|two|red|hot|big|old|new|low|air|car|man|boy|guy|mom|dad|her|his|she|him|you|are|was|run|off|day|sky|sun|sea|ice|end|top|raw|dry|wet|far|fit|say|see|let|get|put|cut|set|try|ask|may|can|had|has|how|why|our|own|any|yet|ten|six|bad|mad|sad|odd|ill|fun|war|law|key|box|map|gun|bag|cup|hat|bed|pen|tag|tip|leg|arm|eye|ear|lip|job|age|act|hit|win|pay|buy|eat|sit|lie|die|cry|fly|add|use|back|later|close|wide|angle|over|into|from|with|hold|stop|open|door|room|wall|hand|eyes|head|look|dark|cold|fast|slow|dead|long|high|down|near|here|next|past|last|left|right|wait|turn|call|read|show|beat|song|time|work|home|road|city|fire|rain|snow|wind|boom|bang|slam|ring|beep|ding|ping|hiss|thud|roar|clap|snap|buzz|shot|zoom|pan|fade|dissolve|flash|insert|sound|voice|light|black|white|green|brown|still|just|then|when|what|that|this|they|them|more|some|very|only|even|also|have|been|were|said|made|like|well|good|best|free|true|real|sure|fine|nice|mean|rich|poor|kind|young|small|great|short|first|three|four|five|seven|eight|nine|zero|page|park|hall|west|east|north|south|hill|wood|lake|lane|bell|king|lord|lady|duke|dean|earl|glen|vale|ford|ward|hunt|pov|sfx|vfx|mos|int|ext|cont)$/.test(lw)) {
-              addKnownToken(leadCap[1]);
+              addKnownToken(leadCap[1], true);
             }
           }
           MID_CAP_RE.lastIndex = 0;
@@ -3070,8 +3079,8 @@
             addAlias(full, firstToken);
           }
         });
-        // Also include non-speaking names discovered in action lines (e.g. introduced caps, titles, repeated caps)
-        knownTokens.forEach((low) => {
+        // Also include non-speaking characters discovered in action lines (NOT repeated cities/brands from MID_CAP_RE)
+        knownCharNames.forEach((low) => {
           const up = low.toUpperCase();
           if (up.length >= 3 && !/^(THE|MAN|WOMAN|BOY|GIRL|GUY|KID|COP|OLD|YOUNG|VOICE|NARRATOR|DRIVER|WAITER|DOCTOR|GUARD|NURSE|CLERK|BOSS|INT|EXT|DAY|NIGHT)$/.test(up)) {
             addAlias(up, up);
@@ -3091,8 +3100,12 @@
           'BROTHER','SISTER','WIFE','HUSBAND','DOG','CAT','HORSE','WOLF','BEAR','LION','BIRD','NEIGHBOR',
           'NEIGHBOUR','OWNER','TEACHER','NURSE','WAITER','CHEF','GUARD','SOLDIER','CAPTAIN','CHIEF','WORLD',
           'CITY','TOWN','SHIP','BOAT','CAR','HOUSE','TODAY','TONIGHT','TOMORROW','YESTERDAY','MORNING','NIGHT',
-          'NEW','OLD','SAINT','ST'
+          'NEW','OLD','SAINT','ST','HELL','YEAR','YEARS','COLLECTOR','FISHERMAN','BAKER','BUTCHER','TAILOR',
+          'MCDONALD','MCDONALDS','WENDY','DENNY','DOMINO','ARBY','LOWE','MACY','HARROD','LEVI','VICTORIA',
+          'BLOOMINGDALE','HORTON','FRIDAY','VALENTINE','PATRICK','MOTHER','FATHER','GOVERNOR','MAYOR','SENATOR'
         ]);
+        const PLACE_PREFIX_RE = /\b(?:ST\.?|SAINT|MT\.?|MOUNT|FT\.?|FORT|NEW|OLD|GREAT|TRADER)\s+$/i;
+        const VENUE_SUFFIX_RE = /^\s+(?:CHURCH|CATHEDRAL|CHAPEL|SCHOOL|UNIVERSITY|COLLEGE|HOSPITAL|CLINIC|DINER|PIZZA|BURGER|BAKERY|BREWERY|GRILL|BISTRO|STEAKHOUSE|PUB|TAVERN|DELI|MARKET|MART|PHARMACY|SALON|SPA|HOTEL|MOTEL|INN|RESORT|THEATER|THEATRE|CINEMA|MUSEUM|PARK|PLAZA|SQUARE|BRIDGE|WHARF|PIER|PORT|BEACH|ISLAND|CREEK|RIVER|LAKE|VALLEY|HILL|HILLS|HEIGHTS|ESTATE|MANOR|MALL|CENTER|CENTRE|STREET|ST|ROAD|RD|AVENUE|AVE|BOULEVARD|BLVD|LANE|LN|ALLEY|KITCHEN|EVE|DAY|WORLD|CLUB|SHOP)\b/i;
 
         const slugNameMap = {};
         const pronounCounts = { he: 0, him: 0, his: 0, she: 0, her: 0, hers: 0, they: 0, them: 0, their: 0, theirs: 0 };
@@ -3138,14 +3151,19 @@
               recordSlugName(al.canonical, sc, foundNames, foundNameSet);
             }
           }
-          // Catch possessive names in sluglines even if the character never speaks (e.g. "INT. DONALD'S HAND - DAY")
+          // Catch possessive character names in sluglines even if non-speaking (e.g. "INT. DONALD'S HAND - DAY"),
+          // while rejecting places, churches, brands, holidays & arbitrary non-name nouns (e.g. "ST. MARY'S CHURCH", "MCDONALD'S", "MARIO'S PIZZA")
           let sm;
           SLUG_POSSESSIVE_RE.lastIndex = 0;
           while ((sm = SLUG_POSSESSIVE_RE.exec(scanText)) !== null) {
             const rawCand = sm[1].toUpperCase();
             const lowCand = rawCand.toLowerCase();
             if (foundNameSet.has(rawCand)) continue;
-            if (knownTokens.has(lowCand) || globalNamesSet.has(lowCand) || !GENERIC_SLUG_POSS.has(rawCand)) {
+            const beforeSlice = scanText.slice(Math.max(0, sm.index - 12), sm.index);
+            const afterSlice = scanText.slice(sm.index + sm[0].length, sm.index + sm[0].length + 24);
+            const isKnownChar = knownCharNames.has(lowCand);
+            const isPlaceOrBrand = PLACE_PREFIX_RE.test(beforeSlice) || VENUE_SUFFIX_RE.test(afterSlice) || GENERIC_SLUG_POSS.has(rawCand);
+            if (isKnownChar || (globalNamesSet.has(lowCand) && !isPlaceOrBrand)) {
               const alreadyPart = foundNames.some(fn => fn.split(/\s+/).includes(rawCand));
               if (!alreadyPart) {
                 recordSlugName(rawCand, sc, foundNames, foundNameSet);
@@ -4470,7 +4488,17 @@
         'snapchat','tweet','tweeted','tweeting','retweet','meme','memes','hashtag','hashtags',
         'vlog','vlogs','vlogger','influencer','influencers','app','apps','facetime','facetimed',
         'whatsapp','reddit','youtube','netflix','spotify','airdrop','venmo','paypal','crypto',
-        'bitcoin','startup','startups','livestream','binged','bingeing'
+        'bitcoin','startup','startups','livestream','binged','bingeing',
+        // Profanity, expletives & colloquial/informal dialogue (US/UK/IE/AU)
+        'fuck','fucking','fuckin','fucked','fucker','fuckers','fuckface','motherfucker','motherfuckers',
+        'mf','mfer','fck','fking','clusterfuck','effin','effing','shit','shitty','shitting','shittin',
+        'shat','bullshit','dipshit','horseshit','batshit','apeshit','shithead','shite','bitch','bitches',
+        'bitchy','bitching','ass','asses','asshole','assholes','asswipe','dumbass','dumbasses','jackass',
+        'badass','smartass','hardass','arsehole','arseholes','bastard','bastards','damn','dammit','goddamn',
+        'goddammit','crap','crappy','piss','pissed','dick','dicks','dickhead','cock','cunt','prick','pricks',
+        'douche','douchebag','slut','whore','skank','wanker','wankers','shag','shagged','shagging',
+        'feck','feckin','fecking','knobhead','bellend','muppet','sodding','bruv','mandem','peng','bare',
+        'aight','alright','ok','okay','dawg','sumthin','ya','yer','bs'
       ]);
 
       // Everyday compound & screenplay words missing from compact SCOWL dicts
@@ -4693,6 +4721,22 @@
         } catch (_) {}
       }
 
+      async function configureHarperForScreenplay(linter) {
+        if (!linter || typeof linter.getDefaultLintConfig !== 'function' || typeof linter.setLintConfig !== 'function') return;
+        try {
+          const cfg = await linter.getDefaultLintConfig();
+          // Always allow profanity/offensive language & informal/colloquial dialogue in screenplays
+          const disableKeys = [
+            'AvoidCurses', 'AvoidContractions', 'Gonna', 'Gotta', 'Wanna', 'WillGonna',
+            'OkToOkay', 'FillerWords', 'LongSentences', 'Dashes', 'NumericRangeEnDash'
+          ];
+          for (const k of disableKeys) {
+            if (Object.prototype.hasOwnProperty.call(cfg, k)) cfg[k] = false;
+          }
+          await linter.setLintConfig(cfg);
+        } catch (_) {}
+      }
+
       async function setupHarperInstance() {
         if (harperReady || !window.Harper || !window.Harper.LocalLinter) return;
         try {
@@ -4702,6 +4746,7 @@
             dialect: getHarperDialectValue(target)
           });
           await linter.setup();
+          await configureHarperForScreenplay(linter);
           harperLinter = linter;
           harperActiveDialect = target;
           harperReady = true;
@@ -4754,6 +4799,7 @@
               dialect: getHarperDialectValue(target)
             });
             await next.setup();
+            await configureHarperForScreenplay(next);
             harperLinter = next;
             harperImportedSlang = null;
           }
@@ -4912,6 +4958,12 @@
             }
             if (isSlug && /Capitalization|Punctuation|Style|Readability/i.test(kind)) continue;
             if (SCREENPLAY_COMPOUNDS.has(lower)) continue;
+            // Always allow offensive/profane/informal dialogue language
+            if (seg.contextType === 'dialogue' || allowSlang) {
+              if (/offensive language|is very informal|use `okay` instead of `ok`/i.test(message)) continue;
+            }
+            // Screenplay convention: allow double hyphens (--) instead of em/en dashes
+            if (/^-{2,3}$/.test(prob.trim()) || /two hyphens|en dash|em dash/i.test(message)) continue;
 
             const ruleId = `harper-${kind.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
             const occKey = makeOccKey(seg.lineIndex, ruleId, prob, seg.text, colStart);
