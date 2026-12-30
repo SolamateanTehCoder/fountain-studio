@@ -8,6 +8,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="vendor/typo.js"></script>
   <script src="vendor/en-us-dict.js"></script>
+  <script src="vendor/en-extra.js"></script>
   <script src="vendor/names-db.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2364,8 +2365,8 @@
         const knownTokens = new Set();
         const knownCharNames = new Set();
         const midCapCounts = new Map();
-        const TITLE_NAME_RE = /\b(MR|MRS|MS|MISS|DR|PROF|SGT|LT|CAPT|DET|OFFICER|AGENT|CHIEF|JUDGE|MAYOR|SENATOR|PRESIDENT|GENERAL|COLONEL|INSPECTOR|COACH|UNCLE|AUNT|FATHER|BROTHER|SISTER|SAINT|ST|MT|KING|QUEEN|PRINCE|PRINCESS|LORD|LADY|MASTER)\.?\s+([A-Z][a-z]{2,20})\b/g;
-        const INTRO_CAPS_RE = /\b([A-Z][A-Z]{2,18})(?=\s*\((?:\d{2}s?|age|\d+)\)|\s*,|\s+(?:enters|exits|walks|runs|sits|stands|turns|looks|smiles|nods|waves|opens|closes|grabs|holds|stops|stares|leans|steps|watches|speaks|laughs|cries|sighs)\b)/g;
+        const TITLE_NAME_RE = /\b(MR|MRS|MS|MISS|DR|PROF|SGT|LT|CAPT|DET|OFFICER|AGENT|CHIEF|JUDGE|MAYOR|SENATOR|PRESIDENT|GENERAL|COLONEL|INSPECTOR|COACH|UNCLE|AUNT|FATHER|BROTHER|SISTER|SAINT|ST|MT|KING|QUEEN|PRINCE|PRINCESS|LORD|LADY|MASTER)\.?\s+([A-Z][a-z]{2,20}(?:\s+[A-Z][a-z]{2,20})?)\b/g;
+        const INTRO_CAPS_RE = /\b([A-Z]{2,18}(?:\s+[A-Z]{2,18}){0,2})(?=\s*\((?:\d{2}s?|age|\d+)\)|\s*,|\s+(?:enters|exits|walks|runs|sits|stands|turns|looks|smiles|nods|waves|opens|closes|grabs|holds|stops|stares|leans|steps|watches|speaks|laughs|cries|sighs)\b)/g;
         const MID_CAP_RE = /(?<=[a-z,;:]\s+)([A-Z][a-z]{2,20})\b/g;
         const addKnownToken = (tok, isChar = false) => {
           const low = String(tok || '').replace(/^'+|'+$/g, '').toLowerCase();
@@ -2373,6 +2374,17 @@
             knownTokens.add(low);
             if (isChar) knownCharNames.add(low);
           }
+        };
+        const addCharFullName = (fullName) => {
+          const clean = String(fullName || '').replace(/\s+/g, ' ').trim();
+          if (!clean) return;
+          const parts = clean.split(/[^A-Za-z']+/).filter(p => p.length >= 2);
+          if (!parts.length) return;
+          // Spellcheck allowlist gets every individual token; knownCharNames keeps ONLY the full canonical name
+          // so "JOHN SMITH" is NEVER split into two separate characters ("JOHN" + "SMITH")!
+          parts.forEach((p) => addKnownToken(p, false));
+          const lowFull = parts.join(' ').toLowerCase();
+          if (lowFull.length >= 2 && !TYPO_MAP[lowFull]) knownCharNames.add(lowFull);
         };
         let prePrevMeta = false;
         for (let i = bodyStartLine; i < cleanLines.length; i++) {
@@ -2385,7 +2397,7 @@
           const pNext = i + 1 < cleanLines.length ? cleanLines[i + 1] : '';
           if (pPrevBlank && isCharacterCue(pl, true, pNext)) {
             const cn = cleanCharacterName(pt);
-            cn.split(/[^A-Za-z']+/).forEach((tok) => addKnownToken(tok, true));
+            addCharFullName(cn);
             continue;
           }
           // Skip sluglines for intro-caps scanning so slugline typos still get caught
@@ -2394,21 +2406,26 @@
           TITLE_NAME_RE.lastIndex = 0;
           while ((tm = TITLE_NAME_RE.exec(pt)) !== null) {
             const isPlaceTitle = /^(SAINT|ST|MT)$/i.test(tm[1]);
-            addKnownToken(tm[2], !isPlaceTitle);
+            if (isPlaceTitle) tm[2].split(/\s+/).forEach(p => addKnownToken(p, false));
+            else addCharFullName(tm[2]);
           }
           INTRO_CAPS_RE.lastIndex = 0;
           while ((tm = INTRO_CAPS_RE.exec(pt)) !== null) {
-            if (!/^(THE|AND|BUT|FOR|NOT|OUT|INT|EXT|DAY|NIGHT|CUT|FADE|POV|SFX|VFX|MOS|CONT|SLAM|SMASH|ANGLE|CLOSE|WIDE|BACK|LATER|CONT'D)$/.test(tm[1])) {
-              addKnownToken(tm[1], true);
+            const cand = tm[1].trim();
+            if (!/^(?:THE|AND|BUT|FOR|NOT|OUT|INT|EXT|DAY|NIGHT|CUT|FADE|POV|SFX|VFX|MOS|CONT|SLAM|SMASH|ANGLE|CLOSE|WIDE|BACK|LATER|CONT'D)$/.test(cand)) {
+              const filteredParts = cand.split(/\s+/).filter(w => !/^(THE|AND|BUT|FOR|NOT|OUT|INT|EXT|DAY|NIGHT|CUT|FADE|POV|SFX|VFX|MOS|CONT|SLAM|SMASH|ANGLE|CLOSE|WIDE|BACK|LATER)$/.test(w));
+              if (filteredParts.length) addCharFullName(filteredParts.join(' '));
             }
           }
-          // Also catch ALL-CAPS character names starting an action line before any adverb/verb (e.g. "ALEX carefully unlocks...")
-          const leadCap = pt.match(/^([A-Z]{3,18})(?=\s+[a-z])/);
+          // Also catch ALL-CAPS 1- or 2-word character names starting an action line before any adverb/verb
+          // (e.g. "ALEX carefully unlocks..." or "JOHN SMITH slowly turns...")
+          const leadCap = pt.match(/^([A-Z]{3,18}(?:\s+[A-Z]{3,18})?)(?=\s+[a-z])/);
           if (leadCap) {
             initGlobalNames();
-            const lw = leadCap[1].toLowerCase();
-            if (globalNamesSet.has(lw) && !/^(the|and|but|for|not|out|yes|who|way|now|all|one|two|red|hot|big|old|new|low|air|car|man|boy|guy|mom|dad|her|his|she|him|you|are|was|run|off|day|sky|sun|sea|ice|end|top|raw|dry|wet|far|fit|say|see|let|get|put|cut|set|try|ask|may|can|had|has|how|why|our|own|any|yet|ten|six|bad|mad|sad|odd|ill|fun|war|law|key|box|map|gun|bag|cup|hat|bed|pen|tag|tip|leg|arm|eye|ear|lip|job|age|act|hit|win|pay|buy|eat|sit|lie|die|cry|fly|add|use|back|later|close|wide|angle|over|into|from|with|hold|stop|open|door|room|wall|hand|eyes|head|look|dark|cold|fast|slow|dead|long|high|down|near|here|next|past|last|left|right|wait|turn|call|read|show|beat|song|time|work|home|road|city|fire|rain|snow|wind|boom|bang|slam|ring|beep|ding|ping|hiss|thud|roar|clap|snap|buzz|shot|zoom|pan|fade|dissolve|flash|insert|sound|voice|light|black|white|green|brown|still|just|then|when|what|that|this|they|them|more|some|very|only|even|also|have|been|were|said|made|like|well|good|best|free|true|real|sure|fine|nice|mean|rich|poor|kind|young|small|great|short|first|three|four|five|seven|eight|nine|zero|page|park|hall|west|east|north|south|hill|wood|lake|lane|bell|king|lord|lady|duke|dean|earl|glen|vale|ford|ward|hunt|pov|sfx|vfx|mos|int|ext|cont)$/.test(lw)) {
-              addKnownToken(leadCap[1], true);
+            const parts = leadCap[1].trim().split(/\s+/);
+            const STOP_CAPS = /^(the|and|but|for|not|out|yes|who|way|now|all|one|two|red|hot|big|old|new|low|air|car|man|boy|guy|mom|dad|her|his|she|him|you|are|was|run|off|day|sky|sun|sea|ice|end|top|raw|dry|wet|far|fit|say|see|let|get|put|cut|set|try|ask|may|can|had|has|how|why|our|own|any|yet|ten|six|bad|mad|sad|odd|ill|fun|war|law|key|box|map|gun|bag|cup|hat|bed|pen|tag|tip|leg|arm|eye|ear|lip|job|age|act|hit|win|pay|buy|eat|sit|lie|die|cry|fly|add|use|back|later|close|wide|angle|over|into|from|with|hold|stop|open|door|room|wall|hand|eyes|head|look|dark|cold|fast|slow|dead|long|high|down|near|here|next|past|last|left|right|wait|turn|call|read|show|beat|song|time|work|home|road|city|fire|rain|snow|wind|boom|bang|slam|ring|beep|ding|ping|hiss|thud|roar|clap|snap|buzz|shot|zoom|pan|fade|dissolve|flash|insert|sound|voice|light|black|white|green|brown|still|just|then|when|what|that|this|they|them|more|some|very|only|even|also|have|been|were|said|made|like|well|good|best|free|true|real|sure|fine|nice|mean|rich|poor|kind|young|small|great|short|first|three|four|five|seven|eight|nine|zero|page|park|hall|west|east|north|south|hill|wood|lake|lane|bell|king|lord|lady|duke|dean|earl|glen|vale|ford|ward|hunt|pov|sfx|vfx|mos|int|ext|cont)$/;
+            if (parts.every(ptW => globalNamesSet.has(ptW.toLowerCase()) && !STOP_CAPS.test(ptW.toLowerCase()))) {
+              addCharFullName(parts.join(' '));
             }
           }
           MID_CAP_RE.lastIndex = 0;
@@ -3108,8 +3125,24 @@
         charAliases.sort((a, b) => b.pattern.length - a.pattern.length);
         const compiledAliases = charAliases.map(a => ({
           canonical: a.canonical,
-          re: new RegExp(`\\b${escapeRegex(a.pattern)}(?:'S|’S)?\\b`, 'i')
+          re: new RegExp(`\\b${escapeRegex(a.pattern)}(?:'S|’S)?\\b`, 'gi')
         }));
+        // Span-aware matcher: once "JOHN SMITH" matches, mask that span so "JOHN" or "SMITH" cannot double-match inside it!
+        const matchAliasesSpanAware = (upperText) => {
+          let masked = String(upperText || '');
+          const matched = new Set();
+          for (let ai = 0; ai < compiledAliases.length; ai++) {
+            const al = compiledAliases[ai];
+            al.re.lastIndex = 0;
+            let hit = false;
+            masked = masked.replace(al.re, (m) => {
+              hit = true;
+              return ' '.repeat(m.length);
+            });
+            if (hit) matched.add(al.canonical);
+          }
+          return { matched: Array.from(matched), masked };
+        };
 
         const SLUG_POSSESSIVE_RE = /\b([A-Za-z][A-Za-z-]{1,22})['’]S\b/gi;
         const GENERIC_SLUG_POSS = new Set([
@@ -3165,16 +3198,14 @@
           const scanText = String(sc.location || sc.displaySlug || '').toUpperCase();
           const foundNames = [];
           const foundNameSet = new Set();
-          for (const al of compiledAliases) {
-            if (al.re.test(scanText)) {
-              recordSlugName(al.canonical, sc, foundNames, foundNameSet);
-            }
-          }
+          const spanRes = matchAliasesSpanAware(scanText);
+          spanRes.matched.forEach((canon) => recordSlugName(canon, sc, foundNames, foundNameSet));
+          const maskedScan = spanRes.masked;
           // Catch possessive character names in sluglines even if non-speaking (e.g. "INT. DONALD'S HAND - DAY"),
           // while rejecting places, churches, brands, holidays & arbitrary non-name nouns (e.g. "ST. MARY'S CHURCH", "MCDONALD'S", "MARIO'S PIZZA")
           let sm;
           SLUG_POSSESSIVE_RE.lastIndex = 0;
-          while ((sm = SLUG_POSSESSIVE_RE.exec(scanText)) !== null) {
+          while ((sm = SLUG_POSSESSIVE_RE.exec(maskedScan)) !== null) {
             const rawCand = sm[1].toUpperCase();
             const lowCand = rawCand.toLowerCase();
             if (foundNameSet.has(rawCand)) continue;
@@ -3188,7 +3219,7 @@
                 recordSlugName(rawCand, sc, foundNames, foundNameSet);
                 if (!seenAliases.has(rawCand)) {
                   addAlias(rawCand, rawCand);
-                  compiledAliases.push({ canonical: rawCand, re: new RegExp(`\\b${escapeRegex(rawCand)}(?:'S|’S)?\\b`, 'i') });
+                  compiledAliases.push({ canonical: rawCand, re: new RegExp(`\\b${escapeRegex(rawCand)}(?:'S|’S)?\\b`, 'gi') });
                 }
               }
             }
@@ -3235,16 +3266,20 @@
             }
           }
 
-          // Auto-classify whether slugline implies physical presence vs possession vs ambiguous
+          // Auto-classify whether slugline implies physical presence vs possession/location vs ambiguous
           const isBodyPart = BODY_PART_RE.test(scanText);
           const isPossession = POSSESSION_RE.test(scanText);
           const autoMode = isBodyPart ? 'present' : (isPossession ? 'possession' : (foundNames.length || foundPronouns.length ? 'ambiguous' : 'none'));
           const userMeta = savedSlugMeta[sc.slugKey] || null;
           const isConfirmed = !!(userMeta && userMeta.mode);
           const effectiveMode = isConfirmed ? userMeta.mode : (autoMode === 'ambiguous' ? 'present' : autoMode);
-          const effectiveChars = (userMeta && Array.isArray(userMeta.chars))
-            ? userMeta.chars.filter(Boolean)
-            : Array.from(new Set([...foundNames, ...suggestedChars]));
+          // Locations/possessions and skipped sluglines NEVER carry characters!
+          const candidateChars = Array.from(new Set([...foundNames, ...suggestedChars]));
+          const effectiveChars = effectiveMode === 'present'
+            ? ((userMeta && Array.isArray(userMeta.chars) && userMeta.chars.length)
+                ? userMeta.chars.filter(Boolean)
+                : (userMeta && Array.isArray(userMeta.chars) && isConfirmed ? [] : candidateChars))
+            : [];
           const hasRef = foundNames.length > 0 || foundPronouns.length > 0;
           const needsConfirm = hasRef && !isConfirmed && (!isBodyPart || foundPronouns.length > 0);
           if (needsConfirm) needsConfirmCount += 1;
@@ -3259,7 +3294,9 @@
             effectiveMode,
             effectiveChars,
             isConfirmed,
-            needsConfirm
+            needsConfirm,
+            slugActionSeconds: 0,
+            slugActionWords: countWords(sc.displaySlug)
           };
           if (hasRef) {
             slugMentionScenes.push(sc);
@@ -3273,10 +3310,24 @@
             recentSpeakersHistory.push(sp);
           });
         }
+        // Rebuild slugNameMap strictly from effectiveMode === 'present' sluglines (locations never have characters!)
+        const activeSlugNameMap = {};
+        let activeTotalSlugNames = 0;
+        for (const sc of slugMentionScenes) {
+          const m = sc.slugMentions;
+          if (!m || m.effectiveMode !== 'present') continue;
+          (m.effectiveChars || []).forEach((canon) => {
+            activeTotalSlugNames += 1;
+            if (!activeSlugNameMap[canon]) activeSlugNameMap[canon] = { name: canon, count: 0, scenes: [] };
+            activeSlugNameMap[canon].count += 1;
+            activeSlugNameMap[canon].scenes.push(sc);
+          });
+        }
         const slugMentions = {
-          totalNames: totalSlugNames,
+          totalNames: activeTotalSlugNames,
+          rawTotalNames: totalSlugNames,
           totalPronouns: totalSlugPronouns,
-          names: Object.values(slugNameMap).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+          names: Object.values(activeSlugNameMap).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
           pronounCounts,
           heTotal: pronounCounts.he + pronounCounts.him + pronounCounts.his,
           sheTotal: pronounCounts.she + pronounCounts.her + pronounCounts.hers,
@@ -3285,11 +3336,11 @@
           scenes: slugMentionScenes
         };
 
-        // Count action lines & exact Afterwriting action time per character (including slugline mentions like "DONALD'S HAND")
-        const charActionMap = {};
-        const ensureCharAction = (name) => {
-          if (!charActionMap[name]) {
-            charActionMap[name] = {
+        // Count action lines & exact Afterwriting action time per character (sluglines count ONLY when effectiveMode === 'present'!)
+        const baseCharActionMap = {};
+        const ensureBaseCharAction = (name) => {
+          if (!baseCharActionMap[name]) {
+            baseCharActionMap[name] = {
               name,
               actionLines: 0,
               actionWords: 0,
@@ -3299,9 +3350,9 @@
               samples: []
             };
           }
-          return charActionMap[name];
+          return baseCharActionMap[name];
         };
-        characters.forEach((c) => ensureCharAction(c.name));
+        characters.forEach((c) => ensureBaseCharAction(c.name));
 
         let totalActionLineCount = 0;
         let attributedActionLines = 0;
@@ -3310,55 +3361,31 @@
             totalActionLineCount += 1;
             const actUpper = String(el.text).toUpperCase();
             const lineSecs = sourceActionSeconds.get(el.lineIndex) || 0;
-            const seenOnLine = new Set();
-            let matchedAny = false;
-            for (const al of compiledAliases) {
-              if (!seenOnLine.has(al.canonical) && al.re.test(actUpper)) {
-                seenOnLine.add(al.canonical);
-                matchedAny = true;
-                const entry = ensureCharAction(al.canonical);
+            const actMatched = matchAliasesSpanAware(actUpper).matched;
+            if (actMatched.length) {
+              attributedActionLines += 1;
+              const wc = countWords(el.text);
+              const sn = String(el.text).trim();
+              const snShort = sn.length > 90 ? sn.slice(0, 87) + '…' : sn;
+              for (let mi = 0; mi < actMatched.length; mi++) {
+                const entry = ensureBaseCharAction(actMatched[mi]);
                 entry.actionLines += 1;
-                entry.actionWords += countWords(el.text);
+                entry.actionWords += wc;
                 entry.actionSeconds += lineSecs;
                 if (el.sceneIndex >= 0) entry.sceneSet.add(el.sceneIndex);
                 if (entry.firstLine < 0) entry.firstLine = el.lineIndex;
-                if (entry.samples.length < 2) {
-                  const sn = String(el.text).trim();
-                  entry.samples.push(sn.length > 90 ? sn.slice(0, 87) + '…' : sn);
-                }
+                if (entry.samples.length < 2) entry.samples.push(snShort);
               }
             }
-            if (matchedAny) attributedActionLines += 1;
           } else if (el.type === 'slugline' && el.sceneIndex >= 0) {
             const sc = scenes[el.sceneIndex];
-            const names = sc && sc.slugMentions ? sc.slugMentions.names : [];
-            if (!names.length) continue;
-            const lineSecs = sourceActionSeconds.get(el.lineIndex) || 0;
-            names.forEach((nm) => {
-              const entry = ensureCharAction(nm);
-              entry.actionLines += 1;
-              entry.actionWords += countWords(el.text || sc.displaySlug);
-              entry.actionSeconds += lineSecs;
-              entry.sceneSet.add(el.sceneIndex);
-              if (entry.firstLine < 0) entry.firstLine = el.lineIndex;
-              if (entry.samples.length < 2) entry.samples.push(sc.displaySlug);
-            });
+            if (sc && sc.slugMentions) {
+              sc.slugMentions.slugActionSeconds = sourceActionSeconds.get(el.lineIndex) || 0;
+              sc.slugMentions.slugActionWords = countWords(el.text || sc.displaySlug);
+            }
           }
         }
-        const charActionLines = {
-          totalActionLines: totalActionLineCount,
-          attributedActionLines,
-          totalActionSeconds: Object.values(charActionMap).reduce((sum, e) => sum + e.actionSeconds, 0),
-          items: Object.values(charActionMap).map((e) => ({
-            name: e.name,
-            actionLines: e.actionLines,
-            actionWords: e.actionWords,
-            actionSeconds: e.actionSeconds,
-            scenes: e.sceneSet.size,
-            firstLine: e.firstLine,
-            samples: e.samples
-          })).sort((a, b) => b.actionSeconds - a.actionSeconds || b.actionLines - a.actionLines || b.actionWords - a.actionWords || a.name.localeCompare(b.name))
-        };
+        const charActionLines = buildCharActionLinesFromBase(baseCharActionMap, scenes, totalActionLineCount, attributedActionLines);
 
         // Location aggregation (Zero "OTHER" grouping!)
         const locMap = {};
@@ -4551,8 +4578,29 @@
         'windscreen','smokescreen','handheld','heartbroken','heartwarming','breathtaking',
         'eyecatching','groundbreaking','mindblowing','jawdropping','soulcrushing',
         'nervewracking','spinechilling','lifechanging','fastpaced','slowmo','flashforward',
-        'coldopen','bookstore','earpiece','sidekick','headphones','backpack','textbook','laptop'
+        'coldopen','bookstore','earpiece','sidekick','headphones','backpack','textbook','laptop',
+        // Audited everyday/modern/loanword/screenplay words flagged by Hunspell or Harper
+        'tshirt','tshirts','plothole','redherring','doomscroll','doomscrolling','situationship',
+        'cliche','cliché','fiance','fiancé','fiancee','fiancée','deja','déjà','entree','entrée',
+        'touche','touché','resume','résumé','cafe','café','naive','naïve','voila','voilà','vu',
+        'deets','fave','faves','creds','govt','thru','tho','aunty','argh','whoo','ohh','ahh',
+        'erm','bam','soo','whatsapp','instagram','youtube','netflix','spotify','tiktok','reddit',
+        'uber','ln'
       ]);
+
+      // Supplemental 96k official English wordlist (ENABLE1 via vendor/en-extra.js)
+      const extraWordsSet = new Set();
+      let extraWordsInit = false;
+      function initExtraWords() {
+        if (extraWordsInit) return;
+        extraWordsInit = true;
+        if (typeof window.FS_EN_EXTRA === 'string' && window.FS_EN_EXTRA.length) {
+          const arr = window.FS_EN_EXTRA.split(' ');
+          for (let i = 0; i < arr.length; i++) {
+            if (arr[i]) extraWordsSet.add(arr[i]);
+          }
+        }
+      }
 
       // Global first names & surnames DB (~99k names from vendor/names-db.js, capitalized-only lookup)
       const globalNamesSet = new Set();
@@ -4584,12 +4632,14 @@
 
       function isAllowedToken(rawWord, lower, opts = {}) {
         initGlobalNames();
+        initExtraWords();
         const isSlug = !!opts.isSlug;
         const allowSlang = opts.allowSlang !== false;
         const knownTokens = opts.knownTokens || null;
         const isCapitalized = rawWord && rawWord[0] >= 'A' && rawWord[0] <= 'Z';
         if (knownTokens && knownTokens.has(lower)) return true;
         if (SCREENPLAY_COMPOUNDS.has(lower)) return true;
+        if (!TYPO_MAP[lower] && extraWordsSet.has(lower)) return true;
         if (isCapitalized && !TYPO_MAP[lower] && globalNamesSet.has(lower)) return true;
         if (!isSlug && allowSlang) {
           if (SLANG_WORDS.has(lower)) return true;
@@ -4963,6 +5013,8 @@
             const cleanWord = prob.trim().replace(/^['"“‘(]+|['"”’),.!?;:]+$/g, '');
             const normWord = cleanWord.replace(/['’‘]s$/i, '').replace(/[’‘]/g, "'");
             const lower = normWord.toLowerCase();
+            // Skip Harper flags on accented loanwords & everyday compounds/shorthand
+            if (SCREENPLAY_COMPOUNDS.has(lower) || /^(cliché|cliche|fiancé|fiance|fiancée|fiancee|déjà|deja|entrée|entree|touché|touche|résumé|resume|café|cafe|naïve|naive|voilà|voila)$/i.test(normWord)) continue;
             if (isSpellOrTypo) {
               if (normWord.length < 2) continue;
               if (normWord.length <= 4 && normWord === normWord.toUpperCase()) continue;
@@ -8563,13 +8615,113 @@
         container.appendChild(svg);
       }
 
+      function buildCharActionLinesFromBase(baseMap, scenes, totalActionLineCount, attributedActionLines) {
+        const merged = {};
+        for (const [nm, e] of Object.entries(baseMap)) {
+          merged[nm] = {
+            name: e.name,
+            actionLines: e.actionLines,
+            actionWords: e.actionWords,
+            actionSeconds: e.actionSeconds,
+            sceneSet: new Set(e.sceneSet),
+            firstLine: e.firstLine,
+            samples: [...e.samples]
+          };
+        }
+        // Only count sluglines when effectiveMode === 'present' (locations/possessions NEVER have characters!)
+        for (const sc of scenes) {
+          const m = sc.slugMentions;
+          if (!m || m.effectiveMode !== 'present' || !m.effectiveChars || !m.effectiveChars.length) continue;
+          const lineSecs = m.slugActionSeconds || 0;
+          const wCnt = m.slugActionWords || 0;
+          for (const nm of m.effectiveChars) {
+            if (!merged[nm]) {
+              merged[nm] = { name: nm, actionLines: 0, actionWords: 0, actionSeconds: 0, sceneSet: new Set(), firstLine: -1, samples: [] };
+            }
+            const entry = merged[nm];
+            entry.actionLines += 1;
+            entry.actionWords += wCnt;
+            entry.actionSeconds += lineSecs;
+            entry.sceneSet.add(sc.index);
+            if (entry.firstLine < 0) entry.firstLine = sc.lineIndex;
+            if (entry.samples.length < 2) entry.samples.push(sc.displaySlug);
+          }
+        }
+        return {
+          totalActionLines: totalActionLineCount,
+          attributedActionLines,
+          _baseMap: baseMap,
+          totalActionSeconds: Object.values(merged).reduce((sum, e) => sum + e.actionSeconds, 0),
+          items: Object.values(merged).map((e) => ({
+            name: e.name,
+            actionLines: e.actionLines,
+            actionWords: e.actionWords,
+            actionSeconds: e.actionSeconds,
+            scenes: e.sceneSet.size,
+            firstLine: e.firstLine,
+            samples: e.samples
+          })).sort((a, b) => b.actionSeconds - a.actionSeconds || b.actionLines - a.actionLines || b.actionWords - a.actionWords || a.name.localeCompare(b.name))
+        };
+      }
+
+      // O(1) fast in-place update for slugline confirmations (no full script re-parse or 22-chart rebuild!)
+      function applySlugMetaFast(p, sc, nextMode, nextChars) {
+        const active = getActiveScript();
+        if (!active || !p || !sc || !sc.slugMentions) return;
+        if (!active.sluglineMeta) active.sluglineMeta = {};
+        const cleanChars = nextMode === 'present' ? Array.from(new Set((nextChars || []).filter(Boolean))) : [];
+        active.sluglineMeta[sc.slugKey] = { mode: nextMode, chars: cleanChars };
+
+        sc.slugMentions.effectiveMode = nextMode;
+        sc.slugMentions.effectiveChars = cleanChars;
+        sc.slugMentions.isConfirmed = true;
+        sc.slugMentions.needsConfirm = false;
+
+        // Recompute slugMentions summary strictly from flagged sluglines
+        const sm = p.slugMentions;
+        const activeNameMap = {};
+        let activeTotalNames = 0;
+        let pending = 0;
+        for (const s of sm.scenes) {
+          const m = s.slugMentions;
+          if (!m) continue;
+          if (m.needsConfirm) pending += 1;
+          if (m.effectiveMode === 'present') {
+            (m.effectiveChars || []).forEach((canon) => {
+              activeTotalNames += 1;
+              if (!activeNameMap[canon]) activeNameMap[canon] = { name: canon, count: 0, scenes: [] };
+              activeNameMap[canon].count += 1;
+              activeNameMap[canon].scenes.push(s);
+            });
+          }
+        }
+        sm.totalNames = activeTotalNames;
+        sm.needsConfirmCount = pending;
+        sm.names = Object.values(activeNameMap).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+        // Recompute Characters by Action Time from cached action-only base map (instant!)
+        if (p.charActionLines && p.charActionLines._baseMap) {
+          p.charActionLines = buildCharActionLinesFromBase(
+            p.charActionLines._baseMap,
+            p.scenes,
+            p.charActionLines.totalActionLines,
+            p.charActionLines.attributedActionLines
+          );
+        }
+
+        schedulePersist();
+        renderSlugMentionsChart();
+        renderBechdelCard();
+        renderCharActionLinesChart();
+      }
+
       // 20. Slugline Names & He/She/They Pronouns (with dialogue context + interactive presence/possession confirmation)
       function renderSlugMentionsChart() {
         const p = state.parsed;
         const container = $('chart-slug-mentions');
         if (!container) return;
         const sm = p && p.slugMentions;
-        if (!p || !p.scenes.length || !sm || (sm.totalNames === 0 && sm.totalPronouns === 0)) {
+        if (!p || !p.scenes.length || !sm || (!sm.scenes.length && sm.totalNames === 0 && sm.totalPronouns === 0)) {
           container.innerHTML = `<div class="text-xs text-muted py-6 text-center">No character names or he/she/they pronouns detected inside sluglines yet. (e.g. <code class="font-mono">INT. DONALD'S HAND - DAY</code> or <code class="font-mono">EXT. THEIR CAR - NIGHT</code>)</div>`;
           return;
         }
@@ -8640,8 +8792,9 @@
                 ${m.reason ? `<span class="text-muted italic">${escapeHtml(m.reason)}</span>` : ''}
               </div>
               <div class="flex flex-wrap items-center gap-1">
-                <span class="text-[10px] text-muted mr-1">Who:</span>
-                ${charChips || '<span class="text-[10px] text-muted">No cast detected yet</span>'}
+                ${m.effectiveMode === 'present'
+                  ? `<span class="text-[10px] text-muted mr-1">Who:</span>${charChips || '<span class="text-[10px] text-muted">No cast detected yet</span>'}`
+                  : `<span class="text-[10px] text-muted italic">${m.effectiveMode === 'possession' ? 'Location / possession only — no characters counted.' : 'Ignored — no characters counted.'}</span>`}
               </div>
             </div>`;
         }).join('');
@@ -8699,38 +8852,30 @@
         });
         container.querySelectorAll('[data-slug-mode]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const active = getActiveScript();
-            if (!active) return;
-            if (!active.sluglineMeta) active.sluglineMeta = {};
             const key = btn.dataset.slugKey;
             const sc = p.scenes.find(s => s.slugKey === key);
-            const cur = active.sluglineMeta[key] || {
-              mode: sc?.slugMentions?.effectiveMode || 'present',
-              chars: [...(sc?.slugMentions?.effectiveChars || [])]
-            };
-            active.sluglineMeta[key] = { ...cur, mode: btn.dataset.slugMode };
-            persistNow();
-            runFullParseAndRender();
+            if (!sc || !sc.slugMentions) return;
+            const nextMode = btn.dataset.slugMode;
+            // When switching to Person present from Possession/Ignore, pre-select detected/suggested hints;
+            // when switching to Possession/Ignore, ALWAYS clear characters (locations NEVER have characters!)
+            const nextChars = nextMode === 'present'
+              ? (sc.slugMentions.effectiveChars.length
+                  ? sc.slugMentions.effectiveChars
+                  : Array.from(new Set([...sc.slugMentions.names, ...sc.slugMentions.suggestedChars])))
+              : [];
+            applySlugMetaFast(p, sc, nextMode, nextChars);
           });
         });
         container.querySelectorAll('[data-slug-char]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const active = getActiveScript();
-            if (!active) return;
-            if (!active.sluglineMeta) active.sluglineMeta = {};
             const key = btn.dataset.slugKey;
             const nm = btn.dataset.slugChar;
             const sc = p.scenes.find(s => s.slugKey === key);
-            const cur = active.sluglineMeta[key] || {
-              mode: sc?.slugMentions?.effectiveMode || 'present',
-              chars: [...(sc?.slugMentions?.effectiveChars || [])]
-            };
-            const list = new Set(cur.chars || []);
+            if (!sc || !sc.slugMentions) return;
+            const list = new Set(sc.slugMentions.effectiveChars || []);
             if (list.has(nm)) list.delete(nm);
             else list.add(nm);
-            active.sluglineMeta[key] = { mode: cur.mode || 'present', chars: Array.from(list) };
-            persistNow();
-            runFullParseAndRender();
+            applySlugMetaFast(p, sc, 'present', Array.from(list));
           });
         });
       }
