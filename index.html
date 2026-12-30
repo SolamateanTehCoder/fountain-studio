@@ -8,6 +8,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="vendor/typo.js"></script>
   <script src="vendor/en-us-dict.js"></script>
+  <script src="vendor/names-db.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet" />
@@ -616,11 +617,12 @@
             <span id="assist-proof-count" class="text-[11px] text-muted">0 issues</span>
           </div>
           <div class="flex items-center justify-between gap-2 mb-2 text-[11px]">
-            <select id="assist-spell-lang" title="English dialect for spellcheck (per script)" class="px-2 py-1 rounded-lg surface-elevated border border-subtle focus-accent text-primary text-[11px]">
+            <select id="assist-spell-lang" title="English dialect for grammar &amp; spellcheck (per script)" class="px-2 py-1 rounded-lg surface-elevated border border-subtle focus-accent text-primary text-[11px]">
               <option value="en_US">American (US)</option>
               <option value="en_GB">British (UK)</option>
               <option value="en_CA">Canadian (CA)</option>
               <option value="en_AU">Australian (AU)</option>
+              <option value="en_IN">Indian (IN)</option>
             </select>
             <label class="flex items-center gap-1.5 cursor-pointer text-secondary select-none whitespace-nowrap">
               <input id="assist-allow-slang" type="checkbox" class="w-3.5 h-3.5" />
@@ -1234,12 +1236,12 @@
           <div id="chart-cast-spotlight" class="h-[250px] w-full"></div>
         </div>
 
-        <!-- 20. Slugline Character Names & He/She Pronouns -->
+        <!-- 20. Slugline Character Names & He/She/They Pronouns -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 class="text-sm font-semibold">Slugline Names &amp; Pronouns (He / She)</h2>
-              <p class="text-xs text-muted">Character names and he/him/his or she/her/hers references detected inside scene headings. Click any item to jump.</p>
+              <h2 class="text-sm font-semibold">Slugline Names &amp; Pronouns (He / She / They)</h2>
+              <p class="text-xs text-muted">Detects names &amp; pronouns (resolved from preceding dialogue). Confirm whether a person is present or it's just their possession — feeds into Bechdel Tests.</p>
             </div>
           </div>
           <div id="chart-slug-mentions" class="w-full"></div>
@@ -1281,12 +1283,12 @@
           </div>
         </div>
 
-        <!-- 22. Characters Ordered by Action Lines -->
+        <!-- 22. Characters Ordered by Action Time -->
         <div class="surface-card border border-subtle rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 class="text-sm font-semibold">Characters by Action Lines</h2>
-              <p class="text-xs text-muted">Speaking characters ordered by how many action lines feature their name. Click a row to jump to their first action line.</p>
+              <h2 class="text-sm font-semibold">Characters by Action Time</h2>
+              <p class="text-xs text-muted">Characters ordered by estimated action time (Afterwriting formula) across action lines &amp; slugline mentions. Click a row to jump.</p>
             </div>
             <span id="char-action-lines-meta" class="text-[11px] font-mono text-secondary"></span>
           </div>
@@ -1722,6 +1724,16 @@
         sidebarTab: 'outline',
         sidebarOpen: window.innerWidth >= 768,
         parsed: null,
+        harperIssues: [],
+        harperHasRun: false,
+        harperTimer: null,
+        harperRunId: 0,
+        harperShowAll: false,
+        harperIssues: [],
+        harperHasRun: false,
+        harperTimer: null,
+        harperRunId: 0,
+        harperShowAll: false,
         searchMatches: [],
         searchIdx: -1,
         sceneLenMetric: 'pages',
@@ -1919,7 +1931,8 @@
               customSceneNames: (scr.customSceneNames && typeof scr.customSceneNames === 'object') ? scr.customSceneNames : {},
               settings: (scr.settings && typeof scr.settings === 'object') ? { ...DEFAULT_SETTINGS, ...scr.settings } : { ...baseSettings },
               exceptions: Array.isArray(scr.exceptions) ? [...scr.exceptions] : [...baseEx],
-              characterGenders: (scr.characterGenders && typeof scr.characterGenders === 'object') ? { ...scr.characterGenders } : {}
+              characterGenders: (scr.characterGenders && typeof scr.characterGenders === 'object') ? { ...scr.characterGenders } : {},
+              sluglineMeta: (scr.sluglineMeta && typeof scr.sluglineMeta === 'object') ? { ...scr.sluglineMeta } : {}
             }));
           } else {
             // Start with a completely empty editor — no sample script or placeholder text
@@ -1988,7 +2001,7 @@
         return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
       }
 
-      function createNewScriptObj(name = 'Untitled Script', content = '', settings = null, exceptions = null, characterGenders = null) {
+      function createNewScriptObj(name = 'Untitled Script', content = '', settings = null, exceptions = null, characterGenders = null, sluglineMeta = null) {
         return {
           id: 'scr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
           name,
@@ -1997,6 +2010,7 @@
           settings: settings ? { ...DEFAULT_SETTINGS, ...settings } : { ...DEFAULT_SETTINGS },
           exceptions: Array.isArray(exceptions) ? [...exceptions] : [],
           characterGenders: (characterGenders && typeof characterGenders === 'object') ? { ...characterGenders } : {},
+          sluglineMeta: (sluglineMeta && typeof sluglineMeta === 'object') ? JSON.parse(JSON.stringify(sluglineMeta)) : {},
           updatedAt: Date.now()
         };
       }
@@ -2325,8 +2339,16 @@
           currentSpeechWords = 0;
         };
 
-        // Pre-scan speaking character cues so Hunspell never flags cast names (in dialogue, action, or sluglines)
+        // Pre-scan character cues, ALL-CAPS introduced names, titles & repeated mid-sentence proper nouns
         const knownTokens = new Set();
+        const midCapCounts = new Map();
+        const TITLE_NAME_RE = /\b(?:MR|MRS|MS|MISS|DR|PROF|SGT|LT|CAPT|DET|OFFICER|AGENT|CHIEF|JUDGE|MAYOR|SENATOR|PRESIDENT|GENERAL|COLONEL|INSPECTOR|COACH|UNCLE|AUNT|FATHER|BROTHER|SISTER|SAINT|ST|MT|KING|QUEEN|PRINCE|PRINCESS|LORD|LADY|MASTER)\.?\s+([A-Z][a-z]{2,20})\b/g;
+        const INTRO_CAPS_RE = /\b([A-Z][A-Z]{2,18})(?=\s*\((?:\d{2}s?|age|\d+)\)|\s*,|\s+(?:enters|exits|walks|runs|sits|stands|turns|looks|smiles|nods|waves|opens|closes|grabs|holds|stops|stares|leans|steps|watches|speaks|laughs|cries|sighs)\b)/g;
+        const MID_CAP_RE = /(?<=[a-z,;:]\s+)([A-Z][a-z]{2,20})\b/g;
+        const addKnownToken = (tok) => {
+          const low = String(tok || '').replace(/^'+|'+$/g, '').toLowerCase();
+          if (low.length >= 2 && !TYPO_MAP[low]) knownTokens.add(low);
+        };
         let prePrevMeta = false;
         for (let i = bodyStartLine; i < cleanLines.length; i++) {
           const pl = cleanLines[i];
@@ -2338,12 +2360,37 @@
           const pNext = i + 1 < cleanLines.length ? cleanLines[i + 1] : '';
           if (pPrevBlank && isCharacterCue(pl, true, pNext)) {
             const cn = cleanCharacterName(pt);
-            cn.split(/[^A-Za-z']+/).forEach((tok) => {
-              const low = tok.replace(/^'+|'+$/g, '').toLowerCase();
-              if (low.length >= 2) knownTokens.add(low);
-            });
+            cn.split(/[^A-Za-z']+/).forEach(addKnownToken);
+            continue;
+          }
+          // Skip sluglines for intro-caps scanning so slugline typos still get caught
+          if (isSceneHeading(pl, pPrevBlank)) continue;
+          let tm;
+          TITLE_NAME_RE.lastIndex = 0;
+          while ((tm = TITLE_NAME_RE.exec(pt)) !== null) addKnownToken(tm[1]);
+          INTRO_CAPS_RE.lastIndex = 0;
+          while ((tm = INTRO_CAPS_RE.exec(pt)) !== null) {
+            if (!/^(THE|AND|BUT|FOR|NOT|OUT|INT|EXT|DAY|NIGHT|CUT|FADE|POV|SFX|VFX|MOS|CONT|SLAM|SMASH|ANGLE|CLOSE|WIDE|BACK|LATER|CONT'D)$/.test(tm[1])) {
+              addKnownToken(tm[1]);
+            }
+          }
+          // Also catch ALL-CAPS character names starting an action line before any adverb/verb (e.g. "ALEX carefully unlocks...")
+          const leadCap = pt.match(/^([A-Z]{3,18})(?=\s+[a-z])/);
+          if (leadCap) {
+            initGlobalNames();
+            const lw = leadCap[1].toLowerCase();
+            if (globalNamesSet.has(lw) && !/^(the|and|but|for|not|out|yes|who|way|now|all|one|two|red|hot|big|old|new|low|air|car|man|boy|guy|mom|dad|her|his|she|him|you|are|was|run|off|day|sky|sun|sea|ice|end|top|raw|dry|wet|far|fit|say|see|let|get|put|cut|set|try|ask|may|can|had|has|how|why|our|own|any|yet|ten|six|bad|mad|sad|odd|ill|fun|war|law|key|box|map|gun|bag|cup|hat|bed|pen|tag|tip|leg|arm|eye|ear|lip|job|age|act|hit|win|pay|buy|eat|sit|lie|die|cry|fly|add|use|back|later|close|wide|angle|over|into|from|with|hold|stop|open|door|room|wall|hand|eyes|head|look|dark|cold|fast|slow|dead|long|high|down|near|here|next|past|last|left|right|wait|turn|call|read|show|beat|song|time|work|home|road|city|fire|rain|snow|wind|boom|bang|slam|ring|beep|ding|ping|hiss|thud|roar|clap|snap|buzz|shot|zoom|pan|fade|dissolve|flash|insert|sound|voice|light|black|white|green|brown|still|just|then|when|what|that|this|they|them|more|some|very|only|even|also|have|been|were|said|made|like|well|good|best|free|true|real|sure|fine|nice|mean|rich|poor|kind|young|small|great|short|first|three|four|five|seven|eight|nine|zero|page|park|hall|west|east|north|south|hill|wood|lake|lane|bell|king|lord|lady|duke|dean|earl|glen|vale|ford|ward|hunt|pov|sfx|vfx|mos|int|ext|cont)$/.test(lw)) {
+              addKnownToken(leadCap[1]);
+            }
+          }
+          MID_CAP_RE.lastIndex = 0;
+          while ((tm = MID_CAP_RE.exec(pt)) !== null) {
+            const low = tm[1].toLowerCase();
+            if (!TYPO_MAP[low]) midCapCounts.set(low, (midCapCounts.get(low) || 0) + 1);
           }
         }
+        midCapCounts.forEach((cnt, low) => { if (cnt >= 2) knownTokens.add(low); });
+        const proofLines = [];
         const proofMetaBase = { knownTokens };
 
         // Track dialogue blocks for Dual Dialogue (^)
@@ -2475,6 +2522,7 @@
             scenes.push(currentScene);
             outlineItems.push({ type: 'scene', scene: currentScene, lineIndex: i });
             collectProofIssues(rawLine, i, 'slugline', proofIssues, proofMetaBase);
+            proofLines.push({ lineIndex: i, contextType: 'slugline', text: rawLine });
             elements.push({
               type: 'slugline',
               text: parsedSlug.displaySlug.toUpperCase(),
@@ -2618,6 +2666,7 @@
               nextLine: nextLineRaw,
               isSpeechStart: !speechHasDialogue
             });
+            proofLines.push({ lineIndex: i, contextType: 'dialogue', text: rawLine });
             elements.push({
               type: 'dialogue',
               text: trimmed,
@@ -2645,6 +2694,7 @@
             nextLine: nextLineRaw,
             isParagraphStart: prevBlank || lastElementType !== 'action'
           });
+          proofLines.push({ lineIndex: i, contextType: 'action', text: rawLine });
           elements.push({
             type: 'action',
             text: actText,
@@ -2793,6 +2843,7 @@
         const isDialogueType = (t) => t === 'character' || t === 'parenthetical' || t === 'dialogue' || t === 'dual';
 
         const pageStats = [];
+        const sourceActionSeconds = new Map();
         let filledPages = 0;
         let totalActionLines = 0;
         let totalDialogueLines = 0;
@@ -2839,6 +2890,9 @@
 
             if (isAct) {
               pActLines += 1;
+              if (pl.lineIndex >= 0 && (pl.type === 'action' || pl.type === 'slugline')) {
+                sourceActionSeconds.set(pl.lineIndex, (sourceActionSeconds.get(pl.lineIndex) || 0) + secPerLine);
+              }
               totalActionLines += 1;
             } else if (isDial) {
               pDialLines += 1;
@@ -2998,23 +3052,29 @@
         }).sort((a, b) => b.sharedScenes - a.sharedScenes);
 
         // Detect character names & he/him/his/she/her/hers pronouns inside SLUGLINES
+        initGlobalNames();
         const charAliases = [];
         const seenAliases = new Set();
+        const addAlias = (canonical, pattern) => {
+          if (!canonical || !pattern || seenAliases.has(pattern)) return;
+          seenAliases.add(pattern);
+          charAliases.push({ canonical, pattern });
+        };
         characters.forEach((c) => {
           const full = c.name.trim().toUpperCase();
-          if (full.length >= 2 && !seenAliases.has(full)) {
-            seenAliases.add(full);
-            charAliases.push({ canonical: full, pattern: full });
-          }
+          if (full.length >= 2) addAlias(full, full);
           const stripped = full.replace(/^(?:DET|DR|MR|MRS|MS|SGT|LT|CAPT|PROF|OFFICER)\.?\s+/, '').trim();
-          if (stripped.length >= 3 && stripped !== full && !seenAliases.has(stripped)) {
-            seenAliases.add(stripped);
-            charAliases.push({ canonical: full, pattern: stripped });
-          }
+          if (stripped.length >= 3 && stripped !== full) addAlias(full, stripped);
           const firstToken = stripped.split(/\s+/)[0] || '';
-          if (firstToken.length >= 3 && !/^(THE|MAN|WOMAN|BOY|GIRL|GUY|KID|COP|OLD|YOUNG|VOICE|NARRATOR|DRIVER|WAITER|DOCTOR|GUARD|NURSE|CLERK|BOSS)$/.test(firstToken) && !seenAliases.has(firstToken)) {
-            seenAliases.add(firstToken);
-            charAliases.push({ canonical: full, pattern: firstToken });
+          if (firstToken.length >= 3 && !/^(THE|MAN|WOMAN|BOY|GIRL|GUY|KID|COP|OLD|YOUNG|VOICE|NARRATOR|DRIVER|WAITER|DOCTOR|GUARD|NURSE|CLERK|BOSS)$/.test(firstToken)) {
+            addAlias(full, firstToken);
+          }
+        });
+        // Also include non-speaking names discovered in action lines (e.g. introduced caps, titles, repeated caps)
+        knownTokens.forEach((low) => {
+          const up = low.toUpperCase();
+          if (up.length >= 3 && !/^(THE|MAN|WOMAN|BOY|GIRL|GUY|KID|COP|OLD|YOUNG|VOICE|NARRATOR|DRIVER|WAITER|DOCTOR|GUARD|NURSE|CLERK|BOSS|INT|EXT|DAY|NIGHT)$/.test(up)) {
+            addAlias(up, up);
           }
         });
         charAliases.sort((a, b) => b.pattern.length - a.pattern.length);
@@ -3023,40 +3083,158 @@
           re: new RegExp(`\\b${escapeRegex(a.pattern)}(?:'S|’S)?\\b`, 'i')
         }));
 
+        const SLUG_POSSESSIVE_RE = /\b([A-Za-z][A-Za-z-]{1,22})['’]S\b/gi;
+        const GENERIC_SLUG_POSS = new Set([
+          'MEN','WOMEN','KID','KIDS','GIRL','GIRLS','BOY','BOYS','CHILD','CHILDREN','BABY','PEOPLE','PERSON',
+          'ONE','SOMEONE','ANYONE','EVERYONE','NOBODY','GOD','DEVIL','LORD','KING','QUEEN','PRINCE','PRINCESS',
+          'DOCTOR','LAWYER','JUDGE','COP','OFFICER','DRIVER','FRIEND','BOSS','MOM','DAD','MOTHER','FATHER',
+          'BROTHER','SISTER','WIFE','HUSBAND','DOG','CAT','HORSE','WOLF','BEAR','LION','BIRD','NEIGHBOR',
+          'NEIGHBOUR','OWNER','TEACHER','NURSE','WAITER','CHEF','GUARD','SOLDIER','CAPTAIN','CHIEF','WORLD',
+          'CITY','TOWN','SHIP','BOAT','CAR','HOUSE','TODAY','TONIGHT','TOMORROW','YESTERDAY','MORNING','NIGHT',
+          'NEW','OLD','SAINT','ST'
+        ]);
+
         const slugNameMap = {};
-        const pronounCounts = { he: 0, him: 0, his: 0, she: 0, her: 0, hers: 0 };
+        const pronounCounts = { he: 0, him: 0, his: 0, she: 0, her: 0, hers: 0, they: 0, them: 0, their: 0, theirs: 0 };
         const slugMentionScenes = [];
         let totalSlugNames = 0;
         let totalSlugPronouns = 0;
-        const pronounRe = /\b(he|him|his|she|her|hers)\b/gi;
+        let needsConfirmCount = 0;
+        const pronounRe = /\b(himself|herself|themselves|theirs|their|them|they|hers|her|she|his|him|he)\b/gi;
+        const BODY_PART_RE = /\b(HAND|HANDS|FACE|EYE|EYES|ARM|ARMS|LEG|LEGS|FOOT|FEET|BACK|SHOULDER|SHOULDERS|CHEST|HEAD|MOUTH|LIPS|EAR|EARS|NECK|WRIST|FINGER|FINGERS|PALM|SKIN|SHADOW|REFLECTION|SILHOUETTE|BODY|CORPSE|POCKET|LAP|MIND|DREAM|MEMORY|POV|OTS|HEART|THROAT|KNEES|HAIR|TEARS)\b/i;
+        const POSSESSION_RE = /\b(HOUSE|HOME|APARTMENT|FLAT|ROOM|BEDROOM|KITCHEN|BATHROOM|LIVING|OFFICE|DESK|CAR|TRUCK|VAN|BIKE|MOTORCYCLE|BUS|BOAT|SHIP|JET|PLANE|SHOP|STORE|CAFE|BAR|GARAGE|YARD|GARDEN|CLOSET|LOCKER|DRAWER|SAFE|VAULT|BAG|PURSE|BACKPACK|JACKET|COAT|SHIRT|DRESS|SHOES|HAT|GLASSES|WATCH|RING|WALLET|KEYS|PHONE|LAPTOP|NOTEBOOK|DIARY|LETTER|NOTE|PHOTO|PORTRAIT|GRAVE|TOMB|SHRINE|PLACE|CABIN|TENT|SUITE|CELL|TABLE|CHAIR|COUCH|BED|WALL|FLOOR|ROOF|WINDOW|DOOR|STUDIO|LAB|BASE|HIDEOUT|LAIR)\b/i;
 
+        // Gather chronological speakers per scene so pronoun resolution knows who spoke right before each slugline
+        const sceneSpeakerOrder = new Map();
+        for (const el of elements) {
+          if ((el.type === 'character' || el.type === 'dialogue') && el.character && el.sceneIndex >= 0) {
+            if (!sceneSpeakerOrder.has(el.sceneIndex)) sceneSpeakerOrder.set(el.sceneIndex, []);
+            const arr = sceneSpeakerOrder.get(el.sceneIndex);
+            if (arr[arr.length - 1] !== el.character) arr.push(el.character);
+          }
+        }
+        const activeScrForSlug = getActiveScript();
+        const savedSlugMeta = (activeScrForSlug && activeScrForSlug.sluglineMeta) || {};
+        const genderOverrides = (activeScrForSlug && activeScrForSlug.characterGenders) || {};
+        const guessQuickGender = (nm) => genderOverrides[nm] || (typeof inferCharacterGender === 'function' ? inferCharacterGender(nm, rawText) : '?');
+
+        const recordSlugName = (canon, sc, foundNames, foundNameSet) => {
+          if (foundNameSet.has(canon)) return;
+          foundNameSet.add(canon);
+          foundNames.push(canon);
+          totalSlugNames += 1;
+          if (!slugNameMap[canon]) slugNameMap[canon] = { name: canon, count: 0, scenes: [] };
+          slugNameMap[canon].count += 1;
+          slugNameMap[canon].scenes.push(sc);
+        };
+
+        const recentSpeakersHistory = [];
         for (const sc of scenes) {
           const scanText = String(sc.location || sc.displaySlug || '').toUpperCase();
           const foundNames = [];
           const foundNameSet = new Set();
           for (const al of compiledAliases) {
-            if (!foundNameSet.has(al.canonical) && al.re.test(scanText)) {
-              foundNameSet.add(al.canonical);
-              foundNames.push(al.canonical);
-              totalSlugNames += 1;
-              if (!slugNameMap[al.canonical]) slugNameMap[al.canonical] = { name: al.canonical, count: 0, scenes: [] };
-              slugNameMap[al.canonical].count += 1;
-              slugNameMap[al.canonical].scenes.push(sc);
+            if (al.re.test(scanText)) {
+              recordSlugName(al.canonical, sc, foundNames, foundNameSet);
+            }
+          }
+          // Catch possessive names in sluglines even if the character never speaks (e.g. "INT. DONALD'S HAND - DAY")
+          let sm;
+          SLUG_POSSESSIVE_RE.lastIndex = 0;
+          while ((sm = SLUG_POSSESSIVE_RE.exec(scanText)) !== null) {
+            const rawCand = sm[1].toUpperCase();
+            const lowCand = rawCand.toLowerCase();
+            if (foundNameSet.has(rawCand)) continue;
+            if (knownTokens.has(lowCand) || globalNamesSet.has(lowCand) || !GENERIC_SLUG_POSS.has(rawCand)) {
+              const alreadyPart = foundNames.some(fn => fn.split(/\s+/).includes(rawCand));
+              if (!alreadyPart) {
+                recordSlugName(rawCand, sc, foundNames, foundNameSet);
+                if (!seenAliases.has(rawCand)) {
+                  addAlias(rawCand, rawCand);
+                  compiledAliases.push({ canonical: rawCand, re: new RegExp(`\\b${escapeRegex(rawCand)}(?:'S|’S)?\\b`, 'i') });
+                }
+              }
             }
           }
           const foundPronouns = [];
           let pm;
           pronounRe.lastIndex = 0;
           while ((pm = pronounRe.exec(scanText)) !== null) {
-            const pWord = pm[1].toLowerCase();
-            foundPronouns.push(pWord.toUpperCase());
+            const rawP = pm[1].toLowerCase();
+            const pWord = rawP === 'himself' ? 'him' : (rawP === 'herself' ? 'her' : (rawP === 'themselves' ? 'them' : rawP));
+            foundPronouns.push(rawP.toUpperCase());
             pronounCounts[pWord] = (pronounCounts[pWord] || 0) + 1;
             totalSlugPronouns += 1;
           }
-          sc.slugMentions = { names: foundNames, pronouns: foundPronouns };
-          if (foundNames.length || foundPronouns.length) {
+
+          // Smart pronoun-to-character resolution using dialogue right before this slugline
+          const hasHe = foundPronouns.some(p => /^(HE|HIM|HIS|HIMSELF)$/.test(p));
+          const hasShe = foundPronouns.some(p => /^(SHE|HER|HERS|HERSELF)$/.test(p));
+          const hasThey = foundPronouns.some(p => /^(THEY|THEM|THEIR|THEIRS|THEMSELVES)$/.test(p));
+          const prevSpeakers = recentSpeakersHistory.slice();
+          const suggestedChars = [];
+          const sugReasons = [];
+          const addSuggested = (nm, reason) => {
+            if (!nm || suggestedChars.includes(nm)) return;
+            suggestedChars.push(nm);
+            if (reason) sugReasons.push(reason);
+          };
+          if (hasHe) {
+            const hit = [...prevSpeakers].reverse().find(n => guessQuickGender(n) === 'M');
+            if (hit) addSuggested(hit, `"HE/HIS" after ${hit}`);
+          }
+          if (hasShe) {
+            const hit = [...prevSpeakers].reverse().find(n => guessQuickGender(n) === 'F');
+            if (hit) addSuggested(hit, `"SHE/HER" after ${hit}`);
+          }
+          if (hasThey) {
+            const lastTwo = [];
+            for (let k = prevSpeakers.length - 1; k >= 0 && lastTwo.length < 2; k--) {
+              if (!lastTwo.includes(prevSpeakers[k])) lastTwo.push(prevSpeakers[k]);
+            }
+            if (lastTwo.length) {
+              lastTwo.forEach(n => addSuggested(n, null));
+              sugReasons.push(`"THEY/THEIR" after ${lastTwo.join(' & ')}`);
+            }
+          }
+
+          // Auto-classify whether slugline implies physical presence vs possession vs ambiguous
+          const isBodyPart = BODY_PART_RE.test(scanText);
+          const isPossession = POSSESSION_RE.test(scanText);
+          const autoMode = isBodyPart ? 'present' : (isPossession ? 'possession' : (foundNames.length || foundPronouns.length ? 'ambiguous' : 'none'));
+          const userMeta = savedSlugMeta[sc.slugKey] || null;
+          const isConfirmed = !!(userMeta && userMeta.mode);
+          const effectiveMode = isConfirmed ? userMeta.mode : (autoMode === 'ambiguous' ? 'present' : autoMode);
+          const effectiveChars = (userMeta && Array.isArray(userMeta.chars))
+            ? userMeta.chars.filter(Boolean)
+            : Array.from(new Set([...foundNames, ...suggestedChars]));
+          const hasRef = foundNames.length > 0 || foundPronouns.length > 0;
+          const needsConfirm = hasRef && !isConfirmed && (!isBodyPart || foundPronouns.length > 0);
+          if (needsConfirm) needsConfirmCount += 1;
+
+          sc.slugMentions = {
+            names: foundNames,
+            pronouns: foundPronouns,
+            hasHe, hasShe, hasThey,
+            suggestedChars,
+            reason: sugReasons.join(' · '),
+            autoMode,
+            effectiveMode,
+            effectiveChars,
+            isConfirmed,
+            needsConfirm
+          };
+          if (hasRef) {
             slugMentionScenes.push(sc);
           }
+
+          // Update recent speakers history with this scene's speakers for the next slugline
+          const curSpks = sceneSpeakerOrder.get(sc.index) || [];
+          curSpks.forEach((sp) => {
+            const existingIdx = recentSpeakersHistory.indexOf(sp);
+            if (existingIdx !== -1) recentSpeakersHistory.splice(existingIdx, 1);
+            recentSpeakersHistory.push(sp);
+          });
         }
         const slugMentions = {
           totalNames: totalSlugNames,
@@ -3065,58 +3243,84 @@
           pronounCounts,
           heTotal: pronounCounts.he + pronounCounts.him + pronounCounts.his,
           sheTotal: pronounCounts.she + pronounCounts.her + pronounCounts.hers,
+          theyTotal: pronounCounts.they + pronounCounts.them + pronounCounts.their + pronounCounts.theirs,
+          needsConfirmCount,
           scenes: slugMentionScenes
         };
 
-        // Count action lines per character (reusing compiledAliases, deduped per line)
+        // Count action lines & exact Afterwriting action time per character (including slugline mentions like "DONALD'S HAND")
         const charActionMap = {};
-        characters.forEach((c) => {
-          charActionMap[c.name] = {
-            name: c.name,
-            actionLines: 0,
-            actionWords: 0,
-            sceneSet: new Set(),
-            firstLine: -1,
-            samples: []
-          };
-        });
+        const ensureCharAction = (name) => {
+          if (!charActionMap[name]) {
+            charActionMap[name] = {
+              name,
+              actionLines: 0,
+              actionWords: 0,
+              actionSeconds: 0,
+              sceneSet: new Set(),
+              firstLine: -1,
+              samples: []
+            };
+          }
+          return charActionMap[name];
+        };
+        characters.forEach((c) => ensureCharAction(c.name));
+
         let totalActionLineCount = 0;
         let attributedActionLines = 0;
         for (const el of elements) {
-          if (el.type !== 'action' || !el.text) continue;
-          totalActionLineCount += 1;
-          const actUpper = String(el.text).toUpperCase();
-          const seenOnLine = new Set();
-          let matchedAny = false;
-          for (const al of compiledAliases) {
-            if (!seenOnLine.has(al.canonical) && al.re.test(actUpper)) {
-              seenOnLine.add(al.canonical);
-              matchedAny = true;
-              const entry = charActionMap[al.canonical];
-              if (!entry) continue;
-              entry.actionLines += 1;
-              entry.actionWords += countWords(el.text);
-              if (el.sceneIndex >= 0) entry.sceneSet.add(el.sceneIndex);
-              if (entry.firstLine < 0) entry.firstLine = el.lineIndex;
-              if (entry.samples.length < 2) {
-                const sn = String(el.text).trim();
-                entry.samples.push(sn.length > 90 ? sn.slice(0, 87) + '…' : sn);
+          if (el.type === 'action' && el.text) {
+            totalActionLineCount += 1;
+            const actUpper = String(el.text).toUpperCase();
+            const lineSecs = sourceActionSeconds.get(el.lineIndex) || 0;
+            const seenOnLine = new Set();
+            let matchedAny = false;
+            for (const al of compiledAliases) {
+              if (!seenOnLine.has(al.canonical) && al.re.test(actUpper)) {
+                seenOnLine.add(al.canonical);
+                matchedAny = true;
+                const entry = ensureCharAction(al.canonical);
+                entry.actionLines += 1;
+                entry.actionWords += countWords(el.text);
+                entry.actionSeconds += lineSecs;
+                if (el.sceneIndex >= 0) entry.sceneSet.add(el.sceneIndex);
+                if (entry.firstLine < 0) entry.firstLine = el.lineIndex;
+                if (entry.samples.length < 2) {
+                  const sn = String(el.text).trim();
+                  entry.samples.push(sn.length > 90 ? sn.slice(0, 87) + '…' : sn);
+                }
               }
             }
+            if (matchedAny) attributedActionLines += 1;
+          } else if (el.type === 'slugline' && el.sceneIndex >= 0) {
+            const sc = scenes[el.sceneIndex];
+            const names = sc && sc.slugMentions ? sc.slugMentions.names : [];
+            if (!names.length) continue;
+            const lineSecs = sourceActionSeconds.get(el.lineIndex) || 0;
+            names.forEach((nm) => {
+              const entry = ensureCharAction(nm);
+              entry.actionLines += 1;
+              entry.actionWords += countWords(el.text || sc.displaySlug);
+              entry.actionSeconds += lineSecs;
+              entry.sceneSet.add(el.sceneIndex);
+              if (entry.firstLine < 0) entry.firstLine = el.lineIndex;
+              if (entry.samples.length < 2) entry.samples.push(sc.displaySlug);
+            });
           }
-          if (matchedAny) attributedActionLines += 1;
         }
         const charActionLines = {
           totalActionLines: totalActionLineCount,
           attributedActionLines,
+          totalActionSeconds: Object.values(charActionMap).reduce((sum, e) => sum + e.actionSeconds, 0),
           items: Object.values(charActionMap).map((e) => ({
             name: e.name,
             actionLines: e.actionLines,
             actionWords: e.actionWords,
+            actionSeconds: e.actionSeconds,
             scenes: e.sceneSet.size,
             firstLine: e.firstLine,
             samples: e.samples
-          })).sort((a, b) => b.actionLines - a.actionLines || b.actionWords - a.actionWords || a.name.localeCompare(b.name))
+          })).sort((a, b) => b.actionSeconds - a.actionSeconds || b.actionLines - a.actionLines || b.actionWords - a.actionWords || a.name.localeCompare(b.name))
         };
 
         // Location aggregation (Zero "OTHER" grouping!)
@@ -3387,7 +3591,9 @@
           speeches,
           pulse,
           contdIssues,
-          proofIssues
+          proofIssues,
+          proofLines,
+          knownTokens
         };
       }
 
@@ -3398,11 +3604,40 @@
         return state.exceptions.includes(String(tokenKey || '').toLowerCase());
       }
 
-      function makeOccKey(lineIndex, ruleId, word) {
-        return `occ:${lineIndex}:${ruleId}:${String(word || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 24)}`;
+      // Build a line-number-independent fingerprint from the words immediately surrounding the flagged text
+      function makeContextSig(lineText, word, colStart = -1) {
+        const raw = String(lineText || '');
+        const w = String(word || '');
+        let idx = colStart >= 0 && raw.slice(colStart, colStart + w.length).toLowerCase() === w.toLowerCase()
+          ? colStart
+          : raw.toLowerCase().indexOf(w.toLowerCase());
+        const normWords = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9']+/g, ' ').trim().split(/\s+/).filter(Boolean);
+        if (idx < 0) {
+          return normWords(raw).slice(0, 6).join(' ');
+        }
+        const before = normWords(raw.slice(0, idx)).slice(-3).join(' ');
+        const after = normWords(raw.slice(idx + w.length)).slice(0, 3).join(' ');
+        return `${before}|${after}`;
+      }
+
+      function makeOccKey(lineIndex, ruleId, word, lineText = '', colStart = -1) {
+        const normW = String(word || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 28);
+        if (lineText && String(lineText).trim().length > 0) {
+          const sig = makeContextSig(lineText, word, colStart);
+          return `ctx:${ruleId}:${normW}:${sig}`;
+        }
+        return `occ:${lineIndex}:${ruleId}:${normW}`;
       }
 
       function formatExceptionLabel(ex) {
+        if (typeof ex === 'string' && ex.startsWith('ctx:')) {
+          const parts = ex.split(':');
+          const word = parts[2] || '';
+          const sig = parts.slice(3).join(':');
+          const [before, after] = sig.split('|');
+          const snippet = [before, word, after].filter(Boolean).join(' ');
+          if (word) return snippet && snippet !== word ? `"${word}" · ${snippet}` : `"${word}"`;
+        }
         if (typeof ex === 'string' && ex.startsWith('occ:')) {
           const parts = ex.split(':');
           const ln = Number(parts[1]) + 1;
@@ -3763,8 +3998,10 @@
 
         const pushIssue = (issue) => {
           if (out.length >= 250) return;
-          const occKey = makeOccKey(lineIndex, issue.ruleId || issue.exceptionKey, issue.word);
-          if (isExcepted(occKey)) return;
+          const ruleId = issue.ruleId || issue.exceptionKey;
+          const occKey = makeOccKey(lineIndex, ruleId, issue.word, rawLine);
+          const legacyKey = `occ:${lineIndex}:${ruleId}:${String(issue.word || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 24)}`;
+          if (isExcepted(occKey) || isExcepted(legacyKey)) return;
           out.push({ ...issue, exceptionKey: occKey, contextType: context });
         };
 
@@ -4110,18 +4347,8 @@
           // Normalize informal lowercase I-contractions (handled by grammar cap rule, not typo scanner)
           const capIForm = dictWord.replace(/^(i)('(?:m|ll|ve|d))$/i, 'I$2');
 
-          // Skip slang / informal dialogue words, clipped forms & -in' g-dropping when Allow Slang is enabled
-          if (!isSlug && allowSlang) {
-            if (SLANG_WORDS.has(lower)) continue;
-            if (hasLeadingApos && /^(bout|cause|cuz|em|n|round|scuse|sup|til|twas|twixt)$/i.test(lower)) continue;
-            if (hasTrailingApos && /in$/i.test(lower) && hunspellReady && hunspellDict) {
-              const ing = lower + 'g';
-              const dedupIng = lower.slice(0, -3) + lower.slice(-3, -2) + 'ing';
-              if (hunspellDict.check(ing) || (lower.length >= 5 && lower[lower.length - 3] === lower[lower.length - 4] && hunspellDict.check(dedupIng)) || hunspellDict.check(lower.slice(0, -2) + 'ing')) {
-                continue;
-              }
-            }
-          }
+          // Skip slang / compounds / global capitalized names / clipped forms & -in' g-dropping
+          if (isAllowedToken(w, lower, { isSlug, allowSlang, knownTokens, hasLeadingApos, hasTrailingApos })) continue;
 
           if (TYPO_MAP[lower]) {
             seenTypos.add(lower);
@@ -4141,8 +4368,9 @@
             continue;
           }
 
-          // Real Hunspell spellcheck (skips acronyms, character names, locations, URLs)
-          if (hunspellReady && hunspellDict && !isSlug) {
+          // Real Hunspell spellcheck fallback (skipped once Harper Pro is ready, or when Assist panel is hidden)
+          const runHunspellNow = hunspellReady && hunspellDict && !harperReady && (state.sidebarOpen && state.sidebarTab === 'assist');
+          if (runHunspellNow && !isSlug) {
             if (dictWord.includes('-') || dictWord.includes("'")) {
               if (hunspellDict.check(dictWord) || hunspellDict.check(lower) || hunspellDict.check(capIForm)) continue;
               if (dictWord.includes('-')) {
@@ -4172,7 +4400,7 @@
               context: trimmed.slice(0, 60),
               replaceFn: topSug ? (line) => line.replace(new RegExp(`(?<![A-Za-z'’‘])${escapeRegex(w)}(?![A-Za-z'’‘])`), topSug) : null
             });
-          } else if (hunspellReady && hunspellDict && isSlug) {
+          } else if (runHunspellNow && isSlug) {
             // In sluglines, only flag non-acronym words >= 4 chars not matching location abbreviations
             if (dictWord.length < 4 || (knownTokens && knownTokens.has(lower))) continue;
             if (/^(INT|EXT|EST|CONT|CONT'D|POV|MOS|ECU|CU|MCU|MS|WS|LS|V\.O\.|O\.S\.)$/i.test(dictWord)) continue;
@@ -4245,14 +4473,94 @@
         'bitcoin','startup','startups','livestream','binged','bingeing'
       ]);
 
+      // Everyday compound & screenplay words missing from compact SCOWL dicts
+      const SCREENPLAY_COMPOUNDS = new Set([
+        'hotdog','hotdogs','minimalistic','flashdrive','flashdrives','headshot','headshots',
+        'coffeeshop','backstory','voicemail','streetlamp','streetlamps','lunchbox','walkie',
+        'nightstand','doorknob','moonlit','raindrops','screenplay','storyline','subplot',
+        'voiceover','soundtrack','filmmaker','cinephile','logline','slugline','beatboard',
+        'rainstorm','thunderstorm','hairline','jawline','eyebrow','eyebrows','eyelash',
+        'eyelashes','footstep','footsteps','heartbeat','heartache','sunroof','windshield',
+        'dashboard','glovebox','headlight','headlights','taillight','taillights','crosswalk',
+        'sidewalk','driveway','stairwell','hallway','doorway','windowpane','windowsill',
+        'bookshelf','nightclub','bartender','waitstaff','bouncer','roommate','classmate',
+        'teammate','coworker','soulmate','bestfriend','stepmom','stepdad','grandmom',
+        'grandpop','cellphone','smartphone','earbud','earbuds','airpods','trackpad',
+        'touchscreen','screenshot','screenshots','webcam','headset','hotspot','powerbank',
+        'rideshare','takeout','takeaway','backyard','frontyard','rooftop','rooftops',
+        'underpass','overpass','courthouse','firehouse','schoolhouse','lighthouse',
+        'farmhouse','greenhouse','treehouse','beachhouse','penthouse','townhouse',
+        'workplace','marketplace','snowfall','waterfall','moonrise','sunscreen','sunglasses',
+        'bandaid','haircut','makeover','breakup','closeup','checkout','workout','hangout',
+        'meltdown','burnout','blackout','lockdown','countdown','showdown','drawback',
+        'comeback','flashback','flashbacks','throwback','pushback','setback','payback',
+        'paperback','hardcover','bookmark','deadline','lifeline','timeline','hairpin',
+        'doorbell','wristwatch','pocketwatch','bedside','roadside','lakeside','riverside',
+        'beachside','curbside','poolside','trackside','ringside','backstage','offstage',
+        'onstage','midday','weekdays','weekends','bedtime','showtime','daytime','lunchtime',
+        'dinnertime','everytime','nightfall','candlelight','lamplight','spotlight',
+        'flashlight','backlight','sidelight','floodlight','stoplight','redlight','greenlight',
+        'offscreen','onscreen','widescreen','fullscreen','splitscreen','greenscreen',
+        'windscreen','smokescreen','handheld','heartbroken','heartwarming','breathtaking',
+        'eyecatching','groundbreaking','mindblowing','jawdropping','soulcrushing',
+        'nervewracking','spinechilling','lifechanging','fastpaced','slowmo','flashforward',
+        'coldopen','bookstore','earpiece','sidekick','headphones','backpack','textbook','laptop'
+      ]);
+
+      // Global first names & surnames DB (~99k names from vendor/names-db.js, capitalized-only lookup)
+      const globalNamesSet = new Set();
+      let globalNamesInit = false;
+      function initGlobalNames() {
+        if (globalNamesInit) return;
+        globalNamesInit = true;
+        if (typeof window.FS_NAMES === 'string' && window.FS_NAMES.length) {
+          const arr = window.FS_NAMES.split(' ');
+          for (let i = 0; i < arr.length; i++) {
+            if (arr[i]) globalNamesSet.add(arr[i]);
+          }
+        }
+      }
+
+      function isDroppedGValid(lower) {
+        if (!/in$/i.test(lower) || lower.length < 4) return false;
+        const ing = lower + 'g';
+        const dedupIng = lower.length >= 5 && lower[lower.length - 3] === lower[lower.length - 4]
+          ? lower.slice(0, -3) + lower.slice(-3, -2) + 'ing'
+          : '';
+        if (hunspellReady && hunspellDict) {
+          if (hunspellDict.check(ing)) return true;
+          if (dedupIng && hunspellDict.check(dedupIng)) return true;
+          if (hunspellDict.check(lower.slice(0, -2) + 'ing')) return true;
+        }
+        return SLANG_WORDS.has(lower);
+      }
+
+      function isAllowedToken(rawWord, lower, opts = {}) {
+        initGlobalNames();
+        const isSlug = !!opts.isSlug;
+        const allowSlang = opts.allowSlang !== false;
+        const knownTokens = opts.knownTokens || null;
+        const isCapitalized = rawWord && rawWord[0] >= 'A' && rawWord[0] <= 'Z';
+        if (knownTokens && knownTokens.has(lower)) return true;
+        if (SCREENPLAY_COMPOUNDS.has(lower)) return true;
+        if (isCapitalized && !TYPO_MAP[lower] && globalNamesSet.has(lower)) return true;
+        if (!isSlug && allowSlang) {
+          if (SLANG_WORDS.has(lower)) return true;
+          if (opts.hasLeadingApos && /^(bout|cause|cuz|em|n|round|scuse|sup|til|twas|twixt)$/i.test(lower)) return true;
+          if (opts.hasTrailingApos && isDroppedGValid(lower)) return true;
+        }
+        return false;
+      }
+
       // =========================================================================
       // OPEN-SOURCE HUNSPELL SPELLCHECKER (US / UK / CA / AU + Freq Ranking)
       // =========================================================================
       const SPELL_LANG_META = {
-        en_US: { label: 'US', file: 'vendor/en-us-dict.js' },
-        en_GB: { label: 'UK', file: 'vendor/en-gb-dict.js' },
-        en_CA: { label: 'CA', file: 'vendor/en-ca-dict.js' },
-        en_AU: { label: 'AU', file: 'vendor/en-au-dict.js' }
+        en_US: { label: 'US', file: 'vendor/en-us-dict.js', harperDialect: 'American' },
+        en_GB: { label: 'UK', file: 'vendor/en-gb-dict.js', harperDialect: 'British' },
+        en_CA: { label: 'CA', file: 'vendor/en-ca-dict.js', harperDialect: 'Canadian' },
+        en_AU: { label: 'AU', file: 'vendor/en-au-dict.js', harperDialect: 'Australian' },
+        en_IN: { label: 'IN', file: 'vendor/en-gb-dict.js', harperDialect: 'Indian' }
       };
       const hunspellDictCache = new Map();
       const hunspellScriptLoads = new Map();
@@ -4276,6 +4584,7 @@
         if (lang === 'en_US' && window.FS_EN_AFF && window.FS_EN_DIC) {
           return { aff: window.FS_EN_AFF, dic: window.FS_EN_DIC };
         }
+        if (lang === 'en_IN' && window.FS_DICTS && window.FS_DICTS.en_GB) return window.FS_DICTS.en_GB;
         if (window.FS_DICTS && window.FS_DICTS[lang]) return window.FS_DICTS[lang];
         return null;
       }
@@ -4344,7 +4653,310 @@
       }
 
       function initHunspellSpellcheck() {
+        initGlobalNames();
         ensureSpellLang(state.settings.spellLang || 'en_US');
+        // Lazily load Harper (offline Rust/WASM Grammarly-grade engine) after instant Hunspell boot
+        if (window.requestIdleCallback) window.requestIdleCallback(initHarperEngine, { timeout: 1200 });
+        else setTimeout(initHarperEngine, 300);
+      }
+
+      // =========================================================================
+      // HARPER OFFLINE GRAMMAR ENGINE (Rust/WASM, Apache-2.0, zero API calls)
+      // =========================================================================
+      let harperLinter = null;
+      let harperReady = false;
+      let harperLoading = false;
+      let harperLoadFailed = false;
+      let harperImportedSlang = false;
+      let harperActiveDialect = 'en_US';
+      let harperScriptAdded = false;
+      const harperBlockCache = new Map();
+
+      function getHarperDialectValue(lang) {
+        if (!window.Harper || !window.Harper.Dialect) return 0;
+        const name = (SPELL_LANG_META[lang] || SPELL_LANG_META.en_US).harperDialect || 'American';
+        return window.Harper.Dialect[name] ?? window.Harper.Dialect.American;
+      }
+
+      async function syncHarperCustomDict(allowSlang) {
+        if (!harperLinter || !harperReady) return;
+        try {
+          if (harperImportedSlang === allowSlang) return;
+          await harperLinter.clearWords();
+          const words = Array.from(SCREENPLAY_COMPOUNDS);
+          if (allowSlang) {
+            SLANG_WORDS.forEach((w) => words.push(w));
+          }
+          await harperLinter.importWords(words);
+          harperImportedSlang = allowSlang;
+          harperBlockCache.clear();
+        } catch (_) {}
+      }
+
+      async function setupHarperInstance() {
+        if (harperReady || !window.Harper || !window.Harper.LocalLinter) return;
+        try {
+          const target = SPELL_LANG_META[state.settings.spellLang] ? state.settings.spellLang : 'en_US';
+          const linter = new window.Harper.LocalLinter({
+            binary: window.Harper.binaryInlined,
+            dialect: getHarperDialectValue(target)
+          });
+          await linter.setup();
+          harperLinter = linter;
+          harperActiveDialect = target;
+          harperReady = true;
+          harperLoading = false;
+          harperImportedSlang = null;
+          await syncHarperCustomDict(state.settings.allowSlang !== false);
+          renderAssistPanel();
+          scheduleHarperPass(20);
+        } catch (_) {
+          harperLoading = false;
+          harperLoadFailed = true;
+          renderAssistPanel();
+        }
+      }
+
+      function initHarperEngine() {
+        if (harperReady || harperLoading || harperLoadFailed) return;
+        if (window.Harper && window.Harper.LocalLinter) {
+          harperLoading = true;
+          renderAssistPanel();
+          setupHarperInstance();
+          return;
+        }
+        if (harperScriptAdded || !document.head) return;
+        harperScriptAdded = true;
+        harperLoading = true;
+        renderAssistPanel();
+        const s = document.createElement('script');
+        s.src = 'vendor/harper-bundle.js';
+        s.async = true;
+        s.onload = () => setupHarperInstance();
+        s.onerror = () => {
+          harperLoading = false;
+          harperLoadFailed = true;
+          renderAssistPanel();
+        };
+        document.head.appendChild(s);
+      }
+
+      async function syncHarperDialect(lang) {
+        const target = SPELL_LANG_META[lang] ? lang : 'en_US';
+        if (!harperReady || !harperLinter) return;
+        if (harperActiveDialect === target) return;
+        try {
+          if (typeof harperLinter.setDialect === 'function') {
+            await harperLinter.setDialect(getHarperDialectValue(target));
+          } else {
+            const next = new window.Harper.LocalLinter({
+              binary: window.Harper.binaryInlined,
+              dialect: getHarperDialectValue(target)
+            });
+            await next.setup();
+            harperLinter = next;
+            harperImportedSlang = null;
+          }
+          harperActiveDialect = target;
+          harperBlockCache.clear();
+          await syncHarperCustomDict(state.settings.allowSlang !== false);
+          scheduleHarperPass(20);
+        } catch (_) {}
+      }
+
+      function scheduleHarperPass(delayMs = 650) {
+        if (!harperReady || !harperLinter) return;
+        clearTimeout(state.harperTimer);
+        state.harperTimer = setTimeout(() => runHarperPass(), delayMs);
+      }
+
+      function buildHarperBlocks(lines) {
+        const blocks = [];
+        let cur = null;
+        for (let i = 0; i < lines.length; i++) {
+          const item = lines[i];
+          const sameBlock = cur && cur.contextType === item.contextType && item.contextType !== 'slugline' && item.lineIndex === cur.lastLineIndex + 1;
+          if (!sameBlock) {
+            cur = { contextType: item.contextType, lines: [item], lastLineIndex: item.lineIndex };
+            blocks.push(cur);
+          } else {
+            cur.lines.push(item);
+            cur.lastLineIndex = item.lineIndex;
+          }
+        }
+        return blocks.map((b) => {
+          const parts = [];
+          const segs = [];
+          let cursor = 0;
+          for (let j = 0; j < b.lines.length; j++) {
+            if (j > 0) { parts.push('\n'); cursor += 1; }
+            const li = b.lines[j];
+            parts.push(li.text);
+            segs.push({ start: cursor, end: cursor + li.text.length, lineIndex: li.lineIndex, contextType: li.contextType, text: li.text });
+            cursor += li.text.length;
+          }
+          return { text: parts.join(''), contextType: b.contextType, segs };
+        });
+      }
+
+      function extractHarperBlockLints(rawLints, block) {
+        const out = [];
+        const findSeg = (pos) => {
+          for (let k = 0; k < block.segs.length; k++) {
+            const sg = block.segs[k];
+            if (pos >= sg.start && pos < sg.end) return sg;
+          }
+          return null;
+        };
+        for (let i = 0; i < rawLints.length; i++) {
+          const l = rawLints[i];
+          const sp = l.span();
+          const seg = findSeg(sp.start);
+          if (!seg) continue;
+          const colStart = sp.start - seg.start;
+          const colEnd = Math.min(sp.end - seg.start, seg.text.length);
+          const prob = String(l.get_problem_text() || seg.text.slice(colStart, colEnd));
+          if (!prob || prob.includes('\n')) continue;
+          const kind = String(l.lint_kind() || 'Grammar');
+          const kindPretty = String((typeof l.lint_kind_pretty === 'function' ? l.lint_kind_pretty() : kind) || kind);
+          const sugs = l.suggestions() || [];
+          let sugKind = -1;
+          let sugTxt = '';
+          if (sugs.length > 0) {
+            sugKind = sugs[0].kind();
+            sugTxt = String(sugs[0].get_replacement_text() || '');
+          }
+          out.push({
+            lineOffset: block.segs.indexOf(seg),
+            colStart, colEnd, prob, kind, kindPretty,
+            message: String(l.message() || `Check "${prob}"`),
+            sugKind, sugTxt
+          });
+        }
+        return out;
+      }
+
+      async function runHarperPass() {
+        if (!harperReady || !harperLinter || !state.parsed) return;
+        const p = state.parsed;
+        const lines = p.proofLines || [];
+        if (!lines.length) {
+          state.harperIssues = [];
+          state.harperHasRun = true;
+          renderAssistPanel();
+          return;
+        }
+        const runId = ++state.harperRunId;
+        const allowSlang = state.settings.allowSlang !== false;
+        const knownTokens = p.knownTokens || null;
+        await syncHarperCustomDict(allowSlang);
+        if (runId !== state.harperRunId) return;
+
+        const blocks = buildHarperBlocks(lines);
+        const cachePrefix = `${harperActiveDialect}:${allowSlang ? 1 : 0}:`;
+        const cachedResults = new Array(blocks.length);
+
+        // Time-slice uncached blocks (<= 12ms per slice) so initial scan & edits never freeze typing
+        let sliceStart = performance.now();
+        for (let i = 0; i < blocks.length; i++) {
+          if (runId !== state.harperRunId) return; // cancelled by new keystroke
+          const blk = blocks[i];
+          const key = cachePrefix + blk.contextType + ':' + blk.text;
+          let lints = harperBlockCache.get(key);
+          if (!lints) {
+            try {
+              const raw = await harperLinter.lint(blk.text, { language: 'plaintext' });
+              if (runId !== state.harperRunId) return;
+              lints = extractHarperBlockLints(raw, blk);
+            } catch (_) {
+              lints = [];
+            }
+            if (harperBlockCache.size > 4000) harperBlockCache.clear();
+            harperBlockCache.set(key, lints);
+            if (performance.now() - sliceStart >= 12) {
+              await new Promise((r) => setTimeout(r, 0));
+              if (runId !== state.harperRunId) return;
+              sliceStart = performance.now();
+            }
+          }
+          cachedResults[i] = lints;
+        }
+
+        const issues = [];
+        for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
+          const blk = blocks[bIdx];
+          const list = cachedResults[bIdx] || [];
+          for (let j = 0; j < list.length; j++) {
+            const it = list[j];
+            const seg = blk.segs[it.lineOffset];
+            if (!seg) continue;
+            const { colStart, colEnd, prob, kind, kindPretty, message, sugKind, sugTxt } = it;
+            const isSpellOrTypo = /^(Spelling|Typo)$/i.test(kind);
+            const isSlug = seg.contextType === 'slugline';
+
+            // Filter false positives on names, slang, compounds, acronyms, clipped words & dropped-g speech
+            const cleanWord = prob.trim().replace(/^['"“‘(]+|['"”’),.!?;:]+$/g, '');
+            const normWord = cleanWord.replace(/['’‘]s$/i, '').replace(/[’‘]/g, "'");
+            const lower = normWord.toLowerCase();
+            if (isSpellOrTypo) {
+              if (normWord.length < 2) continue;
+              if (normWord.length <= 4 && normWord === normWord.toUpperCase()) continue;
+              if (normWord.length <= 5 && normWord === normWord.toUpperCase() && !/[aeiou]/i.test(normWord)) continue;
+              const charBefore = colStart > 0 ? seg.text[colStart - 1] : '';
+              const charAfter = seg.text[colEnd] || '';
+              const hasLeadingApos = charBefore === "'" || charBefore === '’' || charBefore === '‘';
+              const hasTrailingApos = charAfter === "'" || charAfter === '’' || charAfter === '‘';
+              if (isAllowedToken(normWord, lower, { isSlug, allowSlang, knownTokens, hasLeadingApos, hasTrailingApos })) continue;
+              if (isSlug && /^(INT|EXT|EST|CONT|CONT'D|POV|MOS|ECU|CU|MCU|MS|WS|LS|VO|OS)$/i.test(normWord)) continue;
+              if (isSlug && normWord.length < 4) continue;
+            }
+            if (isSlug && /Capitalization|Punctuation|Style|Readability/i.test(kind)) continue;
+            if (SCREENPLAY_COMPOUNDS.has(lower)) continue;
+
+            const ruleId = `harper-${kind.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+            const occKey = makeOccKey(seg.lineIndex, ruleId, prob, seg.text, colStart);
+            const legacyKey = `occ:${seg.lineIndex}:${ruleId}:${String(prob || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 24)}`;
+            if (isExcepted(occKey) || isExcepted(legacyKey) || isExcepted(lower)) continue;
+
+            let repText = null;
+            let sugLabel = 'Review';
+            if (sugKind === 0) {
+              repText = (isSlug && isSpellOrTypo) ? matchCase(prob, sugTxt) : sugTxt;
+              sugLabel = repText || 'Replace';
+            } else if (sugKind === 1) {
+              repText = '';
+              sugLabel = 'Remove';
+            } else if (sugKind === 2) {
+              repText = prob + sugTxt;
+              sugLabel = (prob + sugTxt).trim();
+            }
+            const replaceFn = repText !== null ? (curLine) => {
+              if (curLine.slice(colStart, colEnd) === prob) {
+                return curLine.slice(0, colStart) + repText + curLine.slice(colEnd);
+              }
+              const idx = curLine.indexOf(prob);
+              return idx >= 0 ? curLine.slice(0, idx) + repText + curLine.slice(idx + prob.length) : curLine;
+            } : null;
+
+            issues.push({
+              id: `hp:${seg.lineIndex}:${colStart}:${lower}`,
+              ruleId,
+              category: kindPretty,
+              source: 'harper',
+              lineIndex: seg.lineIndex,
+              contextType: seg.contextType,
+              word: prob,
+              exceptionKey: occKey,
+              suggestion: sugLabel,
+              message,
+              context: seg.text.trim().slice(0, 60),
+              replaceFn
+            });
+          }
+        }
+        state.harperIssues = issues;
+        state.harperHasRun = true;
+        renderAssistPanel();
       }
 
       function suggestSpellingFast(word, max = 3) {
@@ -4896,7 +5508,7 @@
               e.stopPropagation();
               const orig = state.scripts.find(x => x.id === dupId);
               if (orig) {
-                const copy = createNewScriptObj(orig.name + ' (Copy)', orig.content, orig.settings, orig.exceptions, orig.characterGenders);
+                const copy = createNewScriptObj(orig.name + ' (Copy)', orig.content, orig.settings, orig.exceptions, orig.characterGenders, orig.sluglineMeta);
                 copy.customSceneNames = { ...orig.customSceneNames };
                 state.scripts.unshift(copy);
                 switchActiveScript(copy.id);
@@ -4946,6 +5558,9 @@
         state.lastMilestonePages = 0;
         applySettingsToDOM();
         ensureSpellLang(state.settings.spellLang || 'en_US');
+        syncHarperDialect(state.settings.spellLang || 'en_US');
+        state.harperIssues = [];
+        state.harperHasRun = false;
         updateLineGutter(true);
         renderSyntaxHighlight(true);
         runFullParseAndRender();
@@ -5077,20 +5692,44 @@
           });
         }
 
-        // 2. Spelling & Grammar Issues (built-in context-aware checker, per-script exceptions)
-        const combinedProof = [...p.proofIssues];
+        // 2. Spelling & Grammar Issues (Harper offline Grammar Pro + built-in screenplay rules)
+        const harperOn = harperReady && state.harperHasRun;
+        const harperKeys = new Set();
+        const combinedProof = [];
+        if (harperOn && state.harperIssues.length) {
+          state.harperIssues.forEach((hi) => {
+            harperKeys.add(`${hi.lineIndex}:${String(hi.word || '').toLowerCase().trim()}`);
+            combinedProof.push(hi);
+          });
+        }
+        p.proofIssues.forEach((bi) => {
+          // Once Harper is ready, let Harper own general spelling (avoids double flags & false positives on names)
+          if (harperOn && String(bi.id || '').startsWith('hs:')) return;
+          if (harperKeys.has(`${bi.lineIndex}:${String(bi.word || '').toLowerCase().trim()}`)) return;
+          combinedProof.push(bi);
+        });
+        combinedProof.sort((a, b) => a.lineIndex - b.lineIndex);
+
         const langMeta = SPELL_LANG_META[hunspellActiveLang] || SPELL_LANG_META.en_US;
-        const langSuffix = hunspellLoadingLang
-          ? ` · loading ${(SPELL_LANG_META[hunspellLoadingLang] || {}).label || ''}…`
-          : (hunspellReady ? ` · ${langMeta.label}` : '');
-        els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}${langSuffix}`;
+        const activeLabel = (SPELL_LANG_META[state.settings.spellLang] || langMeta).label;
+        let engineSuffix = '';
+        if (hunspellLoadingLang) engineSuffix = ` · loading ${(SPELL_LANG_META[hunspellLoadingLang] || {}).label || ''}…`;
+        else if (harperLoading) engineSuffix = ` · ${activeLabel} · loading Pro…`;
+        else if (harperReady) engineSuffix = ` · ${activeLabel} · Grammar Pro`;
+        else if (hunspellReady) engineSuffix = ` · ${langMeta.label}`;
+        els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}${engineSuffix}`;
         els.assistBadge.textContent = p.contdIssues.length + combinedProof.length;
         els.assistBadge.classList.toggle('hidden', p.contdIssues.length + combinedProof.length === 0);
+        // Skip expensive DOM card rebuilds when the Assist tab isn't visible
+        if (!state.sidebarOpen || state.sidebarTab !== 'assist') return;
         els.assistProofList.innerHTML = '';
         if (!combinedProof.length) {
           els.assistProofList.innerHTML = `<div class="text-muted text-[11px] py-1">No spelling or grammar issues found.</div>`;
         } else {
-          combinedProof.forEach((iss) => {
+          const ASSIST_CAP = state.harperShowAll ? combinedProof.length : 120;
+          const visibleProof = combinedProof.slice(0, ASSIST_CAP);
+          const frag = document.createDocumentFragment();
+          visibleProof.forEach((iss) => {
             const ctx = iss.contextType || 'action';
             const isSlug = ctx === 'slugline';
             const isDial = ctx === 'dialogue';
@@ -5100,6 +5739,9 @@
               : isDial
                 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-500/15 text-sky-400 border border-sky-500/30">Dialogue</span>`
                 : `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium surface-elevated text-secondary">Action</span>`;
+            const catBadge = iss.category
+              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-violet-500/15 text-violet-300 border border-violet-500/30">${escapeHtml(iss.category)}</span>`
+              : '';
             const promptText = isSlug
               ? 'Check slugline — likely mistake!'
               : isDial
@@ -5113,9 +5755,10 @@
             card.innerHTML = `
               <div>
                 <div class="flex items-center justify-between gap-1.5 text-[11px]">
-                  <span class="flex items-center gap-1.5">
+                  <span class="flex items-center gap-1.5 flex-wrap">
                     <span class="font-semibold ${lnCls}">Ln ${iss.lineIndex + 1}</span>
                     ${ctxBadge}
+                    ${catBadge}
                   </span>
                 </div>
                 <div class="text-[10.5px] ${promptCls} mt-1">${promptText}</div>
@@ -5150,8 +5793,20 @@
                 showToast(`Ignored ${formatExceptionLabel(k)} only`);
               }
             });
-            els.assistProofList.appendChild(card);
+            frag.appendChild(card);
           });
+          if (combinedProof.length > ASSIST_CAP) {
+            const moreBtn = document.createElement('button');
+            moreBtn.type = 'button';
+            moreBtn.className = 'w-full py-1.5 rounded-lg surface-elevated border border-subtle hover-accent-border text-[11px] font-semibold text-secondary';
+            moreBtn.textContent = `Show all ${combinedProof.length} issues (${combinedProof.length - ASSIST_CAP} more)`;
+            moreBtn.addEventListener('click', () => {
+              state.harperShowAll = true;
+              renderAssistPanel();
+            });
+            frag.appendChild(moreBtn);
+          }
+          els.assistProofList.appendChild(frag);
         }
 
         // 3. Remembered Exceptions
@@ -7549,17 +8204,17 @@
         container.appendChild(svg);
       }
 
-      // 20. Slugline Names & He/She Pronouns Mentions
+      // 20. Slugline Names & He/She/They Pronouns (with dialogue context + interactive presence/possession confirmation)
       function renderSlugMentionsChart() {
         const p = state.parsed;
         const container = $('chart-slug-mentions');
         if (!container) return;
         const sm = p && p.slugMentions;
         if (!p || !p.scenes.length || !sm || (sm.totalNames === 0 && sm.totalPronouns === 0)) {
-          container.innerHTML = `<div class="text-xs text-muted py-6 text-center">No character names or he/him/his/she/her/hers pronouns detected inside sluglines yet. (e.g. <code class="font-mono">INT. SARAH'S BEDROOM - NIGHT</code> or <code class="font-mono">EXT. HIS CAR - DAY</code>)</div>`;
+          container.innerHTML = `<div class="text-xs text-muted py-6 text-center">No character names or he/she/they pronouns detected inside sluglines yet. (e.g. <code class="font-mono">INT. DONALD'S HAND - DAY</code> or <code class="font-mono">EXT. THEIR CAR - NIGHT</code>)</div>`;
           return;
         }
-        const pTot = Math.max(1, sm.heTotal + sm.sheTotal);
+        const pTot = Math.max(1, sm.heTotal + sm.sheTotal + (sm.theyTotal || 0));
         const pc = sm.pronounCounts;
         const namesHtml = sm.names.length
           ? sm.names.slice(0, 12).map((n, i) => `
@@ -7570,24 +8225,74 @@
               </button>`).join('')
           : `<span class="text-xs text-muted">None</span>`;
 
-        const scenesHtml = sm.scenes.slice(0, 14).map((sc) => {
+        const allCast = Array.from(new Set([
+          ...(p.characters || []).map(c => c.name),
+          ...sm.names.map(n => n.name)
+        ]));
+
+        const scenesHtml = sm.scenes.slice(0, 20).map((sc) => {
+          const m = sc.slugMentions;
+          const mode = m.effectiveMode;
+          const statusCls = mode === 'present'
+            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : mode === 'possession'
+              ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+              : 'surface-card text-muted border-subtle';
+          const statusLabel = mode === 'present'
+            ? (m.isConfirmed ? 'Present ✓' : (m.autoMode === 'present' ? 'Likely Present' : 'Present?'))
+            : mode === 'possession'
+              ? (m.isConfirmed ? 'Possession ✓' : 'Possession?')
+              : 'Ignored ✓';
+
           const tags = [
-            ...sc.slugMentions.names.map(n => `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 font-mono text-[10px]">${escapeHtml(n)}</span>`),
-            ...sc.slugMentions.pronouns.map(pw => `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-mono text-[10px]">${pw}</span>`)
+            ...m.names.map(n => `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 font-mono text-[10px]">${escapeHtml(n)}</span>`),
+            ...m.pronouns.map(pw => `<span class="px-1.5 py-0.5 rounded ${/^(THEY|THEM|THEIR|THEIRS|THEMSELVES)$/.test(pw) ? 'bg-violet-500/15 text-violet-300' : /^(SHE|HER|HERS|HERSELF)$/.test(pw) ? 'bg-pink-500/15 text-pink-400' : 'bg-amber-500/15 text-amber-400'} font-mono text-[10px]">${pw}</span>`)
           ].join(' ');
+
+          const modeBtn = (val, label) => {
+            const active = m.effectiveMode === val;
+            return `<button type="button" data-slug-mode="${val}" data-slug-key="${escapeHtml(sc.slugKey)}" class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition cursor-pointer ${active ? 'accent-bg border-transparent' : 'surface-card border-subtle text-secondary hover-accent-border'}">${label}</button>`;
+          };
+
+          const charChoices = Array.from(new Set([...m.names, ...m.suggestedChars, ...allCast])).slice(0, 10);
+          const charChips = charChoices.map((nm) => {
+            const on = m.effectiveChars.includes(nm);
+            return `<button type="button" data-slug-char="${escapeHtml(nm)}" data-slug-key="${escapeHtml(sc.slugKey)}" class="px-1.5 py-0.5 rounded-full border text-[10px] font-mono transition cursor-pointer ${on ? 'bg-sky-500/20 text-sky-300 border-sky-500/40 font-semibold' : 'surface-card border-subtle text-muted hover:text-primary'}">${on ? '✓ ' : '+ '}${escapeHtml(nm)}</button>`;
+          }).join('');
+
           return `
-            <button type="button" data-slug-jump="${sc.lineIndex}" class="w-full text-left px-3 py-2 rounded-lg surface-elevated border border-subtle hover-accent-border flex flex-wrap items-center justify-between gap-2 text-xs transition cursor-pointer">
-              <span class="font-mono text-primary truncate"><span class="text-muted mr-2">Sc ${escapeHtml(sc.sceneNumLabel)}</span>${escapeHtml(sc.displaySlug)}</span>
-              <span class="flex flex-wrap items-center gap-1">${tags}</span>
-            </button>`;
+            <div class="px-3 py-2.5 rounded-xl surface-elevated border ${m.needsConfirm ? 'border-amber-500/40' : 'border-subtle'} space-y-2 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" data-slug-jump="${sc.lineIndex}" class="font-mono text-primary truncate hover:underline text-left cursor-pointer">
+                  <span class="text-muted mr-2">Sc ${escapeHtml(sc.sceneNumLabel)}</span>${escapeHtml(sc.displaySlug)}
+                </button>
+                <div class="flex flex-wrap items-center gap-1">
+                  ${tags}
+                  <span class="px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${statusCls}">${statusLabel}</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+                <div class="flex items-center gap-1">
+                  <span class="text-muted mr-1">${m.needsConfirm ? 'Confirm:' : 'Set:'}</span>
+                  ${modeBtn('present', 'Person present')}
+                  ${modeBtn('possession', 'Just possession')}
+                  ${modeBtn('ignore', 'Skip')}
+                </div>
+                ${m.reason ? `<span class="text-muted italic">${escapeHtml(m.reason)}</span>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="text-[10px] text-muted mr-1">Who:</span>
+                ${charChips || '<span class="text-[10px] text-muted">No cast detected yet</span>'}
+              </div>
+            </div>`;
         }).join('');
 
         container.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
             <div class="surface-elevated border border-subtle rounded-xl p-3">
-              <div class="text-[11px] text-muted">Name Mentions in Sluglines</div>
+              <div class="text-[11px] text-muted">Name Mentions</div>
               <div class="text-2xl font-bold font-mono text-sky-400 mt-1">${sm.totalNames}</div>
-              <div class="text-[10.5px] text-muted">${sm.names.length} unique character${sm.names.length === 1 ? '' : 's'}</div>
+              <div class="text-[10.5px] text-muted">${sm.names.length} unique · ${sm.needsConfirmCount} to confirm</div>
             </div>
             <div class="surface-elevated border border-subtle rounded-xl p-3">
               <div class="text-[11px] text-muted">He / Him / His</div>
@@ -7599,16 +8304,23 @@
               <div class="text-2xl font-bold font-mono text-pink-400 mt-1">${sm.sheTotal}</div>
               <div class="text-[10.5px] text-muted font-mono">she:${pc.she} · her:${pc.her} · hers:${pc.hers}</div>
             </div>
+            <div class="surface-elevated border border-subtle rounded-xl p-3">
+              <div class="text-[11px] text-muted">They / Them / Their</div>
+              <div class="text-2xl font-bold font-mono text-violet-300 mt-1">${sm.theyTotal || 0}</div>
+              <div class="text-[10.5px] text-muted font-mono">they:${pc.they || 0} · them:${pc.them || 0} · their:${pc.their || 0}</div>
+            </div>
           </div>
           ${sm.totalPronouns > 0 ? `
           <div class="mb-4 space-y-1">
-            <div class="flex justify-between text-[11px] font-mono text-secondary">
+            <div class="flex flex-wrap justify-between gap-2 text-[11px] font-mono text-secondary">
               <span>He/Him/His: ${Math.round((sm.heTotal / pTot) * 100)}%</span>
               <span>She/Her/Hers: ${Math.round((sm.sheTotal / pTot) * 100)}%</span>
+              <span>They/Them/Their: ${Math.round(((sm.theyTotal || 0) / pTot) * 100)}%</span>
             </div>
             <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-black/25">
               <div class="h-full bg-amber-400" style="width:${(sm.heTotal / pTot) * 100}%"></div>
               <div class="h-full bg-pink-400" style="width:${(sm.sheTotal / pTot) * 100}%"></div>
+              <div class="h-full bg-violet-400" style="width:${((sm.theyTotal || 0) / pTot) * 100}%"></div>
             </div>
           </div>` : ''}
           <div class="mb-3">
@@ -7616,12 +8328,51 @@
             <div class="flex flex-wrap gap-1.5">${namesHtml}</div>
           </div>
           <div>
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">Flagged Sluglines (${sm.scenes.length})</div>
-            <div class="space-y-1.5 max-h-56 overflow-y-auto">${scenesHtml}</div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Flagged Sluglines (${sm.scenes.length})</span>
+              ${sm.needsConfirmCount > 0 ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">${sm.needsConfirmCount} awaiting confirmation</span>` : `<span class="text-[10px] text-emerald-400 font-semibold">All resolved ✓</span>`}
+            </div>
+            <div class="space-y-2 max-h-96 overflow-y-auto pr-1">${scenesHtml}</div>
           </div>
         `;
         container.querySelectorAll('[data-slug-jump]').forEach(btn => {
           btn.addEventListener('click', () => scrollToLine(Number(btn.dataset.slugJump)));
+        });
+        container.querySelectorAll('[data-slug-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const active = getActiveScript();
+            if (!active) return;
+            if (!active.sluglineMeta) active.sluglineMeta = {};
+            const key = btn.dataset.slugKey;
+            const sc = p.scenes.find(s => s.slugKey === key);
+            const cur = active.sluglineMeta[key] || {
+              mode: sc?.slugMentions?.effectiveMode || 'present',
+              chars: [...(sc?.slugMentions?.effectiveChars || [])]
+            };
+            active.sluglineMeta[key] = { ...cur, mode: btn.dataset.slugMode };
+            persistNow();
+            runFullParseAndRender();
+          });
+        });
+        container.querySelectorAll('[data-slug-char]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const active = getActiveScript();
+            if (!active) return;
+            if (!active.sluglineMeta) active.sluglineMeta = {};
+            const key = btn.dataset.slugKey;
+            const nm = btn.dataset.slugChar;
+            const sc = p.scenes.find(s => s.slugKey === key);
+            const cur = active.sluglineMeta[key] || {
+              mode: sc?.slugMentions?.effectiveMode || 'present',
+              chars: [...(sc?.slugMentions?.effectiveChars || [])]
+            };
+            const list = new Set(cur.chars || []);
+            if (list.has(nm)) list.delete(nm);
+            else list.add(nm);
+            active.sluglineMeta[key] = { mode: cur.mode || 'present', chars: Array.from(list) };
+            persistNow();
+            runFullParseAndRender();
+          });
         });
       }
 
@@ -7687,8 +8438,11 @@
         const overrides = (active && active.characterGenders) || {};
         const raw = els.editor.value || '';
         const map = {};
-        (p.characters || []).forEach((c) => {
-          map[c.name] = overrides[c.name] || inferCharacterGender(c.name, raw);
+        const allNames = new Set((p.characters || []).map(c => c.name));
+        // Also include non-speaking characters referenced in sluglines (e.g. "INT. DONALD'S HAND - DAY")
+        (p.slugMentions?.names || []).forEach(n => allNames.add(n.name));
+        allNames.forEach((nm) => {
+          map[nm] = overrides[nm] || inferCharacterGender(nm, raw);
         });
         return map;
       }
@@ -7697,7 +8451,7 @@
         const otherGender = targetGender === 'F' ? 'M' : 'F';
         const topicRe = targetGender === 'F' ? MALE_TOPIC_RE : FEMALE_TOPIC_RE;
         const targetNames = (p.characters || []).filter(c => genderMap[c.name] === targetGender).map(c => c.name);
-        const otherNames = (p.characters || []).filter(c => genderMap[c.name] === otherGender).map(c => c.name);
+        const otherNames = Object.keys(genderMap).filter(nm => genderMap[nm] === otherGender);
         const otherNameRes = otherNames.map(nm => {
           const first = nm.replace(/^(?:DET|DR|MR|MRS|MS|SGT|LT|CAPT|PROF|OFFICER)\.?\s+/, '').trim().split(/\s+/)[0] || nm;
           return new RegExp(`\\b${escapeRegex(first)}\\b`, 'i');
@@ -7707,6 +8461,7 @@
         let anyTalkTogether = false;
         const passScenes = [];
         const talkAboutOtherScenes = [];
+        const slugMentionedOtherScenes = [];
         const otherScenes = [];
 
         // Gather each scene's dialogue text per speaker group quickly from parsed pages
@@ -7726,8 +8481,14 @@
         }));
 
         (p.scenes || []).forEach((sc) => {
-          // Check if >=2 target-gender chars converse in this scene (physically OR both via V.O.)
-          const physTarget = Array.from(sc.physicalChars || sc.characters).filter(n => genderMap[n] === targetGender);
+          const sm = sc.slugMentions || null;
+          const slugActive = sm && sm.effectiveMode === 'present';
+          const slugChars = slugActive ? (sm.effectiveChars || []) : [];
+
+          // Physical cast = speaking physically + slugline-confirmed present chars
+          const physSet = new Set(Array.from(sc.physicalChars || sc.characters));
+          slugChars.forEach(n => physSet.add(n));
+          const physTarget = Array.from(physSet).filter(n => genderMap[n] === targetGender);
           const voTarget = Array.from(sc.voChars || []).filter(n => genderMap[n] === targetGender);
           const talks = physTarget.length >= 2 || voTarget.length >= 2;
           if (!talks) {
@@ -7736,9 +8497,26 @@
           }
           anyTalkTogether = true;
           const txt = sceneDialText.get(sc.index) || '';
-          const mentionsOther = topicRe.test(txt) || otherNameRes.some(re => re.test(txt));
-          if (mentionsOther) talkAboutOtherScenes.push(sc);
-          else passScenes.push(sc);
+          const dialogueMentionsOther = topicRe.test(txt) || otherNameRes.some(re => re.test(txt));
+
+          // Factor in sluglines ONLY when NOT marked "possession" or "ignore"
+          let slugMentionsOther = false;
+          if (slugActive) {
+            if (slugChars.some(n => genderMap[n] === otherGender)) {
+              slugMentionsOther = true;
+            } else if (otherGender === 'M' && sm.hasHe && !sm.effectiveChars.length) {
+              slugMentionsOther = true;
+            } else if (otherGender === 'F' && sm.hasShe && !sm.effectiveChars.length) {
+              slugMentionsOther = true;
+            }
+          }
+
+          if (dialogueMentionsOther || slugMentionsOther) {
+            talkAboutOtherScenes.push(sc);
+            if (slugMentionsOther) slugMentionedOtherScenes.push(sc);
+          } else {
+            passScenes.push(sc);
+          }
         });
 
         return {
@@ -7748,6 +8526,7 @@
           targetCount: targetNames.length,
           passScenes,
           talkAboutOtherScenes,
+          slugMentionedOtherScenes,
           otherScenes
         };
       }
@@ -7841,32 +8620,34 @@
         `;
 
         const chk = (ok, label) => `<div class="flex items-center gap-1.5 ${ok ? 'text-emerald-400' : 'text-muted'}"><span>${ok ? '✓' : '✗'}</span><span>${label}</span></div>`;
+        const slugNote = (cnt) => cnt > 0 ? ` (${cnt} via slugline)` : '';
         $('bechdel-checks').innerHTML = [
           chk(bech.hasTwoNamed, `At least 2 named women (${bech.targetCount} found)`),
-          chk(bech.anyTalkTogether, `Talk to each other in a scene (${bech.passScenes.length + bech.talkAboutOtherScenes.length} sc)`),
-          chk(bech.passScenes.length > 0, `About something other than a man (${bech.passScenes.length} sc)`)
+          chk(bech.anyTalkTogether, `Talk/present together in a scene (${bech.passScenes.length + bech.talkAboutOtherScenes.length} sc)`),
+          chk(bech.passScenes.length > 0, `No men in dialogue or active slugline (${bech.passScenes.length} sc pass${slugNote(bech.slugMentionedOtherScenes.length)})`)
         ].join('');
         $('rev-bechdel-checks').innerHTML = [
           chk(rev.hasTwoNamed, `At least 2 named men (${rev.targetCount} found)`),
-          chk(rev.anyTalkTogether, `Talk to each other in a scene (${rev.passScenes.length + rev.talkAboutOtherScenes.length} sc)`),
-          chk(rev.passScenes.length > 0, `About something other than a woman (${rev.passScenes.length} sc)`)
+          chk(rev.anyTalkTogether, `Talk/present together in a scene (${rev.passScenes.length + rev.talkAboutOtherScenes.length} sc)`),
+          chk(rev.passScenes.length > 0, `No women in dialogue or active slugline (${rev.passScenes.length} sc pass${slugNote(rev.slugMentionedOtherScenes.length)})`)
         ].join('');
 
         renderMiniPie($('chart-bechdel-pie'), [
           { label: 'Pass (No men)', value: bech.passScenes.length, color: '#10b981' },
-          { label: 'Talks about men', value: bech.talkAboutOtherScenes.length, color: '#f59e0b' },
+          { label: 'Men (dial/slug)', value: bech.talkAboutOtherScenes.length, color: '#f59e0b' },
           { label: 'Other / <2 women', value: bech.otherScenes.length, color: '#64748b' }
         ]);
         renderMiniPie($('chart-rev-bechdel-pie'), [
           { label: 'Pass (No women)', value: rev.passScenes.length, color: '#38bdf8' },
-          { label: 'Talks about women', value: rev.talkAboutOtherScenes.length, color: '#f43f5e' },
+          { label: 'Women (dial/slug)', value: rev.talkAboutOtherScenes.length, color: '#f43f5e' },
           { label: 'Other / <2 men', value: rev.otherScenes.length, color: '#64748b' }
         ]);
 
         const fCnt = Object.values(gMap).filter(v => v === 'F').length;
         const mCnt = Object.values(gMap).filter(v => v === 'M').length;
         const uCnt = Object.values(gMap).filter(v => v === '?').length;
-        $('bechdel-cast-summary').textContent = `${fCnt}F · ${mCnt}M · ${uCnt}?`;
+        const pending = p.slugMentions?.needsConfirmCount || 0;
+        $('bechdel-cast-summary').textContent = `${fCnt}F · ${mCnt}M · ${uCnt}?${pending > 0 ? ` · ${pending} slugline${pending === 1 ? '' : 's'} to confirm` : ''}`;
 
         const chips = $('bechdel-gender-chips');
         const gCls = {
@@ -7874,9 +8655,13 @@
           M: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
           '?': 'surface-card text-muted border-subtle'
         };
-        chips.innerHTML = p.characters.map((c) => {
-          const g = gMap[c.name] || '?';
-          return `<button type="button" data-gchar="${escapeHtml(c.name)}" class="px-2 py-0.5 rounded-full border text-[11px] font-mono transition hover:opacity-80 cursor-pointer ${gCls[g]}">${escapeHtml(c.name)}: <b>${g}</b></button>`;
+        const chipNames = Array.from(new Set([
+          ...p.characters.map(c => c.name),
+          ...(p.slugMentions?.names || []).map(n => n.name)
+        ]));
+        chips.innerHTML = chipNames.map((name) => {
+          const g = gMap[name] || '?';
+          return `<button type="button" data-gchar="${escapeHtml(name)}" class="px-2 py-0.5 rounded-full border text-[11px] font-mono transition hover:opacity-80 cursor-pointer ${gCls[g]}">${escapeHtml(name)}: <b>${g}</b></button>`;
         }).join('');
         chips.querySelectorAll('[data-gchar]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -7893,7 +8678,7 @@
         });
       }
 
-      // 22. Characters Ordered by Action Lines
+      // 22. Characters Ordered by Action Time (Afterwriting actionSeconds + slugline mentions)
       function renderCharActionLinesChart() {
         const p = state.parsed;
         const container = $('chart-char-action-lines');
@@ -7901,20 +8686,21 @@
         if (!container) return;
         const data = p && p.charActionLines;
         if (!p || !data || !data.items.length) {
-          container.innerHTML = `<div class="text-xs text-muted py-6 text-center">No speaking characters or action lines yet.</div>`;
+          container.innerHTML = `<div class="text-xs text-muted py-6 text-center">No characters or action lines yet.</div>`;
           if (metaEl) metaEl.textContent = '';
           return;
         }
-        const totalMentions = data.items.reduce((sum, it) => sum + it.actionLines, 0);
-        const maxLines = Math.max(1, data.items[0].actionLines);
+        const totalSecs = data.items.reduce((sum, it) => sum + (it.actionSeconds || 0), 0);
+        const maxSecs = Math.max(0.01, data.items[0].actionSeconds || 0);
         if (metaEl) {
-          metaEl.textContent = `${data.items.length} character${data.items.length === 1 ? '' : 's'} · ${data.attributedActionLines}/${data.totalActionLines} action lines`;
+          metaEl.textContent = `${data.items.length} character${data.items.length === 1 ? '' : 's'} · ${formatDuration(totalSecs)} attributed`;
         }
         container.innerHTML = '';
         data.items.forEach((it, idx) => {
+          const secs = it.actionSeconds || 0;
           const color = PALETTE[idx % PALETTE.length];
-          const barPct = it.actionLines > 0 ? Math.max(2, (it.actionLines / maxLines) * 100) : 0;
-          const sharePct = totalMentions > 0 ? ((it.actionLines / totalMentions) * 100).toFixed(1) : '0.0';
+          const barPct = secs > 0 ? Math.max(2, (secs / maxSecs) * 100) : 0;
+          const sharePct = totalSecs > 0 ? ((secs / totalSecs) * 100).toFixed(1) : '0.0';
           const canJump = it.firstLine >= 0;
           const row = document.createElement(canJump ? 'button' : 'div');
           if (canJump) row.type = 'button';
@@ -7926,8 +8712,8 @@
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="font-mono font-semibold text-primary truncate">${escapeHtml(it.name)}</span>
                 <span class="font-mono text-[11px] shrink-0 text-secondary">
-                  <b class="text-primary">${it.actionLines}</b> line${it.actionLines === 1 ? '' : 's'}
-                  <span class="text-muted">· ${sharePct}% · ${it.scenes} sc</span>
+                  <b class="text-primary">${formatDuration(secs)}</b>
+                  <span class="text-muted">· ${sharePct}% · ${it.actionLines} line${it.actionLines === 1 ? '' : 's'} · ${it.scenes} sc</span>
                 </span>
               </div>
               <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--border-subtle)">
@@ -7939,7 +8725,7 @@
             const sampleHtml = it.samples.length
               ? `<div class="mt-1 text-[10.5px] text-muted italic">"${escapeHtml(it.samples[0])}"</div>`
               : '';
-            const tip = `<div class="font-semibold">${escapeHtml(it.name)}</div><div class="text-secondary font-mono">${it.actionLines} action line${it.actionLines === 1 ? '' : 's'} · ${it.actionWords} words · ${it.scenes} scene${it.scenes === 1 ? '' : 's'}</div>${sampleHtml}`;
+            const tip = `<div class="font-semibold">${escapeHtml(it.name)}</div><div class="text-secondary font-mono">${formatDuration(secs)} (${sharePct}%) · ${it.actionLines} line${it.actionLines === 1 ? '' : 's'} · ${it.actionWords} words · ${it.scenes} scene${it.scenes === 1 ? '' : 's'}</div>${sampleHtml}`;
             row.addEventListener('mouseenter', (e) => showTooltip(e, tip));
             row.addEventListener('mousemove', moveTooltip);
             row.addEventListener('mouseleave', hideTooltip);
@@ -9167,6 +9953,7 @@ FADE OUT.`;
 
         renderOutline();
         renderAssistPanel();
+        scheduleHarperPass();
         updateGoalDisplay();
 
         if (state.view === 'preview') {
@@ -9248,6 +10035,10 @@ FADE OUT.`;
         $('stab-outline').classList.toggle('hidden', tab !== 'outline');
         $('stab-assist').classList.toggle('hidden', tab !== 'assist');
         $('stab-settings').classList.toggle('hidden', tab !== 'settings');
+        if (tab === 'assist' && state.sidebarOpen) {
+          renderAssistPanel();
+          if (!harperReady && !harperLoading) initHarperEngine();
+        }
       }
 
       function toggleSidebar(force = null) {
@@ -9258,6 +10049,7 @@ FADE OUT.`;
         } else {
           els.sidebar.classList.toggle('hidden', !state.sidebarOpen);
         }
+        if (state.sidebarOpen && state.sidebarTab === 'assist') renderAssistPanel();
         if (state.view === 'analytics' || state.view === 'split') {
           setTimeout(renderAllAnalytics, 180);
         }
@@ -9305,11 +10097,15 @@ FADE OUT.`;
           scheduleActiveLineHighlight();
           scheduleAutocomplete();
 
+          // Cancel any in-flight/pending Harper pass immediately so rapid typing/backspacing stays 60fps
+          clearTimeout(state.harperTimer);
+          state.harperRunId++;
+
           schedulePersist();
           const len = val.length;
           const delay = state.view === 'split'
-            ? (len > 40000 ? 450 : 300)
-            : (len > 60000 ? 420 : (len > 20000 ? 280 : 200));
+            ? (len > 40000 ? 600 : 380)
+            : (len > 60000 ? 550 : (len > 20000 ? 380 : 280));
           clearTimeout(state.parseTimer);
           state.parseTimer = setTimeout(runFullParseAndRender, delay);
         });
@@ -9643,6 +10439,7 @@ FADE OUT.`;
             state.settings.spellLang = e.target.value;
             persistNow();
             ensureSpellLang(e.target.value);
+            syncHarperDialect(e.target.value);
           });
         }
         if ($('assist-allow-slang')) {
@@ -9650,6 +10447,7 @@ FADE OUT.`;
             state.settings.allowSlang = e.target.checked;
             persistNow();
             runFullParseAndRender();
+            syncHarperCustomDict(e.target.checked).then(() => scheduleHarperPass(20));
           });
         }
         els.btnFixAllContd.addEventListener('click', () => {
