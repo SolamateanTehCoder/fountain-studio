@@ -835,19 +835,32 @@
 
       <!-- EDITOR PANE -->
       <section id="pane-editor" class="flex-1 flex flex-col min-w-0 min-h-0 relative surface-app">
-        <!-- Built-in Search Bar (Ctrl+F / Cmd+F) -->
-        <div id="search-bar" class="hidden absolute top-3 right-5 z-20 surface-card border border-strong rounded-xl shadow-2xl p-2 flex items-center gap-1.5">
-          <input id="search-input" type="text" placeholder="Find in script..." class="w-44 sm:w-56 text-xs px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle focus-accent text-primary" />
-          <span id="search-count" class="text-[11px] font-mono text-muted px-1.5 min-w-[48px] text-center">0/0</span>
-          <button id="search-prev" title="Previous (Shift+Enter)" class="p-1.5 rounded-md surface-elevated hover:bg-white/10 text-secondary">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
-          </button>
-          <button id="search-next" title="Next (Enter)" class="p-1.5 rounded-md surface-elevated hover:bg-white/10 text-secondary">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-          </button>
-          <button id="search-close" title="Close (Esc)" class="p-1.5 rounded-md hover:bg-white/10 text-muted hover:text-primary">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-          </button>
+        <!-- Built-in Find & Replace Bar (Ctrl+F / Ctrl+H) -->
+        <div id="search-bar" class="hidden absolute top-3 right-5 z-20 surface-card border border-strong rounded-xl shadow-2xl p-2 space-y-1.5 min-w-[300px] sm:min-w-[390px]">
+          <div class="flex items-center gap-1">
+            <button id="search-toggle-replace" type="button" title="Toggle Replace (Ctrl+H)" class="p-1.5 rounded-md surface-elevated hover:bg-white/10 text-secondary shrink-0 transition">
+              <svg id="search-chevron" class="w-3 h-3 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+            <input id="search-input" type="text" placeholder="Find in script..." spellcheck="false" autocomplete="off" class="flex-1 min-w-[110px] text-xs px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle focus-accent text-primary" />
+            <button id="search-opt-case" type="button" title="Match Case" class="px-1.5 py-1 rounded-md border border-subtle surface-elevated text-[11px] font-mono font-semibold text-secondary hover:text-primary transition shrink-0">Aa</button>
+            <button id="search-opt-word" type="button" title="Whole Word" class="px-1.5 py-1 rounded-md border border-subtle surface-elevated text-[11px] font-mono font-semibold text-secondary hover:text-primary transition shrink-0">ab</button>
+            <button id="search-opt-regex" type="button" title="Use Regular Expression" class="px-1.5 py-1 rounded-md border border-subtle surface-elevated text-[11px] font-mono font-semibold text-secondary hover:text-primary transition shrink-0">.*</button>
+            <span id="search-count" class="text-[11px] font-mono text-muted px-1 min-w-[44px] text-center shrink-0">0/0</span>
+            <button id="search-prev" type="button" title="Previous (Shift+Enter / Shift+F3)" class="p-1.5 rounded-md surface-elevated hover:bg-white/10 text-secondary shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+            </button>
+            <button id="search-next" type="button" title="Next (Enter / F3)" class="p-1.5 rounded-md surface-elevated hover:bg-white/10 text-secondary shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <button id="search-close" type="button" title="Close (Esc)" class="p-1.5 rounded-md hover:bg-white/10 text-muted hover:text-primary shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div id="replace-row" class="hidden flex items-center gap-1 pl-7">
+            <input id="replace-input" type="text" placeholder="Replace with..." spellcheck="false" autocomplete="off" class="flex-1 min-w-[110px] text-xs px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle focus-accent text-primary" />
+            <button id="btn-replace-one" type="button" title="Replace current match (Enter)" class="px-2.5 py-1.5 rounded-lg surface-elevated border border-subtle hover-accent-border text-[11px] font-semibold text-primary shrink-0 transition">Replace</button>
+            <button id="btn-replace-all" type="button" title="Replace all matches (Ctrl+Enter)" class="px-2.5 py-1.5 rounded-lg accent-bg hover:opacity-90 text-[11px] font-semibold shrink-0 transition">All</button>
+          </div>
         </div>
 
         <!-- Gutter + Textarea Wrapper -->
@@ -1736,6 +1749,12 @@
         harperShowAll: false,
         searchMatches: [],
         searchIdx: -1,
+        searchCase: false,
+        searchWord: false,
+        searchRegex: false,
+        searchReplaceOpen: false,
+        lastInputLen: 0,
+        synChunkMeta: [],
         sceneLenMetric: 'pages',
         balanceMode: 'page',
         charShareMetric: 'time',
@@ -5281,7 +5300,7 @@
         });
       }
 
-      // Fast chunked Fountain syntax highlighter — only patches dirty 64-line chunks!
+      // Fast chunked Fountain syntax highlighter — skips untouched 64-line chunks entirely (Notepad++ Air speed!)
       function renderSyntaxHighlight(force = false) {
         if (!state.settings.syntaxHighlight) return;
         if (state.view === 'analytics' || state.view === 'health' || state.view === 'preview') return;
@@ -5293,141 +5312,157 @@
         if (!val) {
           state.synChunkHtml = [];
           state.synChunkEls = [];
+          state.synChunkMeta = [];
           els.backdrop.innerHTML = '';
           return;
         }
 
         const lines = val.split('\n');
         const n = lines.length;
-        const out = new Array(n);
-        let inTitlePage = n > 0 && SY_TITLE_RE.test(lines[0]);
-        let inDialogue = false;
-        let inBoneyard = false;
-
-        for (let i = 0; i < n; i++) {
-          const raw = lines[i];
-          const trimmed = raw.trim();
-          let cls = 'sy-act';
-          let html;
-
-          if (inBoneyard) {
-            cls = 'sy-bone';
-            html = escapeHtml(raw);
-            if (raw.indexOf('*/') !== -1) inBoneyard = false;
-          } else if (trimmed.startsWith('/*')) {
-            cls = 'sy-bone';
-            html = escapeHtml(raw);
-            if (raw.indexOf('*/', 2) === -1) inBoneyard = true;
-          } else if (inTitlePage) {
-            if (trimmed === '') {
-              inTitlePage = false;
-              html = '';
-            } else {
-              cls = 'sy-title';
-              html = escapeHtml(raw);
-            }
-          } else if (trimmed === '') {
-            inDialogue = false;
-            html = '';
-          } else if (trimmed[0] === '=' && SY_PB_RE.test(trimmed)) {
-            inDialogue = false;
-            cls = 'sy-pb';
-            html = escapeHtml(raw);
-          } else if (trimmed[0] === '#') {
-            inDialogue = false;
-            cls = 'sy-sec';
-            html = escapeHtml(raw);
-          } else if (trimmed[0] === '=') {
-            inDialogue = false;
-            cls = 'sy-syn';
-            html = escapeHtml(raw);
-          } else if (trimmed[0] === '[' && trimmed.startsWith('[[') && trimmed.endsWith(']]')) {
-            cls = 'sy-note';
-            html = escapeHtml(raw);
-          } else if (trimmed[0] === '>' && trimmed.endsWith('<') && trimmed.length > 2) {
-            inDialogue = false;
-            cls = 'sy-cent';
-            html = formatInlineFountain(raw);
-          } else if (trimmed[0] === '>') {
-            inDialogue = false;
-            cls = 'sy-trans';
-            html = escapeHtml(raw);
-          } else {
-            const prevBlank = i === 0 || lines[i - 1].trim() === '';
-            const nextBlank = i + 1 >= n || lines[i + 1].trim() === '';
-
-            if (trimmed[0] === '.' && trimmed[1] !== '.' && trimmed.length > 1) {
-              inDialogue = false;
-              cls = 'sy-slug';
-              html = escapeHtml(raw);
-            } else if (prevBlank && SY_SLUG_RE.test(trimmed)) {
-              inDialogue = false;
-              cls = 'sy-slug';
-              html = escapeHtml(raw);
-            } else if (!inDialogue && prevBlank && nextBlank && SY_TRANS_RE.test(trimmed)) {
-              cls = 'sy-trans';
-              html = escapeHtml(raw);
-            } else if (!inDialogue && prevBlank && !nextBlank && (trimmed[0] === '@' || (SY_CHAR_RE.test(trimmed) && /[A-Z]/.test(trimmed)))) {
-              inDialogue = true;
-              cls = 'sy-char';
-              html = escapeHtml(raw);
-            } else if (inDialogue && trimmed[0] === '(' && trimmed.endsWith(')')) {
-              cls = 'sy-paren';
-              html = escapeHtml(raw);
-            } else if (inDialogue) {
-              cls = 'sy-dial';
-              html = formatInlineFountain(raw);
-            } else {
-              cls = 'sy-act';
-              html = formatInlineFountain(raw);
-            }
-          }
-
-          out[i] = cls === 'sy-act' && !html ? '' : `<span class="${cls}">${html}</span>`;
-        }
-
-        // Patch only chunks whose rendered HTML changed (avoids tearing down whole DOM!)
         const numChunks = Math.ceil(n / SYN_CHUNK_SIZE);
-        if (force || state.synChunkEls.length === 0) {
-          const frag = document.createDocumentFragment();
+        const fullRebuild = force || state.synChunkEls.length === 0 || !Array.isArray(state.synChunkMeta);
+        if (fullRebuild) {
           state.synChunkHtml = new Array(numChunks);
           state.synChunkEls = new Array(numChunks);
-          for (let c = 0; c < numChunks; c++) {
-            const start = c * SYN_CHUNK_SIZE;
-            const end = Math.min(n, start + SYN_CHUNK_SIZE);
-            const chunkStr = out.slice(start, end).join('\n') + '\n';
-            const span = document.createElement('span');
-            span.innerHTML = chunkStr;
-            state.synChunkHtml[c] = chunkStr;
-            state.synChunkEls[c] = span;
-            frag.appendChild(span);
-          }
-          els.backdrop.innerHTML = '';
-          els.backdrop.appendChild(frag);
+          state.synChunkMeta = new Array(numChunks);
         } else {
-          // Grow chunks if script grew
           while (state.synChunkEls.length < numChunks) {
             const span = document.createElement('span');
             els.backdrop.appendChild(span);
             state.synChunkEls.push(span);
             state.synChunkHtml.push('');
+            state.synChunkMeta.push(null);
           }
-          // Shrink chunks if script shrank
           while (state.synChunkEls.length > numChunks) {
             const old = state.synChunkEls.pop();
             state.synChunkHtml.pop();
+            state.synChunkMeta.pop();
             if (old && old.remove) old.remove();
           }
-          // Update ONLY dirty chunks
-          for (let c = 0; c < numChunks; c++) {
-            const start = c * SYN_CHUNK_SIZE;
-            const end = Math.min(n, start + SYN_CHUNK_SIZE);
-            const chunkStr = out.slice(start, end).join('\n') + '\n';
-            if (chunkStr !== state.synChunkHtml[c]) {
-              state.synChunkHtml[c] = chunkStr;
-              state.synChunkEls[c].innerHTML = chunkStr;
-            }
+        }
+
+        const frag = fullRebuild ? document.createDocumentFragment() : null;
+        let inTitlePage = n > 0 && SY_TITLE_RE.test(lines[0]);
+        let inDialogue = false;
+        let inBoneyard = false;
+
+        for (let c = 0; c < numChunks; c++) {
+          const start = c * SYN_CHUNK_SIZE;
+          const end = Math.min(n, start + SYN_CHUNK_SIZE);
+          const prevLineBlank = start === 0 || lines[start - 1].trim() === '';
+          const nextLineBlank = end >= n || lines[end].trim() === '';
+          const entryState = (inTitlePage ? 16 : 0) | (inBoneyard ? 8 : 0) | (inDialogue ? 4 : 0) | (prevLineBlank ? 2 : 0) | (nextLineBlank ? 1 : 0);
+          const rawKey = lines.slice(start, end).join('\n');
+          const prevMeta = !fullRebuild ? state.synChunkMeta[c] : null;
+
+          // Skip entire 64-line chunk if neither its text nor entry parser state changed
+          if (prevMeta && prevMeta.inState === entryState && prevMeta.rawKey === rawKey) {
+            inTitlePage = !!(prevMeta.outState & 4);
+            inBoneyard = !!(prevMeta.outState & 2);
+            inDialogue = !!(prevMeta.outState & 1);
+            continue;
           }
+
+          const out = new Array(end - start);
+          for (let i = start; i < end; i++) {
+            const raw = lines[i];
+            const trimmed = raw.trim();
+            let cls = 'sy-act';
+            let html;
+
+            if (inBoneyard) {
+              cls = 'sy-bone';
+              html = escapeHtml(raw);
+              if (raw.indexOf('*/') !== -1) inBoneyard = false;
+            } else if (trimmed.startsWith('/*')) {
+              cls = 'sy-bone';
+              html = escapeHtml(raw);
+              if (raw.indexOf('*/', 2) === -1) inBoneyard = true;
+            } else if (inTitlePage) {
+              if (trimmed === '') {
+                inTitlePage = false;
+                html = '';
+              } else {
+                cls = 'sy-title';
+                html = escapeHtml(raw);
+              }
+            } else if (trimmed === '') {
+              inDialogue = false;
+              html = '';
+            } else if (trimmed[0] === '=' && SY_PB_RE.test(trimmed)) {
+              inDialogue = false;
+              cls = 'sy-pb';
+              html = escapeHtml(raw);
+            } else if (trimmed[0] === '#') {
+              inDialogue = false;
+              cls = 'sy-sec';
+              html = escapeHtml(raw);
+            } else if (trimmed[0] === '=') {
+              inDialogue = false;
+              cls = 'sy-syn';
+              html = escapeHtml(raw);
+            } else if (trimmed[0] === '[' && trimmed.startsWith('[[') && trimmed.endsWith(']]')) {
+              cls = 'sy-note';
+              html = escapeHtml(raw);
+            } else if (trimmed[0] === '>' && trimmed.endsWith('<') && trimmed.length > 2) {
+              inDialogue = false;
+              cls = 'sy-cent';
+              html = formatInlineFountain(raw);
+            } else if (trimmed[0] === '>') {
+              inDialogue = false;
+              cls = 'sy-trans';
+              html = escapeHtml(raw);
+            } else {
+              const prevBlank = i === 0 || lines[i - 1].trim() === '';
+              const nextBlank = i + 1 >= n || lines[i + 1].trim() === '';
+
+              if (trimmed[0] === '.' && trimmed[1] !== '.' && trimmed.length > 1) {
+                inDialogue = false;
+                cls = 'sy-slug';
+                html = escapeHtml(raw);
+              } else if (prevBlank && SY_SLUG_RE.test(trimmed)) {
+                inDialogue = false;
+                cls = 'sy-slug';
+                html = escapeHtml(raw);
+              } else if (!inDialogue && prevBlank && nextBlank && SY_TRANS_RE.test(trimmed)) {
+                cls = 'sy-trans';
+                html = escapeHtml(raw);
+              } else if (!inDialogue && prevBlank && !nextBlank && (trimmed[0] === '@' || (SY_CHAR_RE.test(trimmed) && /[A-Z]/.test(trimmed)))) {
+                inDialogue = true;
+                cls = 'sy-char';
+                html = escapeHtml(raw);
+              } else if (inDialogue && trimmed[0] === '(' && trimmed.endsWith(')')) {
+                cls = 'sy-paren';
+                html = escapeHtml(raw);
+              } else if (inDialogue) {
+                cls = 'sy-dial';
+                html = formatInlineFountain(raw);
+              } else {
+                cls = 'sy-act';
+                html = formatInlineFountain(raw);
+              }
+            }
+            out[i - start] = cls === 'sy-act' && !html ? '' : `<span class="${cls}">${html}</span>`;
+          }
+
+          const outState = (inTitlePage ? 4 : 0) | (inBoneyard ? 2 : 0) | (inDialogue ? 1 : 0);
+          const chunkStr = out.join('\n') + '\n';
+          state.synChunkMeta[c] = { inState: entryState, outState, rawKey };
+          if (fullRebuild) {
+            const span = document.createElement('span');
+            span.innerHTML = chunkStr;
+            state.synChunkHtml[c] = chunkStr;
+            state.synChunkEls[c] = span;
+            frag.appendChild(span);
+          } else if (chunkStr !== state.synChunkHtml[c]) {
+            state.synChunkHtml[c] = chunkStr;
+            state.synChunkEls[c].innerHTML = chunkStr;
+          }
+        }
+
+        if (fullRebuild) {
+          els.backdrop.innerHTML = '';
+          els.backdrop.appendChild(frag);
         }
 
         els.backdrop.scrollTop = els.editor.scrollTop;
@@ -5496,36 +5531,183 @@
         setTimeout(() => els.lineHighlight.classList.remove('flash'), 750);
       }
 
-      // Search logic that NEVER steals focus or alters textarea selection while typing
-      function runSearch(jumpFirst = true) {
+      // Notepad++-grade Find & Replace (exact substring offsets, Case / Whole Word / Regex, Undo-safe Replace)
+      function buildSearchRegex(query) {
+        if (!query) return null;
+        let pattern = state.searchRegex ? query : escapeRegex(query);
+        if (state.searchWord) pattern = `\\b(?:${pattern})\\b`;
+        const flags = state.searchCase ? 'g' : 'gi';
+        return new RegExp(pattern, flags);
+      }
+
+      function scrollToSearchMatch(match, focusEditor = false) {
+        if (!match) return;
+        const lh = getLineHeightPx();
+        const padTop = 16;
+        const stageH = state.cachedStageHeight || els.editorStage.clientHeight || 600;
+        const targetScroll = Math.max(0, (match.lineIndex * lh) + padTop - (stageH / 3));
+        if (focusEditor) {
+          els.editor.focus();
+          els.editor.setSelectionRange(match.start, match.end);
+        }
+        els.editor.scrollTop = targetScroll;
+        syncEditorScroll();
+        updateActiveLineHighlight(match.lineIndex, true);
+        els.lineHighlight.classList.remove('flash');
+        void els.lineHighlight.offsetWidth;
+        els.lineHighlight.classList.add('flash');
+        setTimeout(() => els.lineHighlight.classList.remove('flash'), 650);
+      }
+
+      function syncSearchOptionButtons() {
+        const setOpt = (id, on) => {
+          const el = $(id);
+          if (!el) return;
+          el.classList.toggle('accent-bg', on);
+          el.classList.toggle('border-transparent', on);
+          el.classList.toggle('surface-elevated', !on);
+          el.classList.toggle('text-secondary', !on);
+          el.classList.toggle('border-subtle', !on);
+        };
+        setOpt('search-opt-case', state.searchCase);
+        setOpt('search-opt-word', state.searchWord);
+        setOpt('search-opt-regex', state.searchRegex);
+        const rr = $('replace-row');
+        const chev = $('search-chevron');
+        if (rr) rr.classList.toggle('hidden', !state.searchReplaceOpen);
+        if (chev) chev.style.transform = state.searchReplaceOpen ? 'rotate(90deg)' : '';
+      }
+
+      function openSearchBar(showReplace = false) {
+        els.searchBar.classList.remove('hidden');
+        if (showReplace) state.searchReplaceOpen = true;
+        syncSearchOptionButtons();
+        // Auto-fill with single-line selection just like Notepad++
+        const selStart = els.editor.selectionStart;
+        const selEnd = els.editor.selectionEnd;
+        if (selStart !== selEnd) {
+          const sel = els.editor.value.slice(selStart, selEnd);
+          if (sel && !sel.includes('\n') && sel.length <= 120) {
+            els.searchInput.value = sel;
+          }
+        }
+        els.searchInput.focus();
+        els.searchInput.select();
+        runSearch(false);
+      }
+
+      function runSearch(jumpFirst = true, preferredOffset = null) {
         const q = els.searchInput.value;
         state.searchMatches = [];
         state.searchIdx = -1;
+        els.searchInput.classList.remove('border-rose-500');
         if (!q) {
           els.searchCount.textContent = '0/0';
           return;
         }
-        const lines = els.editor.value.split('\n');
-        const lowerQ = q.toLowerCase();
-        lines.forEach((l, idx) => {
-          if (l.toLowerCase().includes(lowerQ)) state.searchMatches.push(idx);
-        });
+        let re;
+        try {
+          re = buildSearchRegex(q);
+        } catch (_) {
+          els.searchInput.classList.add('border-rose-500');
+          els.searchCount.textContent = 'Err';
+          return;
+        }
+        const val = els.editor.value;
+        let m;
+        let lineIdx = 0;
+        let scanPos = 0;
+        const MAX_MATCHES = 5000;
+        while ((m = re.exec(val)) !== null && state.searchMatches.length < MAX_MATCHES) {
+          if (m[0].length === 0) { re.lastIndex++; continue; }
+          while (scanPos < m.index) {
+            const nl = val.indexOf('\n', scanPos);
+            if (nl === -1 || nl >= m.index) break;
+            lineIdx++;
+            scanPos = nl + 1;
+          }
+          state.searchMatches.push({ start: m.index, end: m.index + m[0].length, lineIndex: lineIdx });
+        }
         if (state.searchMatches.length === 0) {
           els.searchCount.textContent = '0/0';
           return;
         }
-        state.searchIdx = 0;
-        els.searchCount.textContent = `1/${state.searchMatches.length}`;
+        if (preferredOffset !== null) {
+          const foundIdx = state.searchMatches.findIndex(mt => mt.start >= preferredOffset);
+          state.searchIdx = foundIdx >= 0 ? foundIdx : 0;
+        } else {
+          state.searchIdx = 0;
+        }
+        const capMark = state.searchMatches.length >= MAX_MATCHES ? '+' : '';
+        els.searchCount.textContent = `${state.searchIdx + 1}/${state.searchMatches.length}${capMark}`;
         if (jumpFirst) {
-          scrollToLine(state.searchMatches[0], { focusEditor: false, setSelection: false });
+          scrollToSearchMatch(state.searchMatches[state.searchIdx], false);
         }
       }
 
-      function stepSearch(dir) {
-        if (!state.searchMatches.length) return;
+      function stepSearch(dir, focusEditor = false) {
+        if (!state.searchMatches.length) {
+          runSearch(true);
+          return;
+        }
         state.searchIdx = (state.searchIdx + dir + state.searchMatches.length) % state.searchMatches.length;
         els.searchCount.textContent = `${state.searchIdx + 1}/${state.searchMatches.length}`;
-        scrollToLine(state.searchMatches[state.searchIdx], { focusEditor: false, setSelection: false });
+        scrollToSearchMatch(state.searchMatches[state.searchIdx], focusEditor);
+      }
+
+      function replaceCurrentMatch() {
+        const q = els.searchInput.value;
+        if (!q) return;
+        if (!state.searchMatches.length) { runSearch(false); if (!state.searchMatches.length) return; }
+        const idx = state.searchIdx >= 0 ? state.searchIdx : 0;
+        const match = state.searchMatches[idx];
+        const repRaw = $('replace-input') ? $('replace-input').value : '';
+        let replacement = repRaw;
+        if (state.searchRegex) {
+          try {
+            const singleRe = new RegExp(state.searchWord ? `\\b(?:${q})\\b` : q, state.searchCase ? '' : 'i');
+            replacement = els.editor.value.slice(match.start, match.end).replace(singleRe, repRaw);
+          } catch (_) {
+            showToast('Invalid regular expression', 'error');
+            return;
+          }
+        }
+        insertTextAtRange(match.start, match.end, replacement, match.start, match.start + replacement.length);
+        runSearch(true, match.start + replacement.length);
+      }
+
+      function replaceAllMatches() {
+        const q = els.searchInput.value;
+        if (!q) return;
+        let re;
+        try {
+          re = buildSearchRegex(q);
+        } catch (_) {
+          showToast('Invalid regular expression', 'error');
+          return;
+        }
+        const val = els.editor.value;
+        const repRaw = $('replace-input') ? $('replace-input').value : '';
+        let count = 0;
+        const nextVal = val.replace(re, (...args) => {
+          count++;
+          if (!state.searchRegex) return repRaw;
+          // Support $&, $1, $2... in regex replace
+          const full = args[0];
+          return repRaw.replace(/\$(\$|&|\d{1,2})/g, (_, tok) => {
+            if (tok === '$') return '$';
+            if (tok === '&') return full;
+            const g = Number(tok);
+            return g >= 1 && g < args.length - 2 ? (args[g] ?? '') : '';
+          });
+        });
+        if (count === 0) {
+          showToast('No matches to replace');
+          return;
+        }
+        insertTextAtRange(0, val.length, nextVal, 0, 0);
+        runSearch(false);
+        showToast(`Replaced ${count} occurrence${count === 1 ? '' : 's'} (Ctrl+Z to undo)`);
       }
 
       // =========================================================================
@@ -10155,9 +10337,13 @@ FADE OUT.`;
 
           schedulePersist();
           const len = val.length;
-          const delay = state.view === 'split'
-            ? (len > 40000 ? 600 : 380)
-            : (len > 60000 ? 550 : (len > 20000 ? 380 : 280));
+          const isBulkEdit = Math.abs(len - (state.lastInputLen || 0)) > 200;
+          state.lastInputLen = len;
+          const delay = isBulkEdit
+            ? 420
+            : state.view === 'split'
+              ? (len > 40000 ? 600 : 380)
+              : (len > 60000 ? 550 : (len > 20000 ? 380 : 280));
           clearTimeout(state.parseTimer);
           state.parseTimer = setTimeout(runFullParseAndRender, delay);
         });
@@ -10324,14 +10510,20 @@ FADE OUT.`;
           }
         });
 
-        // Global keyboard shortcut for Ctrl/Cmd + F
+        // Global keyboard shortcuts: Ctrl/Cmd+F (Find), Ctrl/Cmd+H (Replace), F3 / Shift+F3
         window.addEventListener('keydown', (e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+          const mod = e.ctrlKey || e.metaKey;
+          const k = e.key.toLowerCase();
+          if (mod && k === 'f') {
             e.preventDefault();
-            els.searchBar.classList.remove('hidden');
-            els.searchInput.focus();
-            els.searchInput.select();
-            runSearch(false);
+            openSearchBar(false);
+          } else if (mod && k === 'h') {
+            e.preventDefault();
+            openSearchBar(true);
+          } else if (e.key === 'F3') {
+            e.preventDefault();
+            if (els.searchBar.classList.contains('hidden')) openSearchBar(false);
+            else stepSearch(e.shiftKey ? -1 : 1, true);
           } else if (e.key === 'Escape') {
             if (!els.detailModal.classList.contains('hidden')) {
               els.detailModal.classList.add('hidden');
@@ -10343,23 +10535,54 @@ FADE OUT.`;
           }
         });
 
-        // Search bar controls
+        // Search & Replace bar controls
         els.btnFind.addEventListener('click', () => {
-          els.searchBar.classList.toggle('hidden');
-          if (!els.searchBar.classList.contains('hidden')) {
-            els.searchInput.focus();
-            els.searchInput.select();
+          if (els.searchBar.classList.contains('hidden')) openSearchBar(false);
+          else {
+            els.searchBar.classList.add('hidden');
+            els.editor.focus();
           }
+        });
+        if ($('search-toggle-replace')) {
+          $('search-toggle-replace').addEventListener('click', () => {
+            state.searchReplaceOpen = !state.searchReplaceOpen;
+            syncSearchOptionButtons();
+            if (state.searchReplaceOpen && $('replace-input')) $('replace-input').focus();
+          });
+        }
+        ['search-opt-case', 'search-opt-word', 'search-opt-regex'].forEach((id) => {
+          const el = $(id);
+          if (!el) return;
+          el.addEventListener('click', () => {
+            if (id === 'search-opt-case') state.searchCase = !state.searchCase;
+            else if (id === 'search-opt-word') state.searchWord = !state.searchWord;
+            else state.searchRegex = !state.searchRegex;
+            syncSearchOptionButtons();
+            runSearch(true);
+          });
         });
         els.searchInput.addEventListener('input', () => runSearch(true));
         els.searchInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            stepSearch(e.shiftKey ? -1 : 1);
+            stepSearch(e.shiftKey ? -1 : 1, false);
           }
         });
-        els.searchPrev.addEventListener('click', () => stepSearch(-1));
-        els.searchNext.addEventListener('click', () => stepSearch(1));
+        if ($('replace-input')) {
+          $('replace-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              replaceAllMatches();
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              replaceCurrentMatch();
+            }
+          });
+        }
+        if ($('btn-replace-one')) $('btn-replace-one').addEventListener('click', replaceCurrentMatch);
+        if ($('btn-replace-all')) $('btn-replace-all').addEventListener('click', replaceAllMatches);
+        els.searchPrev.addEventListener('click', () => stepSearch(-1, false));
+        els.searchNext.addEventListener('click', () => stepSearch(1, false));
         els.searchClose.addEventListener('click', () => {
           els.searchBar.classList.add('hidden');
           els.editor.focus();
