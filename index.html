@@ -594,17 +594,87 @@
             <span id="assist-proof-count" class="text-[11px] text-muted">0 issues</span>
           </div>
           <div class="flex items-center justify-between gap-2 mb-2 text-[11px]">
-            <select id="assist-spell-lang" title="English dialect for grammar &amp; spellcheck (per script)" class="px-2 py-1 rounded-lg surface-elevated border border-subtle focus-accent text-primary text-[11px]">
-              <option value="en_US">American (US)</option>
-              <option value="en_GB">British (UK)</option>
-              <option value="en_CA">Canadian (CA)</option>
-              <option value="en_AU">Australian (AU)</option>
-              <option value="en_IN">Indian (IN)</option>
+            <select id="assist-spell-lang" title="Language or dialect for grammar &amp; spellcheck (per script)" class="flex-1 min-w-0 px-2 py-1 rounded-lg surface-elevated border border-subtle focus-accent text-primary text-[11px]">
+              <optgroup label="English Dialects">
+                <option value="en_US">English (US)</option>
+                <option value="en_GB">English (UK)</option>
+                <option value="en_CA">English (Canada)</option>
+                <option value="en_AU">English (Australia)</option>
+                <option value="en_IN">English (India)</option>
+                <option value="en_ZA">English (South Africa)</option>
+                <option value="en_NZ">English (New Zealand)</option>
+              </optgroup>
+              <optgroup label="World Languages">
+                <option value="auto">Auto (Basic rules)</option>
+                <option value="es">Spanish (Español)</option>
+                <option value="es_AR">Spanish (Argentina)</option>
+                <option value="fr">French (Français)</option>
+                <option value="fr_CA">French (Canada)</option>
+                <option value="fr_CH">French (Switzerland)</option>
+                <option value="fr_BE">French (Belgium)</option>
+                <option value="de_DE">German (Deutsch)</option>
+                <option value="de_AT">German (Austria)</option>
+                <option value="de_CH">German (Switzerland)</option>
+                <option value="pt_BR">Portuguese (Brazil)</option>
+                <option value="pt_PT">Portuguese (Portugal)</option>
+                <option value="it">Italian (Italiano)</option>
+                <option value="nl">Dutch (Nederlands)</option>
+                <option value="nl_BE">Dutch (Belgium)</option>
+                <option value="pl">Polish (Polski)</option>
+                <option value="ru">Russian (Русский)</option>
+                <option value="uk">Ukrainian (Українська)</option>
+                <option value="sv">Swedish (Svenska)</option>
+                <option value="da">Danish (Dansk)</option>
+                <option value="nb">Norwegian (Norsk)</option>
+                <option value="tr">Turkish (Türkçe)</option>
+                <option value="ca">Catalan (Català)</option>
+                <option value="ro">Romanian (Română)</option>
+                <option value="cs">Czech (Čeština)</option>
+                <option value="sk">Slovak (Rules only)</option>
+                <option value="sl">Slovenian (Rules only)</option>
+                <option value="el">Greek (Ελληνικά)</option>
+                <option value="hu">Hungarian (Magyar)</option>
+                <option value="ar">Arabic (Rules only)</option>
+                <option value="fa">Persian (Rules only)</option>
+                <option value="hi">Hindi (Rules only)</option>
+                <option value="ta">Tamil (Rules only)</option>
+                <option value="tl">Tagalog (Rules only)</option>
+                <option value="ja">Japanese (Rules only)</option>
+                <option value="zh_CN">Chinese Simplified (Rules only)</option>
+              </optgroup>
             </select>
             <label class="flex items-center gap-1.5 cursor-pointer text-secondary select-none whitespace-nowrap">
               <input id="assist-allow-slang" type="checkbox" class="w-3.5 h-3.5" />
               <span>Allow slang</span>
             </label>
+          </div>
+          <div class="flex items-center gap-1.5 mb-2">
+            <button id="btn-ai-check" type="button" title="Run Grammarly-style neural grammar check 100% client-side in your browser (select text for instant check)" class="flex-1 py-1 px-2 rounded-lg accent-soft hover:opacity-90 text-[11px] font-semibold transition whitespace-nowrap">Local AI Check</button>
+            <button id="btn-proof-stop" type="button" class="hidden py-1 px-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 text-[11px] font-semibold transition">Stop</button>
+            <button id="btn-proof-engines" type="button" title="Choose client-side browser model" class="py-1 px-2 rounded-lg surface-elevated border border-subtle hover-accent-border text-[11px] text-secondary transition whitespace-nowrap">Model ▾</button>
+          </div>
+          <div id="assist-external-status" class="hidden text-[10.5px] text-muted mb-1 px-0.5"></div>
+          <div id="assist-external-progress-wrap" class="hidden h-1.5 w-full rounded-full surface-elevated overflow-hidden mb-2">
+            <div id="assist-external-progress-bar" class="h-full rounded-full accent-bg transition-all duration-150" style="width:0%"></div>
+          </div>
+          <div id="assist-engines-panel" class="hidden surface-card border border-subtle rounded-xl p-2.5 mb-2 space-y-2 text-[11px]">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-semibold text-secondary">In-Browser Grammar Model</span>
+              <span id="prov-chrome-badge" class="text-[10px] text-muted"></span>
+            </div>
+            <select id="prov-local-model" class="w-full px-2 py-1 rounded-md surface-elevated border border-subtle focus-accent text-primary text-[11px]">
+              <option value="auto">Auto (Chrome On-Device, else CoEdIT-Small)</option>
+              <option value="coedit-small">CoEdIT-Small INT8 (~90 MB, fast, EN)</option>
+              <option value="t5-base">T5-Base Grammar INT8 (~239 MB, EN)</option>
+              <option value="chrome">Chrome On-Device Proofreader only</option>
+            </select>
+            <div class="text-[10px] text-muted leading-snug">
+              100% client-side. Your script never leaves your device. Neural models download once into browser cache (no server, no API key, no Ollama). Compact models are English-focused and work best on selection or short scenes.
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span id="prov-model-cache-note" class="text-[10px] text-muted">Not loaded yet</span>
+              <button id="btn-prov-clear-ext" type="button" class="shrink-0 text-[10.5px] text-rose-400 hover:underline">Clear hits</button>
+            </div>
           </div>
           <div id="assist-proof-list" class="space-y-2 text-xs"></div>
         </div>
@@ -1167,7 +1237,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="surface-card border border-subtle rounded-2xl p-4">
             <h2 class="text-sm font-semibold">Script DNA Radar</h2>
-            <p class="text-xs text-muted mb-2">6-axis profile of your screenplay's style and mood</p>
+            <p class="text-xs text-muted mb-2">6-axis profile derived from this script's own averages and ratios</p>
             <div id="chart-script-radar" class="h-[260px] w-full"></div>
           </div>
           <div class="surface-card border border-subtle rounded-2xl p-4 flex flex-col">
@@ -1667,11 +1737,12 @@
         harperTimer: null,
         harperRunId: 0,
         harperShowAll: false,
-        harperIssues: [],
-        harperHasRun: false,
-        harperTimer: null,
-        harperRunId: 0,
-        harperShowAll: false,
+        externalIssues: [],
+        externalRunning: false,
+        externalRunId: 0,
+        externalAbort: null,
+        externalStatus: '',
+        externalLabel: '',
         searchMatches: [],
         searchIdx: -1,
         searchCase: false,
@@ -3475,7 +3546,7 @@
         let idx = colStart >= 0 && raw.slice(colStart, colStart + w.length).toLowerCase() === w.toLowerCase()
           ? colStart
           : raw.toLowerCase().indexOf(w.toLowerCase());
-        const normWords = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9']+/g, ' ').trim().split(/\s+/).filter(Boolean);
+        const normWords = (s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}']+/gu, ' ').trim().split(/\s+/).filter(Boolean);
         if (idx < 0) {
           return normWords(raw).slice(0, 6).join(' ');
         }
@@ -3858,6 +3929,8 @@
         const trimmed = rawLine.trim();
         if (!trimmed) return;
         const isSlug = context === 'slugline';
+        const activeLang = getActiveSpellLang();
+        const isEnglish = isSpellLangEnglish(activeLang);
 
         const pushIssue = (issue) => {
           if (out.length >= 250) return;
@@ -4063,7 +4136,7 @@
         }
 
         if (!isSlug) {
-          const afterSentRe = /([A-Za-z0-9]+[.!?])\s+([a-z])/g;
+          const afterSentRe = isEnglish ? /([A-Za-z0-9]+[.!?])\s+([a-z])/g : /([\p{L}\p{N}]+[.!?])\s+([\p{Ll}])/gu;
           let asm;
           while ((asm = afterSentRe.exec(trimmed)) !== null) {
             const beforeTok = asm[1];
@@ -4086,27 +4159,29 @@
             break;
           }
 
-          const startsNewSentence = context === 'action' ? !!meta.isParagraphStart : !!meta.isSpeechStart;
-          if (startsNewSentence && /^[a-z][a-z']*\b/.test(trimmed) && !/^(?:iPhone|iPad|iPod|eBay|eMail|pH|x-ray)\b/.test(trimmed)) {
-            const firstW = trimmed.match(/^([a-z][a-z']*)/)[1];
+          if (isEnglish) {
+            const startsNewSentence = context === 'action' ? !!meta.isParagraphStart : !!meta.isSpeechStart;
+            if (startsNewSentence && /^[a-z][a-z']*\b/.test(trimmed) && !/^(?:iPhone|iPad|iPod|eBay|eMail|pH|x-ray)\b/.test(trimmed)) {
+              const firstW = trimmed.match(/^([a-z][a-z']*)/)[1];
 
-            if (!/^i(?:'(?:m|ll|ve|d))?$/.test(firstW) && !TYPO_MAP[firstW]) {
-              const cap = firstW[0].toUpperCase() + firstW.slice(1);
-              pushIssue({
-                id: `capstart:${lineIndex}`,
-                ruleId: 'cap-sentence-start',
-                lineIndex,
-                word: firstW,
-                suggestion: cap,
-                message: `Sentence starts with lowercase "${firstW}"`,
-                context: trimmed.slice(0, 60),
-                replaceFn: (line) => line.replace(/^(\s*)[a-z]/, (m0, sp) => sp + m0.slice(sp.length).toUpperCase())
-              });
+              if (!/^i(?:'(?:m|ll|ve|d))?$/.test(firstW) && !TYPO_MAP[firstW]) {
+                const cap = firstW[0].toUpperCase() + firstW.slice(1);
+                pushIssue({
+                  id: `capstart:${lineIndex}`,
+                  ruleId: 'cap-sentence-start',
+                  lineIndex,
+                  word: firstW,
+                  suggestion: cap,
+                  message: `Sentence starts with lowercase "${firstW}"`,
+                  context: trimmed.slice(0, 60),
+                  replaceFn: (line) => line.replace(/^(\s*)[a-z]/, (m0, sp) => sp + m0.slice(sp.length).toUpperCase())
+                });
+              }
             }
           }
         }
 
-        if (!isSlug) {
+        if (isEnglish && !isSlug) {
           const lowerI = trimmed.match(/(^|[\s"'(\[])i(?=[\s.,!?;:")\]]|$)/);
           if (lowerI) {
             pushIssue({
@@ -4137,23 +4212,25 @@
           }
         }
 
-        for (const rule of GRAMMAR_RULES) {
-          if (isSlug && rule.skipSlug) continue;
-          const m = trimmed.match(rule.re);
-          if (m) {
-            const target = m[0];
-            const sug = rule.fix(m);
-            if (target.toLowerCase() === sug.toLowerCase()) continue;
-            pushIssue({
-              id: `${rule.id}:${lineIndex}`,
-              ruleId: rule.id,
-              lineIndex,
-              word: target.trim(),
-              suggestion: sug.replace(/^[.!?,;:\-\s]+/, '').trim(),
-              message: rule.msg(m),
-              context: trimmed.slice(0, 60),
-              replaceFn: (line) => line.replace(rule.re, sug)
-            });
+        if (isEnglish) {
+          for (const rule of GRAMMAR_RULES) {
+            if (isSlug && rule.skipSlug) continue;
+            const m = trimmed.match(rule.re);
+            if (m) {
+              const target = m[0];
+              const sug = rule.fix(m);
+              if (target.toLowerCase() === sug.toLowerCase()) continue;
+              pushIssue({
+                id: `${rule.id}:${lineIndex}`,
+                ruleId: rule.id,
+                lineIndex,
+                word: target.trim(),
+                suggestion: sug.replace(/^[.!?,;:\-\s]+/, '').trim(),
+                message: rule.msg(m),
+                context: trimmed.slice(0, 60),
+                replaceFn: (line) => line.replace(rule.re, sug)
+              });
+            }
           }
         }
 
@@ -4171,12 +4248,17 @@
           });
         }
 
-        const wordRegex = /(?<![A-Za-z'’‘])([A-Za-z][A-Za-z'’‘-]*[A-Za-z]|[A-Za-z]{2,})(?![A-Za-z'’‘])/g;
+        const wordRegex = isEnglish
+          ? /(?<![A-Za-z'’‘])([A-Za-z][A-Za-z'’‘-]*[A-Za-z]|[A-Za-z]{2,})(?![A-Za-z'’‘])/g
+          : /(?<![\p{L}'’‘])([\p{L}][\p{L}'’‘-]*[\p{L}]|[\p{L}]{2,})(?![\p{L}'’‘])/gu;
         let m;
         let lineTypos = 0;
         const seenTypos = new Set();
         const knownTokens = meta.knownTokens || null;
         const allowSlang = state.settings.allowSlang !== false;
+        const hunspellMatchesLang = hunspellReady && hunspellDict && hunspellActiveLang === activeLang;
+        const assistVisible = state.sidebarOpen && state.sidebarTab === 'assist';
+        const runHunspellNow = hunspellMatchesLang && assistVisible && (!isEnglish || !harperReady);
         while ((m = wordRegex.exec(trimmed)) !== null && lineTypos < 3) {
           const rawW = m[1];
 
@@ -4185,17 +4267,17 @@
           const hasLeadingApos = charBefore === "'" || charBefore === '’' || charBefore === '‘';
           const hasTrailingApos = charAfter === "'" || charAfter === '’' || charAfter === '‘';
 
-          const w = rawW.replace(/['’‘]s$/i, '');
+          const w = isEnglish ? rawW.replace(/['’‘]s$/i, '') : rawW;
           if (w.length < 2) continue;
           const dictWord = w.replace(/[’‘]/g, "'");
           const lower = dictWord.toLowerCase();
           if (seenTypos.has(lower) || isExcepted(lower)) continue;
 
-          const capIForm = dictWord.replace(/^(i)('(?:m|ll|ve|d))$/i, 'I$2');
+          const capIForm = isEnglish ? dictWord.replace(/^(i)('(?:m|ll|ve|d))$/i, 'I$2') : dictWord;
 
-          if (isAllowedToken(w, lower, { isSlug, allowSlang, knownTokens, hasLeadingApos, hasTrailingApos })) continue;
+          if (isAllowedToken(w, lower, { isSlug, allowSlang, knownTokens, hasLeadingApos, hasTrailingApos, isEnglish })) continue;
 
-          if (TYPO_MAP[lower]) {
+          if (isEnglish && TYPO_MAP[lower]) {
             seenTypos.add(lower);
             lineTypos++;
             const sug = matchCase(w, TYPO_MAP[lower]);
@@ -4213,28 +4295,31 @@
             continue;
           }
 
-          const runHunspellNow = hunspellReady && hunspellDict && !harperReady && (state.sidebarOpen && state.sidebarTab === 'assist');
           if (runHunspellNow && !isSlug) {
             if (dictWord.includes('-') || dictWord.includes("'")) {
               if (hunspellDict.check(dictWord) || hunspellDict.check(lower) || hunspellDict.check(capIForm)) continue;
               if (dictWord.includes('-')) {
-                const partsOk = dictWord.split('-').every(pt => !pt || pt.length < 2 || hunspellDict.check(pt) || hunspellDict.check(pt.toLowerCase()) || (allowSlang && SLANG_WORDS.has(pt.toLowerCase())));
+                const partsOk = dictWord.split('-').every(pt => !pt || pt.length < 2 || hunspellDict.check(pt) || hunspellDict.check(pt.toLowerCase()) || (isEnglish && allowSlang && SLANG_WORDS.has(pt.toLowerCase())));
                 if (partsOk) continue;
               }
             }
 
-            if (dictWord.length <= 5 && dictWord === dictWord.toUpperCase() && !/[aeiou]/i.test(dictWord)) continue;
+            if (dictWord.length <= 5 && dictWord === dictWord.toUpperCase() && (!isEnglish || !/[aeiou]/i.test(dictWord))) continue;
             if (dictWord.length <= 4 && dictWord === dictWord.toUpperCase()) continue;
             if (knownTokens && knownTokens.has(lower)) continue;
             if (hunspellDict.check(dictWord) || hunspellDict.check(lower) || hunspellDict.check(capIForm)) continue;
 
             seenTypos.add(lower);
             lineTypos++;
-            const sugs = suggestSpellingFast(dictWord, 3);
+            const sugs = suggestSpellingFast(dictWord, 3, isEnglish);
             const topSug = sugs.length ? matchCase(dictWord, sugs[0]) : null;
+            const repRe = isEnglish
+              ? new RegExp(`(?<![A-Za-z'’‘])${escapeRegex(w)}(?![A-Za-z'’‘])`)
+              : new RegExp(`(?<![\\p{L}'’‘])${escapeRegex(w)}(?![\\p{L}'’‘])`, 'u');
             pushIssue({
               id: `hs:${lineIndex}:${lower}`,
               ruleId: `spell-${lower}`,
+              category: 'Spelling',
               lineIndex,
               word: w,
               suggestion: topSug || 'Review',
@@ -4242,7 +4327,7 @@
                 ? `Spelling: "${w}" → "${topSug}"${sugs.length > 1 ? ` (or ${sugs.slice(1).map(x => matchCase(dictWord, x)).join(', ')})` : ''}`
                 : `Unrecognized spelling: "${w}"`,
               context: trimmed.slice(0, 60),
-              replaceFn: topSug ? (line) => line.replace(new RegExp(`(?<![A-Za-z'’‘])${escapeRegex(w)}(?![A-Za-z'’‘])`), topSug) : null
+              replaceFn: topSug ? (line) => line.replace(repRe, topSug) : null
             });
           } else if (runHunspellNow && isSlug) {
 
@@ -4251,18 +4336,22 @@
             if (hunspellDict.check(dictWord) || hunspellDict.check(lower)) continue;
             seenTypos.add(lower);
             lineTypos++;
-            const sugs = suggestSpellingFast(dictWord, 3);
+            const sugs = suggestSpellingFast(dictWord, 3, isEnglish);
             const topSug = sugs.length ? matchCase(dictWord, sugs[0]) : null;
             if (!topSug) continue;
+            const repRe = isEnglish
+              ? new RegExp(`(?<![A-Za-z'’‘])${escapeRegex(w)}(?![A-Za-z'’‘])`)
+              : new RegExp(`(?<![\\p{L}'’‘])${escapeRegex(w)}(?![\\p{L}'’‘])`, 'u');
             pushIssue({
               id: `hs:${lineIndex}:${lower}`,
               ruleId: `spell-${lower}`,
+              category: 'Spelling',
               lineIndex,
               word: w,
               suggestion: topSug,
               message: `Slugline spelling: "${w}" → "${topSug}"`,
               context: trimmed.slice(0, 60),
-              replaceFn: (line) => line.replace(new RegExp(`(?<![A-Za-z'’‘])${escapeRegex(w)}(?![A-Za-z'’‘])`), topSug)
+              replaceFn: (line) => line.replace(repRe, topSug)
             });
           }
         }
@@ -4409,13 +4498,16 @@
         initExtraWords();
         const isSlug = !!opts.isSlug;
         const allowSlang = opts.allowSlang !== false;
+        const isEnglish = opts.isEnglish !== false;
         const knownTokens = opts.knownTokens || null;
-        const isCapitalized = rawWord && rawWord[0] >= 'A' && rawWord[0] <= 'Z';
+        const isCapitalized = rawWord && rawWord[0] !== rawWord[0].toLowerCase() && rawWord[0] === rawWord[0].toUpperCase();
         if (knownTokens && knownTokens.has(lower)) return true;
-        if (SCREENPLAY_COMPOUNDS.has(lower)) return true;
-        if (!TYPO_MAP[lower] && extraWordsSet.has(lower)) return true;
-        if (isCapitalized && !TYPO_MAP[lower] && globalNamesSet.has(lower)) return true;
-        if (!isSlug && allowSlang) {
+        if (isEnglish) {
+          if (SCREENPLAY_COMPOUNDS.has(lower)) return true;
+          if (!TYPO_MAP[lower] && extraWordsSet.has(lower)) return true;
+        }
+        if (isCapitalized && (!isEnglish || !TYPO_MAP[lower]) && globalNamesSet.has(lower)) return true;
+        if (isEnglish && !isSlug && allowSlang) {
           if (SLANG_WORDS.has(lower)) return true;
           if (opts.hasLeadingApos && /^(bout|cause|cuz|em|n|round|scuse|sup|til|twas|twixt)$/i.test(lower)) return true;
           if (opts.hasTrailingApos && isDroppedGValid(lower)) return true;
@@ -4424,14 +4516,64 @@
       }
 
       const SPELL_LANG_META = {
-        en_US: { label: 'US', file: 'vendor/en-us-dict.js', harperDialect: 'American' },
-        en_GB: { label: 'UK', file: 'vendor/en-gb-dict.js', harperDialect: 'British' },
-        en_CA: { label: 'CA', file: 'vendor/en-ca-dict.js', harperDialect: 'Canadian' },
-        en_AU: { label: 'AU', file: 'vendor/en-au-dict.js', harperDialect: 'Australian' },
-        en_IN: { label: 'IN', file: 'vendor/en-gb-dict.js', harperDialect: 'Indian' }
+        en_US: { label: 'EN-US', ltCode: 'en-US', isEnglish: true, file: 'vendor/en-us-dict.js', harperDialect: 'American' },
+        en_GB: { label: 'EN-GB', ltCode: 'en-GB', isEnglish: true, file: 'vendor/en-gb-dict.js', harperDialect: 'British' },
+        en_CA: { label: 'EN-CA', ltCode: 'en-CA', isEnglish: true, file: 'vendor/en-ca-dict.js', harperDialect: 'Canadian' },
+        en_AU: { label: 'EN-AU', ltCode: 'en-AU', isEnglish: true, file: 'vendor/en-au-dict.js', harperDialect: 'Australian' },
+        en_IN: { label: 'EN-IN', ltCode: 'en-GB', isEnglish: true, file: 'vendor/en-gb-dict.js', harperDialect: 'Indian' },
+        en_ZA: { label: 'EN-ZA', ltCode: 'en-ZA', isEnglish: true, cdnPkg: 'dictionary-en-za', harperDialect: 'British' },
+        en_NZ: { label: 'EN-NZ', ltCode: 'en-NZ', isEnglish: true, file: 'vendor/en-gb-dict.js', harperDialect: 'British' },
+        auto: { label: 'AUTO', ltCode: 'auto', isEnglish: false },
+        es: { label: 'ES', ltCode: 'es', isEnglish: false, cdnPkg: 'dictionary-es' },
+        es_AR: { label: 'ES-AR', ltCode: 'es-AR', isEnglish: false, cdnPkg: 'dictionary-es' },
+        fr: { label: 'FR', ltCode: 'fr', isEnglish: false, cdnPkg: 'dictionary-fr' },
+        fr_CA: { label: 'FR-CA', ltCode: 'fr-CA', isEnglish: false, cdnPkg: 'dictionary-fr' },
+        fr_CH: { label: 'FR-CH', ltCode: 'fr-CH', isEnglish: false, cdnPkg: 'dictionary-fr' },
+        fr_BE: { label: 'FR-BE', ltCode: 'fr-BE', isEnglish: false, cdnPkg: 'dictionary-fr' },
+        de_DE: { label: 'DE', ltCode: 'de-DE', isEnglish: false, cdnPkg: 'dictionary-de' },
+        de_AT: { label: 'DE-AT', ltCode: 'de-AT', isEnglish: false, cdnPkg: 'dictionary-de' },
+        de_CH: { label: 'DE-CH', ltCode: 'de-CH', isEnglish: false, cdnPkg: 'dictionary-de' },
+        pt_BR: { label: 'PT-BR', ltCode: 'pt-BR', isEnglish: false, cdnPkg: 'dictionary-pt-br' },
+        pt_PT: { label: 'PT-PT', ltCode: 'pt-PT', isEnglish: false, cdnPkg: 'dictionary-pt' },
+        it: { label: 'IT', ltCode: 'it-IT', isEnglish: false, cdnPkg: 'dictionary-it' },
+        nl: { label: 'NL', ltCode: 'nl-NL', isEnglish: false, cdnPkg: 'dictionary-nl' },
+        nl_BE: { label: 'NL-BE', ltCode: 'nl-BE', isEnglish: false, cdnPkg: 'dictionary-nl' },
+        pl: { label: 'PL', ltCode: 'pl-PL', isEnglish: false, cdnPkg: 'dictionary-pl' },
+        ru: { label: 'RU', ltCode: 'ru-RU', isEnglish: false, cdnPkg: 'dictionary-ru' },
+        uk: { label: 'UK', ltCode: 'uk-UA', isEnglish: false, cdnPkg: 'dictionary-uk' },
+        sv: { label: 'SV', ltCode: 'sv-SE', isEnglish: false, cdnPkg: 'dictionary-sv' },
+        da: { label: 'DA', ltCode: 'da-DK', isEnglish: false, cdnPkg: 'dictionary-da' },
+        nb: { label: 'NB', ltCode: 'nb', isEnglish: false, cdnPkg: 'dictionary-nb' },
+        tr: { label: 'TR', ltCode: 'auto', isEnglish: false, cdnPkg: 'dictionary-tr' },
+        ca: { label: 'CA', ltCode: 'ca-ES', isEnglish: false, cdnPkg: 'dictionary-ca' },
+        ro: { label: 'RO', ltCode: 'ro-RO', isEnglish: false, cdnPkg: 'dictionary-ro' },
+        cs: { label: 'CS', ltCode: 'auto', isEnglish: false, cdnPkg: 'dictionary-cs' },
+        sk: { label: 'SK', ltCode: 'sk-SK', isEnglish: false },
+        sl: { label: 'SL', ltCode: 'sl-SI', isEnglish: false },
+        el: { label: 'EL', ltCode: 'el-GR', isEnglish: false, cdnPkg: 'dictionary-el' },
+        hu: { label: 'HU', ltCode: 'auto', isEnglish: false, cdnPkg: 'dictionary-hu' },
+        ar: { label: 'AR', ltCode: 'ar', isEnglish: false },
+        fa: { label: 'FA', ltCode: 'fa-IR', isEnglish: false },
+        hi: { label: 'HI', ltCode: 'auto', isEnglish: false },
+        ta: { label: 'TA', ltCode: 'ta-IN', isEnglish: false },
+        tl: { label: 'TL', ltCode: 'tl-PH', isEnglish: false },
+        ja: { label: 'JA', ltCode: 'ja-JP', isEnglish: false },
+        zh_CN: { label: 'ZH', ltCode: 'zh-CN', isEnglish: false }
       };
+
+      function getActiveSpellLang() {
+        const l = state.settings.spellLang || 'en_US';
+        return SPELL_LANG_META[l] ? l : 'en_US';
+      }
+
+      function isSpellLangEnglish(lang = getActiveSpellLang()) {
+        return !!(SPELL_LANG_META[lang] && SPELL_LANG_META[lang].isEnglish);
+      }
+
       const hunspellDictCache = new Map();
       const hunspellScriptLoads = new Map();
+      const hunspellCdnRawCache = new Map();
+      const hunspellCdnLoads = new Map();
       let hunspellDict = null;
       let hunspellReady = false;
       let hunspellActiveLang = 'en_US';
@@ -4452,8 +4594,12 @@
         if (lang === 'en_US' && window.FS_EN_AFF && window.FS_EN_DIC) {
           return { aff: window.FS_EN_AFF, dic: window.FS_EN_DIC };
         }
-        if (lang === 'en_IN' && window.FS_DICTS && window.FS_DICTS.en_GB) return window.FS_DICTS.en_GB;
+        if ((lang === 'en_IN' || lang === 'en_NZ') && window.FS_DICTS && window.FS_DICTS.en_GB) return window.FS_DICTS.en_GB;
         if (window.FS_DICTS && window.FS_DICTS[lang]) return window.FS_DICTS[lang];
+        const meta = SPELL_LANG_META[lang];
+        if (meta && meta.cdnPkg && hunspellCdnRawCache.has(meta.cdnPkg)) {
+          return hunspellCdnRawCache.get(meta.cdnPkg);
+        }
         return null;
       }
 
@@ -4486,16 +4632,52 @@
         }
       }
 
+      function fetchCdnHunspell(pkg, target) {
+        if (hunspellCdnLoads.has(pkg)) return;
+        const base = `https://cdn.jsdelivr.net/npm/${pkg}`;
+        const p = Promise.all([
+          fetch(`${base}/index.aff`).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); }),
+          fetch(`${base}/index.dic`).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); })
+        ]).then(([aff, dic]) => {
+          hunspellCdnRawCache.set(pkg, { aff, dic });
+          hunspellCdnLoads.delete(pkg);
+          if (getActiveSpellLang() === target) {
+            activateSpellLang(target);
+            runFullParseAndRender();
+          }
+        }).catch(() => {
+          hunspellCdnLoads.delete(pkg);
+          if (hunspellLoadingLang === target) hunspellLoadingLang = null;
+          showToast(`Offline or unavailable dictionary (${pkg}) — basic rules still active`, 'error');
+          renderAssistPanel();
+        });
+        hunspellCdnLoads.set(pkg, p);
+      }
+
       function ensureSpellLang(lang) {
         const target = SPELL_LANG_META[lang] ? lang : 'en_US';
+        const meta = SPELL_LANG_META[target];
+        if (!meta) return;
+        if (!meta.file && !meta.cdnPkg) {
+          hunspellLoadingLang = null;
+          hunspellActiveLang = target;
+          hunspellReady = false;
+          hunspellDict = null;
+          runFullParseAndRender();
+          return;
+        }
         if (hunspellReady && hunspellActiveLang === target) return;
         if (activateSpellLang(target)) {
           runFullParseAndRender();
           return;
         }
-
-        const meta = SPELL_LANG_META[target];
-        if (!meta || !document.head) return;
+        if (meta.cdnPkg) {
+          hunspellLoadingLang = target;
+          renderAssistPanel();
+          fetchCdnHunspell(meta.cdnPkg, target);
+          return;
+        }
+        if (!document.head) return;
         hunspellLoadingLang = target;
         renderAssistPanel();
         if (hunspellScriptLoads.has(target)) return;
@@ -4504,8 +4686,7 @@
         s.async = true;
         s.onload = () => {
           hunspellScriptLoads.delete(target);
-
-          if ((state.settings.spellLang || 'en_US') === target) {
+          if (getActiveSpellLang() === target) {
             activateSpellLang(target);
             runFullParseAndRender();
           }
@@ -4522,10 +4703,12 @@
 
       function initHunspellSpellcheck() {
         initGlobalNames();
-        ensureSpellLang(state.settings.spellLang || 'en_US');
-
-        if (window.requestIdleCallback) window.requestIdleCallback(initHarperEngine, { timeout: 1200 });
-        else setTimeout(initHarperEngine, 300);
+        const lang = getActiveSpellLang();
+        ensureSpellLang(lang);
+        if (isSpellLangEnglish(lang)) {
+          if (window.requestIdleCallback) window.requestIdleCallback(initHarperEngine, { timeout: 1200 });
+          else setTimeout(initHarperEngine, 300);
+        }
       }
 
       let harperLinter = null;
@@ -4625,8 +4808,22 @@
 
       async function syncHarperDialect(lang) {
         const target = SPELL_LANG_META[lang] ? lang : 'en_US';
-        if (!harperReady || !harperLinter) return;
-        if (harperActiveDialect === target) return;
+        if (!isSpellLangEnglish(target)) {
+          state.harperRunId++;
+          clearTimeout(state.harperTimer);
+          state.harperIssues = [];
+          state.harperHasRun = false;
+          renderAssistPanel();
+          return;
+        }
+        if (!harperReady || !harperLinter) {
+          if (!harperLoading && !harperLoadFailed) initHarperEngine();
+          return;
+        }
+        if (harperActiveDialect === target) {
+          scheduleHarperPass(20);
+          return;
+        }
         try {
           if (typeof harperLinter.setDialect === 'function') {
             await harperLinter.setDialect(getHarperDialectValue(target));
@@ -4648,7 +4845,7 @@
       }
 
       function scheduleHarperPass(delayMs = 650) {
-        if (!harperReady || !harperLinter) return;
+        if (!harperReady || !harperLinter || !isSpellLangEnglish()) return;
         clearTimeout(state.harperTimer);
         state.harperTimer = setTimeout(() => runHarperPass(), delayMs);
       }
@@ -4721,6 +4918,12 @@
 
       async function runHarperPass() {
         if (!harperReady || !harperLinter || !state.parsed) return;
+        if (!isSpellLangEnglish()) {
+          state.harperIssues = [];
+          state.harperHasRun = false;
+          renderAssistPanel();
+          return;
+        }
         const p = state.parsed;
         const lines = p.proofLines || [];
         if (!lines.length) {
@@ -4848,10 +5051,23 @@
         renderAssistPanel();
       }
 
-      function suggestSpellingFast(word, max = 3) {
+      function suggestSpellingFast(word, max = 3, isEnglish = true) {
         if (!hunspellReady || !hunspellDict) return [];
         const lower = String(word || '').toLowerCase();
         if (spellSuggestCache.has(lower)) return spellSuggestCache.get(lower);
+
+        if (!isEnglish) {
+          let raw = [];
+          try {
+            if (typeof hunspellDict.suggest === 'function') raw = hunspellDict.suggest(word) || [];
+          } catch (_) {
+            raw = [];
+          }
+          const out = raw.filter(Boolean).slice(0, max);
+          if (spellSuggestCache.size > 1500) spellSuggestCache.clear();
+          spellSuggestCache.set(lower, out);
+          return out;
+        }
 
         const cands = new Set();
         const n = lower.length;
@@ -4915,6 +5131,436 @@
         if (spellSuggestCache.size > 1500) spellSuggestCache.clear();
         spellSuggestCache.set(lower, sorted);
         return sorted;
+      }
+
+      const LOCAL_AI_PREF_KEY = 'fs_local_ai_v1';
+      const TRANSFORMERS_CDN_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+      const LOCAL_AI_MODELS = {
+        'coedit-small': {
+          repo: 'vikasghodke/quietchip-grammar-coedit-small-onnx',
+          label: 'CoEdIT-Small INT8',
+          sizeLabel: '~90 MB',
+          prefix: 'Fix grammatical errors in this sentence: ',
+          dtype: 'q8'
+        },
+        't5-base': {
+          repo: 'Xenova/t5-base-grammar-correction',
+          label: 'T5-Base Grammar INT8',
+          sizeLabel: '~239 MB',
+          prefix: 'grammar: ',
+          dtype: 'q8'
+        }
+      };
+      const localAiPipeCache = new Map();
+      let localAiActiveKey = null;
+
+      function loadLocalAiPref() {
+        const base = { model: 'auto' };
+        try {
+          const raw = localStorage.getItem(LOCAL_AI_PREF_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p.model === 'string') base.model = p.model;
+          }
+        } catch (_) {}
+        return base;
+      }
+
+      function saveLocalAiPref(pref) {
+        try {
+          localStorage.setItem(LOCAL_AI_PREF_KEY, JSON.stringify(pref));
+        } catch (_) {}
+      }
+
+      function getChromeProofreaderAPI() {
+        if (typeof self === 'undefined') return null;
+        if (self.Proofreader && typeof self.Proofreader.create === 'function') return self.Proofreader;
+        if (self.ai && self.ai.proofreader && typeof self.ai.proofreader.create === 'function') return self.ai.proofreader;
+        return null;
+      }
+
+      function syncProofProviderUI() {
+        const pref = loadLocalAiPref();
+        if ($('prov-local-model')) $('prov-local-model').value = pref.model || 'auto';
+        const badge = $('prov-chrome-badge');
+        if (badge) {
+          const hasChrome = !!getChromeProofreaderAPI();
+          badge.textContent = hasChrome ? 'Chrome API ready' : 'WASM/ONNX fallback';
+          badge.className = hasChrome ? 'text-[10px] text-emerald-400 font-semibold' : 'text-[10px] text-muted';
+        }
+        const cacheNote = $('prov-model-cache-note');
+        if (cacheNote) {
+          if (localAiActiveKey && LOCAL_AI_MODELS[localAiActiveKey]) {
+            cacheNote.textContent = `Loaded: ${LOCAL_AI_MODELS[localAiActiveKey].label}`;
+          } else {
+            cacheNote.textContent = 'Downloads once into browser cache';
+          }
+        }
+      }
+
+      function readProofProvidersFromUI() {
+        const model = $('prov-local-model') ? $('prov-local-model').value : loadLocalAiPref().model;
+        const next = { model: model || 'auto' };
+        saveLocalAiPref(next);
+        return next;
+      }
+
+      function setExternalRunUI(running, statusText = '', progressPct = null) {
+        state.externalRunning = running;
+        state.externalStatus = statusText;
+        if ($('btn-proof-stop')) $('btn-proof-stop').classList.toggle('hidden', !running);
+        if ($('btn-ai-check')) $('btn-ai-check').disabled = running;
+        const st = $('assist-external-status');
+        if (st) {
+          st.textContent = statusText;
+          st.classList.toggle('hidden', !statusText);
+        }
+        const pWrap = $('assist-external-progress-wrap');
+        const pBar = $('assist-external-progress-bar');
+        if (pWrap && pBar) {
+          if (progressPct === null || progressPct === undefined || !running) {
+            pWrap.classList.add('hidden');
+            pBar.style.width = '0%';
+          } else {
+            pWrap.classList.remove('hidden');
+            pBar.style.width = `${Math.max(0, Math.min(100, Math.round(progressPct)))}%`;
+          }
+        }
+      }
+
+      function stopExternalProofRun() {
+        state.externalRunId++;
+        if (state.externalAbort) {
+          try { state.externalAbort.abort(); } catch (_) {}
+          state.externalAbort = null;
+        }
+        setExternalRunUI(false, state.externalIssues.length ? `${state.externalLabel || 'Local AI'} stopped (${state.externalIssues.length} hits)` : '', null);
+      }
+
+      function getProofTargetLines() {
+        const p = state.parsed;
+        if (!p || !Array.isArray(p.proofLines)) return { lines: [], usedSelection: false };
+        const all = p.proofLines;
+        const s = els.editor ? els.editor.selectionStart : 0;
+        const e = els.editor ? els.editor.selectionEnd : 0;
+        if (e - s >= 3 && els.editor) {
+          const val = els.editor.value;
+          const startLine = val.slice(0, s).split('\n').length - 1;
+          const endLine = val.slice(0, e).split('\n').length - 1;
+          const subset = all.filter((x) => x.lineIndex >= startLine && x.lineIndex <= endLine);
+          if (subset.length) return { lines: subset, usedSelection: true };
+        }
+        return { lines: all, usedSelection: false };
+      }
+
+      function splitLineIntoSentences(text) {
+        const s = String(text || '');
+        if (!s.trim()) return [];
+        const out = [];
+        const re = /[^.!?]+(?:[.!?]+["'”’)]*|$)/g;
+        let m;
+        while ((m = re.exec(s)) !== null) {
+          const raw = m[0];
+          const leading = raw.length - raw.trimStart().length;
+          const clean = raw.trim();
+          if (clean.length >= 3) {
+            out.push({ start: m.index + leading, end: m.index + leading + clean.length, text: clean });
+          }
+        }
+        return out.length ? out : [{ start: 0, end: s.length, text: s.trim() }];
+      }
+
+      function makeExternalIssue({ source, category, ruleId, lineIndex, contextType, lineText, colStart, colEnd, find, fix, message }) {
+        const cleanFind = String(find || '');
+        if (!cleanFind) return null;
+        const cleanFix = fix === null || fix === undefined ? null : String(fix);
+        const occKey = makeOccKey(lineIndex, ruleId, cleanFind, lineText, colStart);
+        const legacyKey = `occ:${lineIndex}:${ruleId}:${cleanFind.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 24)}`;
+        const lower = cleanFind.toLowerCase();
+        if (isExcepted(occKey) || isExcepted(legacyKey) || isExcepted(lower)) return null;
+        const sugLabel = cleanFix === null ? 'Review' : (cleanFix === '' ? 'Remove' : cleanFix);
+        const replaceFn = cleanFix !== null ? (curLine) => {
+          if (colStart >= 0 && colEnd > colStart && curLine.slice(colStart, colEnd) === cleanFind) {
+            return curLine.slice(0, colStart) + cleanFix + curLine.slice(colEnd);
+          }
+          const idx = curLine.indexOf(cleanFind);
+          return idx >= 0 ? curLine.slice(0, idx) + cleanFix + curLine.slice(idx + cleanFind.length) : curLine;
+        } : null;
+        return {
+          id: `${source}:${lineIndex}:${colStart}:${lower.slice(0, 24)}`,
+          ruleId,
+          category,
+          source,
+          lineIndex,
+          contextType,
+          word: cleanFind,
+          exceptionKey: occKey,
+          suggestion: sugLabel,
+          message: message || `Check "${cleanFind}"`,
+          context: String(lineText || '').trim().slice(0, 60),
+          replaceFn
+        };
+      }
+
+      function diffWordSpans(origText, fixedText) {
+        if (!fixedText || origText === fixedText) return [];
+        const tokRe = /\S+/g;
+        const tokenize = (s) => {
+          const arr = [];
+          let m;
+          while ((m = tokRe.exec(s)) !== null) arr.push({ text: m[0], start: m.index, end: m.index + m[0].length });
+          tokRe.lastIndex = 0;
+          return arr;
+        };
+        const a = tokenize(origText);
+        const b = tokenize(fixedText);
+        if (a.length === b.length) {
+          const diffs = [];
+          for (let i = 0; i < a.length; i++) {
+            if (a[i].text !== b[i].text) {
+              diffs.push({ colStart: a[i].start, colEnd: a[i].end, find: a[i].text, fix: b[i].text });
+            }
+          }
+          return diffs;
+        }
+        let pre = 0;
+        while (pre < a.length && pre < b.length && a[pre].text === b[pre].text) pre++;
+        let suf = 0;
+        while (suf < a.length - pre && suf < b.length - pre && a[a.length - 1 - suf].text === b[b.length - 1 - suf].text) suf++;
+        const aSlice = a.slice(pre, a.length - suf);
+        const bSlice = b.slice(pre, b.length - suf);
+        if (!aSlice.length) return [];
+        const colStart = aSlice[0].start;
+        const colEnd = aSlice[aSlice.length - 1].end;
+        const find = origText.slice(colStart, colEnd);
+        const fix = bSlice.map((x) => x.text).join(' ');
+        if (!find || find === fix) return [];
+        return [{ colStart, colEnd, find, fix }];
+      }
+
+      function shouldSkipLocalAiDiff(d, contextType, allowSlang) {
+        if (!d || !d.find || d.find === d.fix) return true;
+        if (d.find.length > 80 || d.fix.length > 100) return true;
+        if (/^-{2,3}$/.test(d.find.trim())) return true;
+        if (d.find.includes('--') && !d.fix.includes('--')) return true;
+        const strip = (x) => x.toLowerCase().replace(/[’‘]/g, "'").replace(/^['"“‘(]+|['"”’),.!?;:]+$/g, '');
+        const fL = strip(d.find);
+        const rL = strip(d.fix);
+        if (contextType === 'dialogue' || allowSlang) {
+          if (SLANG_WORDS.has(fL) && fL !== rL) return true;
+        }
+        if (contextType === 'slugline') {
+          if (fL === rL) return true;
+        }
+        return false;
+      }
+
+      async function runChromeProofreaderBatch(lines, langCode, runId, found) {
+        const api = getChromeProofreaderAPI();
+        if (!api) return false;
+        const bcp = (langCode || 'en-US').replace(/_/g, '-');
+        let inst;
+        try {
+          inst = await api.create(bcp === 'auto' ? {} : { expectedInputLanguages: [bcp] });
+        } catch (_) {
+          inst = await api.create();
+        }
+        const allowSlang = state.settings.allowSlang !== false;
+        try {
+          const maxLines = Math.min(lines.length, 160);
+          for (let i = 0; i < maxLines; i++) {
+            if (runId !== state.externalRunId) return true;
+            const li = lines[i];
+            if (!li.text || !li.text.trim()) continue;
+            setExternalRunUI(true, `Local AI (Chrome) ${i + 1}/${maxLines}…`, ((i + 1) / maxLines) * 100);
+            const res = await inst.proofread(li.text);
+            if (runId !== state.externalRunId) return true;
+            if (res && Array.isArray(res.corrections) && res.corrections.length) {
+              for (const c of res.corrections) {
+                const start = Number(c.startIndex);
+                const end = Number(c.endIndex);
+                if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+                const find = li.text.slice(start, end);
+                const fix = c.correction !== undefined ? String(c.correction) : '';
+                if (shouldSkipLocalAiDiff({ find, fix }, li.contextType, allowSlang)) continue;
+                const iss = makeExternalIssue({
+                  source: 'ai',
+                  category: 'AI',
+                  ruleId: 'ai-proofreader',
+                  lineIndex: li.lineIndex,
+                  contextType: li.contextType,
+                  lineText: li.text,
+                  colStart: start,
+                  colEnd: end,
+                  find,
+                  fix,
+                  message: c.explanation || `Suggested: "${find}" → "${fix}"`
+                });
+                if (iss) found.push(iss);
+              }
+            } else {
+              const corrected = typeof res === 'string' ? res : String((res && (res.corrected || res.correctedInput)) || '');
+              const diffs = diffWordSpans(li.text, corrected);
+              for (const d of diffs) {
+                if (shouldSkipLocalAiDiff(d, li.contextType, allowSlang)) continue;
+                const iss = makeExternalIssue({
+                  source: 'ai',
+                  category: 'AI',
+                  ruleId: 'ai-proofreader',
+                  lineIndex: li.lineIndex,
+                  contextType: li.contextType,
+                  lineText: li.text,
+                  colStart: d.colStart,
+                  colEnd: d.colEnd,
+                  find: d.find,
+                  fix: d.fix,
+                  message: `Contextual fix: "${d.find}" → "${d.fix}"`
+                });
+                if (iss) found.push(iss);
+              }
+            }
+          }
+          return true;
+        } finally {
+          if (inst && typeof inst.destroy === 'function') {
+            try { inst.destroy(); } catch (_) {}
+          }
+        }
+      }
+
+      async function loadLocalTransformersPipeline(modelKey, runId) {
+        if (localAiPipeCache.has(modelKey)) return localAiPipeCache.get(modelKey);
+        const spec = LOCAL_AI_MODELS[modelKey] || LOCAL_AI_MODELS['coedit-small'];
+        setExternalRunUI(true, `Loading in-browser runtime…`, 2);
+        const mod = await import(TRANSFORMERS_CDN_URL);
+        if (runId !== state.externalRunId) return null;
+        if (mod && mod.env) {
+          mod.env.allowLocalModels = false;
+          mod.env.useBrowserCache = true;
+        }
+        const pipe = await mod.pipeline('text2text-generation', spec.repo, {
+          dtype: spec.dtype,
+          progress_callback: (ev) => {
+            if (runId !== state.externalRunId) return;
+            if (!ev) return;
+            if (ev.status === 'progress' && Number.isFinite(ev.progress)) {
+              const fName = ev.file ? ` (${String(ev.file).split('/').pop()})` : '';
+              setExternalRunUI(true, `Downloading ${spec.label}${fName} ${Math.round(ev.progress)}%…`, ev.progress);
+            } else if (ev.status === 'ready') {
+              setExternalRunUI(true, `${spec.label} ready — checking…`, 100);
+            }
+          }
+        });
+        if (runId !== state.externalRunId) return null;
+        localAiPipeCache.set(modelKey, pipe);
+        localAiActiveKey = modelKey;
+        syncProofProviderUI();
+        return pipe;
+      }
+
+      async function runTransformersProofBatch(modelKey, lines, runId, found) {
+        const spec = LOCAL_AI_MODELS[modelKey] || LOCAL_AI_MODELS['coedit-small'];
+        const pipe = await loadLocalTransformersPipeline(modelKey, runId);
+        if (!pipe || runId !== state.externalRunId) return;
+        const allowSlang = state.settings.allowSlang !== false;
+        const work = [];
+        for (let i = 0; i < lines.length; i++) {
+          const li = lines[i];
+          if (li.contextType === 'slugline') continue;
+          const sents = splitLineIntoSentences(li.text);
+          for (const st of sents) {
+            if (st.text.split(/\s+/).length < 2) continue;
+            work.push({ li, sent: st });
+          }
+        }
+        const maxItems = Math.min(work.length, 80);
+        for (let i = 0; i < maxItems; i++) {
+          if (runId !== state.externalRunId) return;
+          const { li, sent } = work[i];
+          setExternalRunUI(true, `Local AI (${spec.label}) ${i + 1}/${maxItems}…`, ((i + 1) / maxItems) * 100);
+          const out = await pipe(spec.prefix + sent.text, { max_new_tokens: Math.min(160, Math.max(48, sent.text.length + 24)) });
+          if (runId !== state.externalRunId) return;
+          const corrected = out && out[0] && out[0].generated_text ? String(out[0].generated_text).trim() : '';
+          if (!corrected || corrected === sent.text) continue;
+          if (corrected.length > sent.text.length * 1.7 + 20) continue;
+          const diffs = diffWordSpans(sent.text, corrected);
+          for (const d of diffs) {
+            if (shouldSkipLocalAiDiff(d, li.contextType, allowSlang)) continue;
+            const colStart = sent.start + d.colStart;
+            const colEnd = sent.start + d.colEnd;
+            const iss = makeExternalIssue({
+              source: 'ai',
+              category: 'AI',
+              ruleId: 'local-gec',
+              lineIndex: li.lineIndex,
+              contextType: li.contextType,
+              lineText: li.text,
+              colStart,
+              colEnd,
+              find: d.find,
+              fix: d.fix,
+              message: `Local AI: "${d.find}" → "${d.fix}"`
+            });
+            if (iss) found.push(iss);
+          }
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        return work.length > maxItems ? maxItems : 0;
+      }
+
+      async function runAiProofread() {
+        if (!state.parsed) runFullParseAndRender();
+        const pref = readProofProvidersFromUI();
+        const { lines, usedSelection } = getProofTargetLines();
+        if (!lines.length) {
+          showToast('No text to check');
+          return;
+        }
+        const activeLang = getActiveSpellLang();
+        if (!isSpellLangEnglish(activeLang) && pref.model !== 'chrome') {
+          showToast('Local neural models currently target English — use Hunspell for this language', 'error');
+          return;
+        }
+        const hasChrome = !!getChromeProofreaderAPI();
+        let chosen = pref.model || 'auto';
+        if (chosen === 'auto') chosen = hasChrome ? 'chrome' : 'coedit-small';
+        if (chosen === 'chrome' && !hasChrome) {
+          if ($('assist-engines-panel')) $('assist-engines-panel').classList.remove('hidden');
+          if ($('btn-proof-engines')) $('btn-proof-engines').textContent = 'Model ▴';
+          syncProofProviderUI();
+          showToast('Chrome on-device Proofreader not available in this browser — pick CoEdIT-Small INT8', 'error');
+          return;
+        }
+
+        const langMeta = SPELL_LANG_META[activeLang] || SPELL_LANG_META.en_US;
+        stopExternalProofRun();
+        const runId = ++state.externalRunId;
+        const found = [];
+
+        try {
+          if (chosen === 'chrome') {
+            setExternalRunUI(true, 'Local AI (Chrome) starting…', 5);
+            await runChromeProofreaderBatch(lines, langMeta.ltCode, runId, found);
+            if (runId !== state.externalRunId) return;
+            state.externalIssues = found;
+            state.externalLabel = 'Local AI (Chrome)';
+            setExternalRunUI(false, `Local AI done: ${found.length} hit${found.length === 1 ? '' : 's'}${usedSelection ? ' (selection)' : ''}`, null);
+            renderAssistPanel();
+            return;
+          }
+
+          const cappedAt = await runTransformersProofBatch(chosen, lines, runId, found);
+          if (runId !== state.externalRunId) return;
+          state.externalIssues = found;
+          state.externalLabel = 'Local AI';
+          const note = usedSelection ? ' (selection)' : (cappedAt ? ` (first ${cappedAt} sentences — select text for more)` : '');
+          setExternalRunUI(false, `Local AI done: ${found.length} hit${found.length === 1 ? '' : 's'}${note}`, null);
+          renderAssistPanel();
+        } catch (err) {
+          if (runId !== state.externalRunId) return;
+          setExternalRunUI(false, 'Local AI failed (model download or WebAssembly error)', null);
+          showToast(`Local AI error: ${err && err.message ? err.message : 'failed'}`, 'error');
+        }
       }
 
       function applySettingsToDOM() {
@@ -5358,34 +6004,58 @@
       }
 
       function getAssistEngineSuffix() {
-        const langMeta = SPELL_LANG_META[hunspellActiveLang] || SPELL_LANG_META.en_US;
-        const activeLabel = (SPELL_LANG_META[state.settings.spellLang] || langMeta).label;
+        const activeLang = getActiveSpellLang();
+        const isEng = isSpellLangEnglish(activeLang);
+        const langMeta = SPELL_LANG_META[activeLang] || SPELL_LANG_META.en_US;
         if (hunspellLoadingLang) return ` · loading ${(SPELL_LANG_META[hunspellLoadingLang] || {}).label || ''}…`;
-        if (harperLoading) return ` · ${activeLabel} · loading Pro…`;
-        if (harperReady) return ` · ${activeLabel} · Grammar Pro`;
+        if (!isEng) {
+          if (hunspellReady && hunspellActiveLang === activeLang) return ` · ${langMeta.label} · Hunspell`;
+          return ` · ${langMeta.label} · basic rules`;
+        }
+        if (harperLoading) return ` · ${langMeta.label} · loading Pro…`;
+        if (harperReady) return ` · ${langMeta.label} · Grammar Pro`;
         if (hunspellReady) return ` · ${langMeta.label}`;
         return '';
       }
 
-      function updateAssistCountersFast() {
-        const p = state.parsed;
-        if (!p) return;
-        const harperOn = harperReady && state.harperHasRun;
+      function collectCombinedProofIssues(p) {
+        const isEng = isSpellLangEnglish();
+        const harperOn = isEng && harperReady && state.harperHasRun;
         const seen = new Set();
-        let proofCount = 0;
+        const combined = [];
+        if (Array.isArray(state.externalIssues) && state.externalIssues.length) {
+          for (let i = 0; i < state.externalIssues.length; i++) {
+            const ei = state.externalIssues[i];
+            seen.add(`${ei.lineIndex}:${String(ei.word || '').toLowerCase().trim()}`);
+            combined.push(ei);
+          }
+        }
         if (harperOn && state.harperIssues.length) {
           for (let i = 0; i < state.harperIssues.length; i++) {
             const hi = state.harperIssues[i];
-            seen.add(`${hi.lineIndex}:${String(hi.word || '').toLowerCase().trim()}`);
-            proofCount++;
+            const k = `${hi.lineIndex}:${String(hi.word || '').toLowerCase().trim()}`;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            combined.push(hi);
           }
         }
         for (let i = 0; i < p.proofIssues.length; i++) {
           const bi = p.proofIssues[i];
           if (harperOn && String(bi.id || '').startsWith('hs:')) continue;
-          if (seen.has(`${bi.lineIndex}:${String(bi.word || '').toLowerCase().trim()}`)) continue;
-          proofCount++;
+          const k = `${bi.lineIndex}:${String(bi.word || '').toLowerCase().trim()}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          combined.push(bi);
         }
+        combined.sort((a, b) => a.lineIndex - b.lineIndex);
+        return combined;
+      }
+
+      function updateAssistCountersFast() {
+        const p = state.parsed;
+        if (!p) return;
+        const combined = collectCombinedProofIssues(p);
+        const proofCount = combined.length;
         const total = p.contdIssues.length + proofCount;
         els.assistProofCount.textContent = `${proofCount} issue${proofCount === 1 ? '' : 's'}${getAssistEngineSuffix()}`;
         els.assistBadge.textContent = total;
@@ -5397,6 +6067,9 @@
 
       function removeProofIssueFast(iss, cardEl, removeByKey = false) {
         const k = removeByKey ? String(iss.exceptionKey || '').toLowerCase() : '';
+        if (Array.isArray(state.externalIssues) && state.externalIssues.length) {
+          state.externalIssues = state.externalIssues.filter(x => x.id !== iss.id && (!k || String(x.exceptionKey || '').toLowerCase() !== k));
+        }
         if (Array.isArray(state.harperIssues) && state.harperIssues.length) {
           state.harperIssues = state.harperIssues.filter(x => x.id !== iss.id && (!k || String(x.exceptionKey || '').toLowerCase() !== k));
         }
@@ -5718,6 +6391,10 @@
         state.healthCelebrated = false;
         state.lastMilestonePages = 0;
         applySettingsToDOM();
+        stopExternalProofRun();
+        state.externalIssues = [];
+        state.externalLabel = '';
+        setExternalRunUI(false, '');
         ensureSpellLang(state.settings.spellLang || 'en_US');
         syncHarperDialect(state.settings.spellLang || 'en_US');
         state.harperIssues = [];
@@ -5852,22 +6529,7 @@
           });
         }
 
-        const harperOn = harperReady && state.harperHasRun;
-        const harperKeys = new Set();
-        const combinedProof = [];
-        if (harperOn && state.harperIssues.length) {
-          state.harperIssues.forEach((hi) => {
-            harperKeys.add(`${hi.lineIndex}:${String(hi.word || '').toLowerCase().trim()}`);
-            combinedProof.push(hi);
-          });
-        }
-        p.proofIssues.forEach((bi) => {
-
-          if (harperOn && String(bi.id || '').startsWith('hs:')) return;
-          if (harperKeys.has(`${bi.lineIndex}:${String(bi.word || '').toLowerCase().trim()}`)) return;
-          combinedProof.push(bi);
-        });
-        combinedProof.sort((a, b) => a.lineIndex - b.lineIndex);
+        const combinedProof = collectCombinedProofIssues(p);
 
         const engineSuffix = getAssistEngineSuffix();
         els.assistProofCount.textContent = `${combinedProof.length} issue${combinedProof.length === 1 ? '' : 's'}${engineSuffix}`;
@@ -5892,8 +6554,13 @@
               : isDial
                 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-500/15 text-sky-400 border border-sky-500/30">Dialogue</span>`
                 : `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium surface-elevated text-secondary">Action</span>`;
+            const catCls = iss.source === 'ai'
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+              : iss.source === 'lt'
+                ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+                : 'bg-violet-500/15 text-violet-300 border-violet-500/30';
             const catBadge = iss.category
-              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-violet-500/15 text-violet-300 border border-violet-500/30">${escapeHtml(iss.category)}</span>`
+              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${catCls} border">${escapeHtml(iss.category)}</span>`
               : '';
             const promptText = isSlug
               ? 'Check slugline — likely mistake!'
@@ -8001,24 +8668,42 @@
           renderEmptyChart(container);
           return;
         }
+        const sceneCount = Math.max(1, p.scenes.length);
         const actDial = Math.max(0.01, p.totalActionSeconds + p.totalDialogueSeconds);
         const actionPct = Math.round((p.totalActionSeconds / actDial) * 100);
         const dialoguePct = 100 - actionPct;
-        const avgPace = p.pulse && p.pulse.length
-          ? Math.round(p.pulse.reduce((a, b) => a + b.score, 0) / p.pulse.length)
-          : 0;
+
+        const avgSceneSec = p.scenes.reduce((a, s) => a + (s.estimatedSeconds || 0), 0) / sceneCount;
+        const fastScenes = p.scenes.filter(s => (s.estimatedSeconds || 0) <= avgSceneSec).length;
+        const tempoPct = Math.round((fastScenes / sceneCount) * 100);
+
+        const speakingChars = p.characters.filter(c => (c.dialogueSeconds || 0) > 0);
+        const totalCharSec = speakingChars.reduce((a, c) => a + c.dialogueSeconds, 0);
+        let castBalancePct = 0;
+        if (speakingChars.length > 1 && totalCharSec > 0) {
+          let entropy = 0;
+          for (let i = 0; i < speakingChars.length; i++) {
+            const share = speakingChars[i].dialogueSeconds / totalCharSec;
+            if (share > 0) entropy -= share * Math.log(share);
+          }
+          castBalancePct = Math.round((entropy / Math.log(speakingChars.length)) * 100);
+        }
+        const avgRoleShare = speakingChars.length ? (100 / speakingChars.length).toFixed(1) : '0.0';
+
+        const locCount = p.locations.length;
+        const locVarietyPct = Math.round((locCount / sceneCount) * 100);
+        const avgScenesPerLoc = locCount ? (sceneCount / locCount).toFixed(1) : '0.0';
+
         const nightScenes = p.scenes.filter(s => s.tod === 'NIGHT' || s.tod === 'DUSK').length;
-        const nightPct = Math.round((nightScenes / Math.max(1, p.scenes.length)) * 100);
-        const castSpread = Math.min(100, Math.round((p.characters.length / Math.max(1, Math.min(12, p.scenes.length + 2))) * 65));
-        const locVariety = Math.min(100, Math.round((p.locations.length / Math.max(1, p.scenes.length)) * 100));
+        const nightPct = Math.round((nightScenes / sceneCount) * 100);
 
         const axes = [
-          { label: 'Action', value: actionPct, note: `${formatDuration(p.totalActionSeconds)} action time` },
-          { label: 'Dialogue', value: dialoguePct, note: `${formatDuration(p.totalDialogueSeconds)} dialogue time` },
-          { label: 'Pace', value: avgPace, note: `Avg Script Pulse score: ${avgPace}/100` },
-          { label: 'Cast', value: castSpread, note: `${p.characters.length} speaking role${p.characters.length === 1 ? '' : 's'}` },
-          { label: 'Locations', value: locVariety, note: `${p.locations.length} unique across ${p.scenes.length} scenes` },
-          { label: 'Night Mood', value: nightPct, note: `${nightScenes} NIGHT/DUSK scenes` }
+          { label: 'Action', value: actionPct, note: `${formatDuration(p.totalActionSeconds)} of ${formatDuration(p.totalActionSeconds + p.totalDialogueSeconds)} active time` },
+          { label: 'Dialogue', value: dialoguePct, note: `${formatDuration(p.totalDialogueSeconds)} of ${formatDuration(p.totalActionSeconds + p.totalDialogueSeconds)} active time` },
+          { label: 'Tempo', value: tempoPct, note: `${fastScenes}/${sceneCount} scenes ≤ avg length (${formatDuration(avgSceneSec)})` },
+          { label: 'Cast Balance', value: castBalancePct, note: speakingChars.length > 1 ? `Evenness across ${speakingChars.length} speakers (mean ${avgRoleShare}% each)` : `${speakingChars.length} speaking role` },
+          { label: 'Locations', value: locVarietyPct, note: `${locCount} unique across ${sceneCount} scenes (avg ${avgScenesPerLoc} scenes/loc)` },
+          { label: 'Night Mood', value: nightPct, note: `${nightScenes}/${sceneCount} NIGHT/DUSK scenes` }
         ];
 
         const w = Math.max(280, container.clientWidth || 360);
@@ -8051,7 +8736,7 @@
 
         const dataPts = axes.map((ax, i) => {
           const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
-          const rv = (Math.max(4, ax.value) / 100) * maxR;
+          const rv = (Math.max(0, Math.min(100, ax.value)) / 100) * maxR;
           return `${cx + rv * Math.cos(a)},${cy + rv * Math.sin(a)}`;
         }).join(' ');
         svg.appendChild(createSvgEl('polygon', {
@@ -8064,7 +8749,7 @@
 
         axes.forEach((ax, i) => {
           const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
-          const rv = (Math.max(4, ax.value) / 100) * maxR;
+          const rv = (Math.max(0, Math.min(100, ax.value)) / 100) * maxR;
           const dot = createSvgEl('circle', {
             cx: cx + rv * Math.cos(a),
             cy: cy + rv * Math.sin(a),
@@ -10322,8 +11007,9 @@ FADE OUT.`;
         $('stab-assist').classList.toggle('hidden', tab !== 'assist');
         $('stab-settings').classList.toggle('hidden', tab !== 'settings');
         if (tab === 'assist' && state.sidebarOpen) {
+          syncProofProviderUI();
           renderAssistPanel();
-          if (!harperReady && !harperLoading) initHarperEngine();
+          if (isSpellLangEnglish() && !harperReady && !harperLoading) initHarperEngine();
         }
       }
 
@@ -10743,6 +11429,9 @@ FADE OUT.`;
         if ($('assist-spell-lang')) {
           $('assist-spell-lang').addEventListener('change', (e) => {
             state.settings.spellLang = e.target.value;
+            stopExternalProofRun();
+            state.externalIssues = [];
+            setExternalRunUI(false, '', null);
             persistNow();
             ensureSpellLang(e.target.value);
             syncHarperDialect(e.target.value);
@@ -10756,6 +11445,34 @@ FADE OUT.`;
             syncHarperCustomDict(e.target.checked).then(() => scheduleHarperPass(20));
           });
         }
+        if ($('btn-ai-check')) $('btn-ai-check').addEventListener('click', runAiProofread);
+        if ($('btn-proof-stop')) $('btn-proof-stop').addEventListener('click', stopExternalProofRun);
+        if ($('btn-proof-engines')) {
+          $('btn-proof-engines').addEventListener('click', () => {
+            const panel = $('assist-engines-panel');
+            if (!panel) return;
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
+            $('btn-proof-engines').textContent = willOpen ? 'Model ▴' : 'Model ▾';
+            if (willOpen) syncProofProviderUI();
+          });
+        }
+        if ($('btn-prov-clear-ext')) {
+          $('btn-prov-clear-ext').addEventListener('click', () => {
+            stopExternalProofRun();
+            state.externalIssues = [];
+            setExternalRunUI(false, '', null);
+            renderAssistPanel();
+            showToast('Cleared Local AI hits');
+          });
+        }
+        if ($('prov-local-model')) {
+          $('prov-local-model').addEventListener('change', () => {
+            readProofProvidersFromUI();
+            syncProofProviderUI();
+          });
+        }
+        syncProofProviderUI();
         els.btnFixAllContd.addEventListener('click', () => {
           runFullParseAndRender();
           if (state.parsed.contdIssues.length) applyContdFix(state.parsed.contdIssues);
