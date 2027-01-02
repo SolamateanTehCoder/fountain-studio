@@ -1660,10 +1660,10 @@
         rememberance: 'remembrance', repitition: 'repetition', restaraunt: 'restaurant', rythm: 'rhythm',
         rediculous: 'ridiculous', sacreligious: 'sacrilegious', saftey: 'safety', sargent: 'sergeant',
         scedule: 'schedule', sissors: 'scissors', secratary: 'secretary', seige: 'siege',
-        sence: 'sense', sentance: 'sentence', shinning: 'shining', similiar: 'similar',
+        sence: 'sense', sentance: 'sentence', similiar: 'similar',
         sincerly: 'sincerely', speach: 'speech', strenght: 'strength', succesful: 'successful',
         supercede: 'supersede', suprise: 'surprise', tatoo: 'tattoo', tendancy: 'tendency',
-        therefor: 'therefore', threshhold: 'threshold', tommorow: 'tomorrow', tounge: 'tongue',
+        threshhold: 'threshold', tommorow: 'tomorrow', tounge: 'tongue',
         truely: 'truly', unforseen: 'unforeseen', unfortunatly: 'unfortunately', vacum: 'vacuum',
         vehical: 'vehicle', visious: 'vicious', wether: 'whether', wich: 'which',
         writting: 'writing',
@@ -3594,7 +3594,7 @@
         return target;
       }
 
-      const PRED_END = '(?=\\s*(?:$|[.!?,;:—\\-)"\']|\\b(?:and|but|or|so|yet|if|because|when|while|though|although|since|until|unless|to|for|with|about|at|in|on|of|from|by|as|than|too|very|really|now|right|already|still|just|again|here|there|enough)\\b))';
+      const PRED_END = '(?!-)(?=\\s*(?:$|[.!?,;:—\\-)"\'’”]|\\b(?:and|but|or|so|yet|if|because|when|while|though|although|since|until|unless|to|for|with|about|at|in|on|of|from|by|as|than|too|very|really|now|right|already|still|just|again|here|there|enough)\\b))';
 
       const GRAMMAR_RULES = [
 
@@ -3608,7 +3608,7 @@
 
         {
           id: 'your-youre',
-          re: /\b(your)\s+(welcome|kidding|joking|lying|going|gonna|making|being|looking|getting|doing|saying|talking|leaving|coming|sitting|standing|holding|wearing|not|here|there|mine|alone)\b/i,
+          re: /\b(your)\s+(welcome|kidding|joking|lying|going|gonna|making|being|looking|getting|doing|saying|talking|leaving|coming|sitting|standing|holding|wearing|not|here|there|mine|alone)\b(?!-)/i,
           fix: (m) => `${matchCase(m[1], "you're")} ${m[2]}`,
           msg: (m) => `Did you mean "you're ${m[2]}"?`,
           skipSlug: true
@@ -3624,7 +3624,7 @@
 
         {
           id: 'youre-your',
-          re: /\b(you're)\s+(name|turn|fault|mother|father|mom|dad|wife|husband|brother|sister|friend|friends|job|life|eyes|face|head|hand|hands|phone|car|house|room|voice|mind|heart|bag|coat|jacket|keys|wallet|glass|seat|idea|shot|choice|problem|story|boss|team|dog|cat|son|daughter|kid|kids)\b/i,
+          re: /\b(you're)\s+(name|turn|fault|mother|father|mom|dad|wife|husband|brother|sister|friend|friends|job|life|eyes|face|head|hand|hands|phone|car|house|room|voice|mind|heart|bag|coat|jacket|keys|wallet|glass|seat|idea|shot|choice|problem|story|boss|team|dog|cat|son|daughter|kid|kids)\b(?!-)/i,
           fix: (m) => `${matchCase(m[1], 'your')} ${m[2]}`,
           msg: (m) => `Did you mean "your ${m[2]}"?`,
           skipSlug: true
@@ -3632,7 +3632,7 @@
 
         {
           id: 'its-contraction',
-          re: /\b(its)\s+(a|an|not|just|been|going|gonna|getting|raining|snowing|okay|ok|over|happening|too|very|really|still|always|never|only|about|almost)\b/i,
+          re: /\b(its)\s+(a|an|not|been|going|gonna|getting|raining|snowing|okay|ok|over|happening|too|really|always|never|about|almost)\b(?!-)/i,
           fix: (m) => `${matchCase(m[1], "it's")} ${m[2]}`,
           msg: (m) => `Did you mean "it's ${m[2]}"?`,
           skipSlug: true
@@ -3648,14 +3648,14 @@
 
         {
           id: 'their-there',
-          re: /\b(their)\s+(is|are|was|were|has|have|will|can|could|would|should|goes|seems|looks)\b/i,
+          re: /\b(their)\s+(is|are|was|were|has|have|could|would|should|goes|seems)\b(?!-)/i,
           fix: (m) => `${matchCase(m[1], 'there')} ${m[2]}`,
           msg: (m) => `Did you mean "there ${m[2]}"?`,
           skipSlug: true
         },
         {
           id: 'their-theyre',
-          re: /\b(their)\s+(going|gonna|coming|looking|waiting|running|talking|trying|being|getting|doing|making|leaving|sitting|standing|here|there|not|lying|back)\b/i,
+          re: /\b(their)\s+(going|gonna|coming|looking|waiting|running|talking|trying|being|getting|doing|making|leaving|sitting|standing|here|there|not|lying)\b(?!-)/i,
           fix: (m) => `${matchCase(m[1], "they're")} ${m[2]}`,
           msg: (m) => `Did you mean "they're ${m[2]}"?`,
           skipSlug: true
@@ -3669,7 +3669,7 @@
         },
         {
           id: 'theyre-their',
-          re: /\b(they're)\s+(own|eyes|hands|faces|lives|guns|heads|cars|bags|phones|names|jobs|minds|voices|hearts|friends|clothes|weapons|doors)\b/i,
+          re: /\b(they're)\s+(own)\b/i,
           fix: (m) => `${matchCase(m[1], 'their')} ${m[2]}`,
           msg: (m) => `Did you mean "their ${m[2]}"?`,
           skipSlug: true
@@ -3677,7 +3677,7 @@
 
         {
           id: 'comp-then',
-          re: /\b(more|less|better|worse|bigger|smaller|faster|slower|older|younger|higher|lower|sooner|later|rather|other|closer|farther|further|stronger|weaker|harder|easier)\s+(then)\b/i,
+          re: /\b(more|less|better|worse|bigger|smaller|faster|slower|older|younger|higher|lower|sooner|later|rather|other|closer|farther|further|stronger|weaker|harder|easier)\s+(then)(?=\s+(?:a|an|the|my|your|his|her|its|our|their|me|him|her|us|them|I|you|he|she|it|we|they|this|that|these|those|ever|before|anyone|anybody|anything|nothing|nobody|everyone|most|some|all|one|here|there|now|\d|[A-Z]))/i,
           fix: (m) => `${m[1]} ${matchCase(m[2], 'than')}`,
           msg: (m) => `Did you mean "${m[1]} than"?`,
           skipSlug: true
@@ -3724,7 +3724,7 @@
 
         {
           id: 'sv-dont-doesnt',
-          re: /\b(he|she|it|that|this|everyone|everybody|someone|somebody|nobody|nothing|everything)\s+(don't|dont)\b/i,
+          re: /\b(he|she|it|everyone|everybody|someone|somebody|nobody|nothing|everything)\s+(don't|dont)\b/i,
           fix: (m) => `${m[1]} ${matchCase(m[2], "doesn't")}`,
           msg: (m) => `Subject-verb agreement: "${m[1]} doesn't"`,
           skipSlug: true
@@ -3778,7 +3778,7 @@
 
         {
           id: 'quite-quiet',
-          re: /\b(be|stay|keep|too|so|dead|very|real|all)\s+(quite)\b/i,
+          re: /\b(be|stay|keep|too|so|dead|very|real|all)\s+(quite)\b(?=\s*(?:$|[.!?,;:—\-)"'’”]|\b(?:and|but|or|so|yet|if|because|when|while|now|please)\b))/i,
           fix: (m) => `${m[1]} ${matchCase(m[2], 'quiet')}`,
           msg: (m) => `Did you mean "${m[1]} quiet"?`,
           skipSlug: true
@@ -3802,9 +3802,16 @@
 
         {
           id: 'suppose-to',
-          re: /\b(suppose|use)\s+to\b/i,
+          re: /\b(suppose)\s+to\b/i,
           fix: (m) => `${m[1]}d to`,
           msg: (m) => `Did you mean "${m[1]}d to"?`,
+          skipSlug: true
+        },
+        {
+          id: 'use-to',
+          re: /\b(I|you|we|they|he|she|it|who|people|kids|everyone)\s+(use)\s+to\b/i,
+          fix: (m) => `${m[1]} ${m[2]}d to`,
+          msg: (m) => `Did you mean "${m[1]} used to"?`,
           skipSlug: true
         },
 
@@ -3845,9 +3852,9 @@
         },
         {
           id: 'could-care-less',
-          re: /\b(could)\s+care less\b/i,
-          fix: (m) => `${matchCase(m[1], "couldn't")} care less`,
-          msg: () => 'Did you mean "couldn\'t care less"?',
+          re: /\b(I|you|he|she|we|they|nobody)\s+(could)\s+care less\b/i,
+          fix: (m) => `${m[1]} ${matchCase(m[2], "couldn't")} care less`,
+          msg: (m) => `Did you mean "${m[1]} couldn't care less"?`,
           skipSlug: true
         },
 
@@ -3900,6 +3907,10 @@
         {
           id: 'weather-whether',
           re: /\b(weather)\s+(or not|you|he|she|we|they|it|I)\b/i,
+          guard: (line, idx) => {
+            const before = line.slice(0, idx);
+            return !/\b(?:the|a|an|this|that|these|those|good|bad|cold|hot|nice|fine|awful|terrible|rough|mild|warm|cool|dry|wet|stormy|wild|great|harsh|strange|weird|crazy|our|your|his|her|their|its|local|current|today's|yesterday's|tomorrow's)\s+$/i.test(before);
+          },
           fix: (m) => `${matchCase(m[1], 'whether')} ${m[2]}`,
           msg: (m) => `Did you mean "whether ${m[2]}"?`,
           skipSlug: true
@@ -3914,15 +3925,23 @@
         },
 
         {
+          id: 'lets-contraction',
+          re: /(?:^|[.!?,;:\-—]\s+)(lets)\s+(go|see|get|talk|check|leave|head|take|make|try|do|not|call|look|meet|move|wait|find|grab|start|stop|finish|figure|keep|have|be|run|eat|drink|hear|ask|tell|say|forget|remember|hurry|stay|sit|stand|walk|drive|play|watch|read|write|think|work|help|give|bring|put|cut|skip|focus|pause|rest|breathe)\b/i,
+          fix: (m) => m[0].replace(new RegExp(`\\b${escapeRegex(m[1])}\\b`), matchCase(m[1], "let's")),
+          msg: (m) => `Did you mean "${matchCase(m[1], "let's")} ${m[2]}"?`,
+          skipSlug: true
+        },
+
+        {
           id: 'accept-except',
-          re: /\b(everyone|everybody|everything|anyone|anybody|anything|all|nothing|nobody)\s+(accept)\b/i,
-          fix: (m) => `${m[1]} ${matchCase(m[2], 'except')}`,
-          msg: (m) => `Did you mean "${m[1]} except"?`,
+          re: /\b([Ee]veryone|[Ee]verybody|[Ee]verything|[Aa]nyone|[Aa]nybody|[Aa]nything|[Nn]obody|[Nn]othing)\s+(accept)\s+(me|him|her|them|us|you|myself|himself|herself|ourselves|themselves|[A-Z][a-z]+)\b/,
+          fix: (m) => `${m[1]} ${matchCase(m[2], 'except')} ${m[3]}`,
+          msg: (m) => `Did you mean "${m[1]} except ${m[3]}"?`,
           skipSlug: true
         }
       ];
 
-      const ABBREV_END_RE = /\b(?:Mr|Mrs|Ms|Dr|Det|Prof|Sgt|Lt|Capt|Gen|Col|St|Jr|Sr|vs|etc|e\.g|i\.e|a\.m|p\.m|V\.O|O\.S|INT|EXT|EST)\.$/i;
+      const ABBREV_END_RE = /\b(?:Mr|Mrs|Ms|Dr|Det|Prof|Sgt|Lt|Capt|Gen|Col|St|Jr|Sr|Rev|Sen|Gov|Cpl|Pvt|Cmdr|Adm|Maj|Supt|Ave|Blvd|Rd|Bros|Inc|Co|Ltd|Corp|Vol|Fig|No|Approx|Est|vs|etc|e\.g|i\.e|a\.m|p\.m|U\.S|U\.K|D\.C|V\.O|O\.S|INT|EXT|EST|p|pp)\.$/i;
 
       function collectProofIssues(rawLine, lineIndex, context, out, meta = {}) {
         if (out.length >= 250) return;
@@ -4117,10 +4136,11 @@
           const nextTrim = (meta.nextLine || '').trim();
           const nextIsBlank = !nextTrim;
           const nextLooksNew = nextIsBlank || /^[A-Z]/.test(nextTrim) || isSceneHeading(meta.nextLine || '', false);
-          const endsWithPunct = /[.!?:;,\-—…)\]>*_"]$/.test(trimmed);
+          const endsWithPunct = /[.!?:;,\-—…)\]>*_"'’”~]$/.test(trimmed);
           const isAllCaps = trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed);
           const wordCnt = countWords(trimmed);
-          if (!endsWithPunct && !isAllCaps && wordCnt >= 3 && nextLooksNew && !/^(#|=|\[\[|\/\*)/.test(trimmed)) {
+          const isShotDir = /^(?:Close|Angle|Insert|Intercut|Focus|Rack focus|Pull focus|Whip pan|Match cut|Fade|Dissolve|Super|Title|Chyron)\s+(?:on|to|in|out|:)/i.test(trimmed);
+          if (!endsWithPunct && !isAllCaps && !isShotDir && wordCnt >= 3 && nextLooksNew && !/^(#|=|\[\[|\/\*)/.test(trimmed)) {
             const lastW = (trimmed.match(/([A-Za-z0-9']+)$/) || [])[1] || trimmed.slice(-10);
             pushIssue({
               id: `missingdot:${lineIndex}`,
@@ -4161,7 +4181,7 @@
 
           if (isEnglish) {
             const startsNewSentence = context === 'action' ? !!meta.isParagraphStart : !!meta.isSpeechStart;
-            if (startsNewSentence && /^[a-z][a-z']*\b/.test(trimmed) && !/^(?:iPhone|iPad|iPod|eBay|eMail|pH|x-ray)\b/.test(trimmed)) {
+            if (startsNewSentence && /^[a-z][a-z']*\b/.test(trimmed) && !/^(?:iPhone|iPad|iPod|iOS|macOS|eBay|eMail|eSports|pH|x-ray|kWh|vs\.)\b/.test(trimmed)) {
               const firstW = trimmed.match(/^([a-z][a-z']*)/)[1];
 
               if (!/^i(?:'(?:m|ll|ve|d))?$/.test(firstW) && !TYPO_MAP[firstW]) {
@@ -4217,6 +4237,7 @@
             if (isSlug && rule.skipSlug) continue;
             const m = trimmed.match(rule.re);
             if (m) {
+              if (typeof rule.guard === 'function' && !rule.guard(trimmed, m.index || 0)) continue;
               const target = m[0];
               const sug = rule.fix(m);
               if (target.toLowerCase() === sug.toLowerCase()) continue;
@@ -4369,7 +4390,7 @@
         'tellin','livin','dyin','cryin','lyin','makin','takin','givin','stoppin','sittin',
 
         'uh','uhh','uhhh','um','umm','ummm','hmm','hmmm','mhmm','mhm','uh-huh','uh-uh',
-        'nah','nope','yeah','yep','yup','yay','whoa','woah','phew','whew','ugh','bleh',
+        'nah','nope','yeah','yea','yeh','yep','yup','yay','whoa','woah','phew','whew','ugh','bleh',
         'meh','shh','shhh','psst','ahem','aww','awww','ooh','oooh','eww','ew','ouch','ow',
         'oops','whoops','aha','heh','hah','haha','hahaha','bah','tsk','pfft','brrr','yo',
         'hey','hiya','howdy','ay','aye','oi','oy','jeez','geez','gosh','darn','heck','dang',
@@ -4748,7 +4769,12 @@
 
           const disableKeys = [
             'AvoidCurses', 'AvoidContractions', 'Gonna', 'Gotta', 'Wanna', 'WillGonna',
-            'OkToOkay', 'FillerWords', 'LongSentences', 'Dashes', 'NumericRangeEnDash'
+            'OkToOkay', 'FillerWords', 'LongSentences', 'Dashes', 'NumericRangeEnDash',
+            'LetsConfusion', 'UseEllipsisCharacter', 'EllipsisLength', 'UseTitleCase',
+            'UnclosedQuotes', 'YourPredicateAdjective', 'QuiteQuiet', 'TheirToThere',
+            'TheirToTheyre', 'UseToUsedTo', 'YeaToYeah', 'YehToYeah', 'VeryUnique',
+            'WholeEntire', 'RedundantPretty', 'RedundantAlmostNearly', 'DoinToDoing',
+            'TuffEnough', 'CantWay', 'Hedging'
           ];
           for (const k of disableKeys) {
             if (Object.prototype.hasOwnProperty.call(cfg, k)) cfg[k] = false;
@@ -4990,6 +5016,15 @@
               if (normWord.length <= 5 && normWord === normWord.toUpperCase() && !/[aeiou]/i.test(normWord)) continue;
               const charBefore = colStart > 0 ? seg.text[colStart - 1] : '';
               const charAfter = seg.text[colEnd] || '';
+              if ((charBefore === '-' || charAfter === '-') && hunspellReady && hunspellDict) {
+                let hs = colStart;
+                let he = colEnd;
+                while (hs > 0 && /[A-Za-z-]/.test(seg.text[hs - 1])) hs--;
+                while (he < seg.text.length && /[A-Za-z-]/.test(seg.text[he])) he++;
+                const fullHyphen = seg.text.slice(hs, he);
+                if (fullHyphen.includes('-') && (hunspellDict.check(fullHyphen) || hunspellDict.check(fullHyphen.toLowerCase()))) continue;
+                if (charBefore === '-' && /^[a-z]+ed$/i.test(normWord) && (hunspellDict.check(normWord) || hunspellDict.check(normWord.toLowerCase()) || /^(?:natured|hearted|minded|tempered|headed|handed|eyed|legged|armed|footed|backed|faced|skinned|blooded|mouthed|tongued|voiced|eared|nosed|toothed|shouldered|chested|waisted|bodied|boned|bellied|brained|witted|spirited|souled|bellied|mannered|behaved|bred|spoken|fashioned|dressed|heeled|necked|sleeved|lined|sided|edged|rimmed|tipped|plated|walled|roofed|floored|framed|backed|centered|focused|paced|rated|sized|priced|scaled|tiered|layered|staged|based|driven|led|bound|borne)$/i.test(normWord))) continue;
+              }
               const hasLeadingApos = charBefore === "'" || charBefore === '’' || charBefore === '‘';
               const hasTrailingApos = charAfter === "'" || charAfter === '’' || charAfter === '‘';
               if (isAllowedToken(normWord, lower, { isSlug, allowSlang, knownTokens, hasLeadingApos, hasTrailingApos })) continue;
@@ -5001,6 +5036,13 @@
 
             if (seg.contextType === 'dialogue' || allowSlang) {
               if (/offensive language|is very informal|use `okay` instead of `ok`/i.test(message)) continue;
+              if (lower === 'ok' && /canonical spelling is all-caps/i.test(message)) continue;
+            }
+
+            if (/incorrect indefinite article/i.test(message)) {
+              const afterText = seg.text.slice(colEnd).trimStart();
+              if (/^an$/i.test(normWord) && /^(?:[FHLMNRSX][A-Z0-9-]*|[fhlmnrsx]-)/u.test(afterText)) continue;
+              if (/^a$/i.test(normWord) && /^U(?:SB|FO|RL|K|N|SA|I|X)\b/.test(afterText)) continue;
             }
 
             if (/^-{2,3}$/.test(prob.trim()) || /two hyphens|en dash|em dash/i.test(message)) continue;
